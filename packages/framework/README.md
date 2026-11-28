@@ -6,10 +6,11 @@ To install dependencies:
 bun install
 ```
 
-To run:
+Run the example:
 
 ```bash
-bun run index.ts
+bun run example.ts
 ```
 
-This project was created using `bun init` in bun v1.3.14. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+The example defines a service with a Valibot schema and handles its result tuple.
+It demonstrates a successful greeting, a validation error, and a handler error.
