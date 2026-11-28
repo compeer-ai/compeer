@@ -1,1 +1,2 @@
-console.log("Hello via Bun!");
+import { service } from "./src/service";
+export { service };
