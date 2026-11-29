@@ -6,8 +6,8 @@ const formatGreeting = Utility(v.object({ name: v.string() }))(({ name }) => {
 });
 
 const greetService = Service({ utilities: { formatGreeting } })(
-  ({ handler }) => ({
-    greet: handler(
+  ({ layer }) => ({
+    greet: layer(
       v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
     )(async ({ name, utilities }) => {
       if (name.toLowerCase() === "admin") {
@@ -16,7 +16,7 @@ const greetService = Service({ utilities: { formatGreeting } })(
 
       return utilities.formatGreeting({ name });
     }),
-    farewell: handler(v.object({ name: v.string() }))(({ name }) =>
+    farewell: layer(v.object({ name: v.string() }))(({ name }) =>
       result.ok(`Goodbye, ${name}!`),
     ),
   }),

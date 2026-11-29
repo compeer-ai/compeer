@@ -9,7 +9,7 @@ export function Service<
 >({ utilities }: { utilities?: U }) {
   const serviceUtilities = utilities ?? ({} as U);
 
-  function handler<T extends Schema>(schema: T) {
+  function layer<T extends Schema>(schema: T) {
     return function <R extends Result<unknown, unknown>>(
       execute: (args: v.InferOutput<T> & { utilities: U }) => R | Promise<R>,
     ) {
@@ -29,8 +29,8 @@ export function Service<
   }
 
   return function <H extends Record<string, (...args: never[]) => unknown>>(
-    defineHandlers: (helpers: { handler: typeof handler }) => H,
+    defineLayers: (helpers: { layer: typeof layer }) => H,
   ): H {
-    return defineHandlers({ handler });
+    return defineLayers({ layer });
   };
 }
