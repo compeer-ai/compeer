@@ -8,13 +8,13 @@
     "packages/framework": {
       "name": "@compeer-ai/framework",
       "dependencies": {
-        "drizzle-orm": "^0.45.4",
         "valibot": "^1.5.0",
       },
       "devDependencies": {
         "@types/bun": "latest",
       },
       "peerDependencies": {
+        "drizzle-orm": "^0.45.4",
         "typescript": "^5",
       },
     },
