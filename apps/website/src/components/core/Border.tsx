@@ -6,7 +6,7 @@ function All(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-all ${props.class ?? ""}`}
+      class={`compeer-border-all ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.All"
     >
       {resolved()}
@@ -19,7 +19,7 @@ function Horizontal(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-horizontal ${props.class ?? ""}`}
+      class={`compeer-border-horizontal ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Horizontal"
     >
       {resolved()}
@@ -32,7 +32,7 @@ function Vertical(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-vertical ${props.class ?? ""}`}
+      class={`compeer-border-vertical ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Vertical"
     >
       {resolved()}
@@ -45,7 +45,7 @@ function Bottom(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-bottom ${props.class ?? ""}`}
+      class={`compeer-border-bottom ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Bottom"
     >
       {resolved()}
@@ -58,7 +58,7 @@ function Top(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-top ${props.class ?? ""}`}
+      class={`compeer-border-top ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Top"
     >
       {resolved()}
@@ -71,7 +71,7 @@ function Left(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-left ${props.class ?? ""}`}
+      class={`compeer-border-left ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Left"
     >
       {resolved()}
@@ -84,7 +84,7 @@ function Right(props: Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-border-right ${props.class ?? ""}`}
+      class={`compeer-border-right ${props.class ?? ""}`.trim()}
       data-compeer-component="Border.Right"
     >
       {resolved()}

@@ -6,7 +6,7 @@ function Horizontal(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-divide-horizontal ${props.class ?? ""}`}
+      class={`compeer-divide-horizontal ${props.class ?? ""}`.trim()}
       data-compeer-component="Divide.Horizontal"
     >
       {resolved()}
@@ -19,7 +19,7 @@ function Vertical(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-divide-vertical ${props.class ?? ""}`}
+      class={`compeer-divide-vertical ${props.class ?? ""}`.trim()}
       data-compeer-component="Divide.Vertical"
     >
       {resolved()}

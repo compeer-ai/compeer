@@ -58,7 +58,7 @@ function Container(props: ContainerProps) {
     <Context.Provider value={{ send }}>
       <div
         {...rest}
-        class={`compeer-toast-container ${local.class ?? ""}`}
+        class={`compeer-toast-container ${local.class ?? ""}`.trim()}
         data-compeer-component="Toast.Container"
       >
         {local.children(state)}

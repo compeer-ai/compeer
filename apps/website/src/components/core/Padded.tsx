@@ -4,7 +4,7 @@ import type { Props } from "./types";
 function Small(props: Props) {
   const resolved = children(() => props.children);
   return (
-    <div {...props} class={`compeer-padded-small ${props.class ?? ""}`} data-compeer-component="Padded.Small">
+    <div {...props} class={`compeer-padded-small ${props.class ?? ""}`.trim()} data-compeer-component="Padded.Small">
       {resolved()}
     </div>
   );
@@ -13,7 +13,7 @@ function Small(props: Props) {
 function Medium(props: Props) {
   const resolved = children(() => props.children);
   return (
-    <div {...props} class={`compeer-padded-medium ${props.class ?? ""}`} data-compeer-component="Padded.Medium">
+    <div {...props} class={`compeer-padded-medium ${props.class ?? ""}`.trim()} data-compeer-component="Padded.Medium">
       {resolved()}
     </div>
   );
@@ -22,7 +22,7 @@ function Medium(props: Props) {
 function Large(props: Props) {
   const resolved = children(() => props.children);
   return (
-    <div {...props} class={`compeer-padded-large ${props.class ?? ""}`} data-compeer-component="Padded.Large">
+    <div {...props} class={`compeer-padded-large ${props.class ?? ""}`.trim()} data-compeer-component="Padded.Large">
       {resolved()}
     </div>
   );

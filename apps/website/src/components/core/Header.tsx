@@ -7,7 +7,7 @@ function Container(props: Props<HTMLElement>) {
   return (
     <header
       {...props}
-      class={`compeer-header-container ${props.class ?? ""}`}
+      class={`compeer-header-container ${props.class ?? ""}`.trim()}
       data-compeer-component="Header.Container"
       data-compeer-parent-component="Header"
     >
@@ -21,7 +21,7 @@ function Left(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-header-left ${props.class ?? ""}`}
+      class={`compeer-header-left ${props.class ?? ""}`.trim()}
       data-compeer-component="Header.Left"
       data-compeer-parent-component="Header"
     >
@@ -35,7 +35,7 @@ function Right(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-header-right ${props.class ?? ""}`}
+      class={`compeer-header-right ${props.class ?? ""}`.trim()}
       data-compeer-component="Header.Right"
       data-compeer-parent-component="Header"
     >

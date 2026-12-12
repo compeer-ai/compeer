@@ -19,7 +19,7 @@ function Container(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-collapsible-container ${props.class ?? ""}`}
+      class={`compeer-collapsible-container ${props.class ?? ""}`.trim()}
       data-compeer-component="Collapsible.Container"
     >
       {props.children}
@@ -41,7 +41,7 @@ function Trigger(props: Props) {
     <CollapsibleContext.Provider value={state}>
       <div
         {...rest}
-        class={`compeer-collapsible-trigger ${local.class ?? ""}`}
+        class={`compeer-collapsible-trigger ${local.class ?? ""}`.trim()}
         data-compeer-component="Collapsible.Trigger"
         data-compeer-parent-component="Collapsible"
       >

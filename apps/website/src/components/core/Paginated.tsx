@@ -31,7 +31,7 @@ function Container(props: _Props<HTMLDivElement>) {
     <Context.Provider value={state}>
       <div
         {...props}
-        class={`compeer-paginated-container ${props.class ?? ""}`}
+        class={`compeer-paginated-container ${props.class ?? ""}`.trim()}
         data-compeer-component="Paginated.Container"
       >
         {props.children}
@@ -55,7 +55,7 @@ function Next(props: Props) {
   return (
     <div
       {...rest}
-      class={`compeer-paginated-next ${local.class ?? ""}`}
+      class={`compeer-paginated-next ${local.class ?? ""}`.trim()}
       data-compeer-component="Paginated.Next"
       data-compeer-parent-component="Paginated"
     >
@@ -75,7 +75,7 @@ function Previous(props: Props) {
   return (
     <div
       {...rest}
-      class={`compeer-paginated-previous ${local.class ?? ""}`}
+      class={`compeer-paginated-previous ${local.class ?? ""}`.trim()}
       data-compeer-component="Paginated.Previous"
       data-compeer-parent-component="Paginated"
     >

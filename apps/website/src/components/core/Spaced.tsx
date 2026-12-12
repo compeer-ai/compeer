@@ -6,7 +6,7 @@ function HorizontalSmall(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-horizontal-small ${props.class ?? ""}`}
+      class={`compeer-spaced-horizontal-small ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.HorizontalSmall"
     >
       {resolved()}
@@ -19,7 +19,7 @@ function HorizontalMedium(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-horizontal-medium ${props.class ?? ""}`}
+      class={`compeer-spaced-horizontal-medium ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.HorizontalMedium"
     >
       {resolved()}
@@ -32,7 +32,7 @@ function HorizontalLarge(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-horizontal-large ${props.class ?? ""}`}
+      class={`compeer-spaced-horizontal-large ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.HorizontalLarge"
     >
       {resolved()}
@@ -45,7 +45,7 @@ function VerticalSmall(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-vertical-small ${props.class ?? ""}`}
+      class={`compeer-spaced-vertical-small ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.VerticalSmall"
     >
       {resolved()}
@@ -58,7 +58,7 @@ function VerticalMedium(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-vertical-medium ${props.class ?? ""}`}
+      class={`compeer-spaced-vertical-medium ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.VerticalMedium"
     >
       {resolved()}
@@ -71,7 +71,7 @@ function VerticalLarge(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-spaced-vertical-large ${props.class ?? ""}`}
+      class={`compeer-spaced-vertical-large ${props.class ?? ""}`.trim()}
       data-compeer-component="Spaced.VerticalLarge"
     >
       {resolved()}

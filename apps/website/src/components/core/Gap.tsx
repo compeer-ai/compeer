@@ -6,7 +6,7 @@ function Small(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-gap-small ${props.class ?? ""}`}
+      class={`compeer-gap-small ${props.class ?? ""}`.trim()}
       data-compeer-component="Gap.Small"
     >
       {resolved()}
@@ -19,7 +19,7 @@ function Medium(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-gap-medium ${props.class ?? ""}`}
+      class={`compeer-gap-medium ${props.class ?? ""}`.trim()}
       data-compeer-component="Gap.Medium"
     >
       {resolved()}
@@ -32,7 +32,7 @@ function Large(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-gap-large ${props.class ?? ""}`}
+      class={`compeer-gap-large ${props.class ?? ""}`.trim()}
       data-compeer-component="Gap.Large"
     >
       {resolved()}

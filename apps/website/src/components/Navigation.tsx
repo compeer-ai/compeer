@@ -1,25 +1,33 @@
-import { Button } from "./core/Button";
-import { Header } from "./core/Header";
+import { Aside } from "./core/Aside";
+import { Box } from "./core/Box";
 import { Padded } from "./core/Padded";
 import { Spaced } from "./core/Spaced";
 import { Text } from "./core/Text";
+import { Logo } from "./Logo";
 
 export function Navigation() {
   return (
-    <Header.Container>
-      <Padded.Small class="flex w-full justify-between">
-        <Header.Left>
-          <Text.Medium>Compeer</Text.Medium>
-        </Header.Left>
-        <Header.Right>
-          <Spaced.HorizontalMedium>
-            <Text.Medium>Hello</Text.Medium>
-            <Button.Tight>
-              <Text.Medium>Hello World</Text.Medium>
-            </Button.Tight>
-          </Spaced.HorizontalMedium>
-        </Header.Right>
-      </Padded.Small>
-    </Header.Container>
+    <Aside.Container class="h-full border-r border-gray-700">
+      <Padded.Large>
+        <Aside.Top>
+          <Spaced.VerticalMedium>
+            <Box class="text-left">
+              <Logo />
+            </Box>
+            <Spaced.VerticalSmall>
+              <Text.Base class="block hover:text-white transition ease-in-out cursor-pointer">
+                Docs
+              </Text.Base>
+              <Text.Base class="block hover:text-white transition ease-in-out cursor-pointer">
+                Products
+              </Text.Base>
+              <Text.Base class="block hover:text-white transition ease-in-out cursor-pointer">
+                Console
+              </Text.Base>
+            </Spaced.VerticalSmall>
+          </Spaced.VerticalMedium>
+        </Aside.Top>
+      </Padded.Large>
+    </Aside.Container>
   );
 }

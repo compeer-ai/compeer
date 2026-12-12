@@ -5,7 +5,7 @@ function Container(props: JSX.IntrinsicElements["ol"]) {
     <ol
       {...props}
       data-compeer-component="OrderedList.Container"
-      class={`compeer-ordered-list-container ${props.class ?? ""}`}
+      class={`compeer-ordered-list-container ${props.class ?? ""}`.trim()}
     >
       {props.children}
     </ol>
@@ -16,7 +16,7 @@ function Item(props: JSX.IntrinsicElements["li"]) {
   return (
     <li
       {...props}
-      class={`compeer-ordered-list-item ${props.class ?? ""}`}
+      class={`compeer-ordered-list-item ${props.class ?? ""}`.trim()}
       data-compeer-component="OrderedList.Item"
       data-compeer-parent-component="OrderedList"
     >

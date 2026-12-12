@@ -7,7 +7,7 @@ function Container(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-card-container ${props.class ?? ""}`}
+      class={`compeer-card-container ${props.class ?? ""}`.trim()}
       data-compeer-component="Card.Container"
     >
       {resolved()}
@@ -20,7 +20,7 @@ function Header(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-card-header ${props.class ?? ""}`}
+      class={`compeer-card-header ${props.class ?? ""}`.trim()}
       data-compeer-component="Card.Header"
       data-compeer-parent-component="Card"
     >
@@ -34,7 +34,7 @@ function Body(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-card-body ${props.class ?? ""}`}
+      class={`compeer-card-body ${props.class ?? ""}`.trim()}
       data-compeer-component="Card.Body"
       data-compeer-parent-component="Card"
     >
@@ -48,7 +48,7 @@ function Footer(props: Props) {
   return (
     <div
       {...props}
-      class={`compeer-card-footer ${props.class ?? ""}`}
+      class={`compeer-card-footer ${props.class ?? ""}`.trim()}
       data-compeer-component="Card.Footer"
       data-compeer-parent-component="Card"
     >

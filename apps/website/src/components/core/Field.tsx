@@ -5,7 +5,7 @@ function Container(props: Props<HTMLFieldSetElement> & JSX.IntrinsicElements["fi
   return (
     <fieldset
       {...props}
-      class={`compeer-field-container ${props.class ?? ""}`}
+      class={`compeer-field-container ${props.class ?? ""}`.trim()}
       data-compeer-component="Field.Container"
     >
       {props.children}
@@ -17,7 +17,7 @@ function Label(props: Props<HTMLLabelElement> & JSX.IntrinsicElements["label"]) 
   return (
     <label
       {...props}
-      class={`compeer-field-label ${props.class ?? ""}`}
+      class={`compeer-field-label ${props.class ?? ""}`.trim()}
       data-compeer-component="Field.Label"
       data-compeer-parent-component="Field"
     >
@@ -30,7 +30,7 @@ function Select(props: Props<HTMLSelectElement> & JSX.IntrinsicElements["select"
   return (
     <select
       {...props}
-      class={`compeer-field-select ${props.class ?? ""}`}
+      class={`compeer-field-select ${props.class ?? ""}`.trim()}
       data-compeer-component="Field.Select"
       data-compeer-parent-component="Field"
     >
@@ -43,7 +43,7 @@ function Input(props: Props<HTMLInputElement> & JSX.IntrinsicElements["input"]) 
   return (
     <input
       {...props}
-      class={`compeer-field-input ${props.class ?? ""}`}
+      class={`compeer-field-input ${props.class ?? ""}`.trim()}
       data-compeer-component="Field.Input"
       data-compeer-parent-component="Field"
     />

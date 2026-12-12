@@ -19,7 +19,7 @@ function Container(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-accordion-container ${props.class ?? ""}`}
+      class={`compeer-accordion-container ${props.class ?? ""}`.trim()}
       data-compeer-component="Accordion.Container"
     >
       {props.children}
@@ -31,7 +31,7 @@ function Item(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-accordion-item ${props.class ?? ""}`}
+      class={`compeer-accordion-item ${props.class ?? ""}`.trim()}
       data-compeer-component="Accordion.Item"
       data-compeer-parent-component="Accordion"
     >
@@ -54,7 +54,7 @@ function Trigger(props: Props) {
     <TriggerContext.Provider value={state}>
       <div
         {...rest}
-        class={`compeer-accordion-trigger ${local.class ?? ""}`}
+        class={`compeer-accordion-trigger ${local.class ?? ""}`.trim()}
         data-compeer-component="Accordion.Trigger"
         data-compeer-parent-component="Accordion"
       >
