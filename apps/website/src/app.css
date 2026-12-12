@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@utility compeer-container { @apply mx-auto; }
+@utility compeer-container-small { @apply mx-auto w-full max-w-2xl; }
+@utility compeer-container-medium { @apply mx-auto w-full max-w-4xl; }
+@utility compeer-container-large { @apply mx-auto w-full max-w-6xl; }
+@utility compeer-button-tight { @apply w-fit; }
+@utility compeer-button-wide { @apply w-full; }
+
+@utility compeer-border-all { @apply border border-gray-300; }
+@utility compeer-border-horizontal { @apply border-x border-gray-300; }
+@utility compeer-border-vertical { @apply border-y border-gray-300; }
+@utility compeer-border-bottom { @apply border-b border-gray-300; }
+@utility compeer-border-top { @apply border-t border-gray-300; }
+@utility compeer-border-left { @apply border-l border-gray-300; }
+@utility compeer-border-right { @apply border-r border-gray-300; }
+@utility compeer-divide-horizontal { @apply divide-x divide-gray-300; }
+@utility compeer-divide-vertical { @apply divide-y divide-gray-300; }
+
+@utility compeer-gap-small { @apply gap-2; }
+@utility compeer-gap-medium { @apply gap-3; }
+@utility compeer-gap-large { @apply gap-5; }
+@utility compeer-grid-small { @apply grid grid-cols-2; }
+@utility compeer-grid-medium { @apply grid grid-cols-3; }
+@utility compeer-grid-large { @apply grid grid-cols-3; }
+@utility compeer-padded-small { @apply p-2; }
+@utility compeer-padded-medium { @apply p-3; }
+@utility compeer-padded-large { @apply p-5; }
+@utility compeer-spaced-horizontal-small { @apply space-x-2; }
+@utility compeer-spaced-horizontal-medium { @apply space-x-3; }
+@utility compeer-spaced-horizontal-large { @apply space-x-5; }
+@utility compeer-spaced-vertical-small { @apply space-y-2; }
+@utility compeer-spaced-vertical-medium { @apply space-y-3; }
+@utility compeer-spaced-vertical-large { @apply space-y-5; }
+
+@utility compeer-heading-small { @apply text-base; }
+@utility compeer-heading-medium { @apply text-lg; }
+@utility compeer-heading-large { @apply text-xl; }
+@utility compeer-text-small { @apply text-base; }
+@utility compeer-text-medium { @apply text-lg; }
+@utility compeer-text-large { @apply text-xl; }
+@utility compeer-paragraph-small { @apply text-base; }
+@utility compeer-paragraph-medium { @apply text-lg; }
+@utility compeer-paragraph-large { @apply text-xl; }
+@utility compeer-card-container { @apply border border-gray-300 rounded-md flex flex-col; }
+@utility compeer-header-container { @apply border-b border-gray-300 justify-between flex; }
+@utility compeer-stack-container { @apply flex flex-col; }
+@utility compeer-ordered-list-container { @apply ml-5 list-disc; }
+
+:root {
+  --background-rgb: 214, 219, 220;
+  --foreground-rgb: 0, 0, 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background-rgb: 0, 0, 0;
+    --foreground-rgb: 255, 255, 255;
+  }
+}
+
+body {
+  background: rgb(var(--background-rgb));
+  color: rgb(var(--foreground-rgb));
+}
