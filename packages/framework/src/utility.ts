@@ -3,9 +3,12 @@ import { result, type Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
-export function Utility<T extends Schema>(schema: T) {
+export function createUtility<T extends Schema>(schema: T) {
   return function <R extends Result<unknown, unknown>>(
-    handler: (args: v.InferOutput<T>) => R | Promise<R>,
+    handler: (
+      args: v.InferOutput<T>,
+      helpers: { result: typeof result },
+    ) => R | Promise<R>,
   ) {
     return async (
       input: v.InferInput<T>,
@@ -15,7 +18,9 @@ export function Utility<T extends Schema>(schema: T) {
         return result.error(parsed.issues);
       }
 
-      return handler(parsed.output);
+      return handler(parsed.output, { result });
     };
   };
 }
+
+export const Utility = createUtility;

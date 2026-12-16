@@ -34,13 +34,10 @@ type NativeResult<T> = Awaited<T>;
 type CustomMethod = (...args: never[]) => PromiseLike<unknown>;
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
-export function Repository<T extends Table, D extends Database<NoInfer<T>>>({
-  db,
-  table,
-}: {
-  db: D;
-  table: T;
-}) {
+export function createRepository<
+  T extends Table,
+  D extends Database<NoInfer<T>>,
+>({ db, table }: { db: D; table: T }) {
   type InsertResult = NativeResult<
     ReturnType<ReturnType<D["insert"]>["values"]>
   >;
@@ -134,9 +131,10 @@ export function Repository<T extends Table, D extends Database<NoInfer<T>>>({
       db: D;
       table: T;
       query: typeof query;
+      result: typeof result;
     }) => C & Record<Extract<keyof C, keyof typeof defaults>, never>,
   ) {
-    const methods = defineQueries({ db, table, query });
+    const methods = defineQueries({ db, table, query, result });
 
     for (const name of Object.keys(methods)) {
       if (Object.hasOwn(defaults, name)) {
@@ -149,3 +147,5 @@ export function Repository<T extends Table, D extends Database<NoInfer<T>>>({
     return { ...defaults, ...methods };
   };
 }
+
+export const Repository = createRepository;
