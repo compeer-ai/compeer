@@ -3,7 +3,12 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sqlite";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import * as v from "valibot";
-import { Repository, result, Service, Utility } from "./index";
+import {
+  createExposedService,
+  createRepository,
+  createServer,
+  createUtility,
+} from "./index";
 
 const users = sqliteTable("users", {
   id: integer("id").primaryKey(),
@@ -19,14 +24,19 @@ async function repositoryExample() {
       "create table users (id integer primary key, name text not null)",
     );
 
-    const repository = Repository({ db, table: users })(({ query }) => ({
-      findByName: query(
-        v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
-      )(async ({ name, db, table }) => {
-        const rows = await db.select().from(table).where(eq(table.name, name));
-        return result.ok(rows);
+    const repository = createRepository({ db, table: users })(
+      ({ query, result }) => ({
+        findByName: query(
+          v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
+        )(async ({ name, db, table }) => {
+          const rows = await db
+            .select()
+            .from(table)
+            .where(eq(table.name, name));
+          return result.ok(rows);
+        }),
       }),
-    }));
+    );
 
     await repository.create({ id: 1, name: "Ada" });
     await repository.create({ id: 2, name: "Grace" });
@@ -60,26 +70,59 @@ async function repositoryExample() {
   }
 }
 
-const formatGreeting = Utility(v.object({ name: v.string() }))(({ name }) => {
+const formatGreeting = createUtility(v.object({ name: v.string() }))((
+  { name },
+  { result },
+) => {
   return result.ok(`Hello, ${name}!`);
 });
 
-const greetService = Service({ utilities: { formatGreeting } })(
-  ({ layer }) => ({
-    greet: layer(
-      v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
-    )(async ({ name, utilities }) => {
+const greetService = createExposedService({ utilities: { formatGreeting } })(
+  ({ layer, result }) => ({
+    greet: layer({
+      input: v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
+      output: v.string(),
+    })(async ({ name, utilities }) => {
       if (name.toLowerCase() === "admin") {
-        return result.error("That name is reserved.");
+        return result.badRequest("That name is reserved.");
       }
-
-      return utilities.formatGreeting({ name });
+      const [greeting, error] = await utilities.formatGreeting({ name });
+      if (error !== null) return result.badRequest(error);
+      return result.ok(greeting);
     }),
-    farewell: layer(v.object({ name: v.string() }))(({ name }) =>
-      result.ok(`Goodbye, ${name}!`),
-    ),
+    farewell: layer({
+      input: v.object({ name: v.string() }),
+      output: v.string(),
+    })(({ name }) => result.ok(`Goodbye, ${name}!`)),
   }),
 );
+
+const statusService = createExposedService({})(({ layer, result }) => ({
+  status: layer({ input: v.object({}), output: v.string() })(() =>
+    result.ok("ready"),
+  ),
+}));
+
+async function serverExample() {
+  const server = createServer({ greetService, statusService });
+
+  try {
+    for (const [path, input] of [
+      ["greetService/greet", { name: " Ada " }],
+      ["greetService/greet", { name: "admin" }],
+      ["statusService/status", {}],
+    ] as const) {
+      const response = await fetch(new URL(path, server.url), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      console.log(`${path} (${response.status}):`, await response.json());
+    }
+  } finally {
+    server.stop();
+  }
+}
 
 async function main() {
   await repositoryExample();
@@ -94,6 +137,8 @@ async function main() {
 
     console.log(greeting);
   }
+
+  await serverExample();
 }
 
 await main();

@@ -4,7 +4,7 @@ import { result, type Result } from "./result";
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
-export function Service<
+export function createService<
   U extends Record<string, Utility> = Record<string, never>,
 >({ utilities }: { utilities?: U }) {
   const serviceUtilities = utilities ?? ({} as U);
@@ -29,8 +29,13 @@ export function Service<
   }
 
   return function <H extends Record<string, (...args: never[]) => unknown>>(
-    defineLayers: (helpers: { layer: typeof layer }) => H,
+    defineLayers: (helpers: {
+      layer: typeof layer;
+      result: typeof result;
+    }) => H,
   ): H {
-    return defineLayers({ layer });
+    return defineLayers({ layer, result });
   };
 }
+
+export const Service = createService;

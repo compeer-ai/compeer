@@ -1,5 +1,7 @@
-import { Service } from "./src/service";
-export { Service };
-export { Utility } from "./src/utility";
+export { createExposedService } from "./src/exposedService";
+export { createServer } from "./src/server";
+export { createService, Service } from "./src/service";
+export { createUtility, Utility } from "./src/utility";
 export { result, type Result } from "./src/result";
-export { Repository } from "./src/repository";
+export { exposedResult, type ExposedResult } from "./src/exposedResult";
+export { createRepository, Repository } from "./src/repository";
