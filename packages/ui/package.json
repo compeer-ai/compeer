@@ -10,5 +10,8 @@
   "peerDependencies": {
     "solid-js": "^1.9.14",
     "tailwindcss": "^4.0.7"
+  },
+  "dependencies": {
+    "motion": "^15.0.3"
   }
 }

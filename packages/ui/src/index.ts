@@ -1,4 +1,5 @@
 export { Accordion } from "./Accordion";
+export { Animated } from "./Animated";
 export { Aside } from "./Aside";
 export { Border } from "./Border";
 export { Box } from "./Box";
