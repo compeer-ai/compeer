@@ -1,6 +1,11 @@
 import { children } from "solid-js";
 import type { Props } from "./types";
 
+function Base(props: Props<HTMLHeadingElement>) {
+  const resolved = children(() => props.children);
+  return <h1 {...props} class={`compeer-heading-base ${props.class ?? ""}`.trim()} data-compeer-component="Heading.Base">{resolved()}</h1>;
+}
+
 function Small(props: Props<HTMLHeadingElement>) {
   const resolved = children(() => props.children);
   return (
@@ -40,4 +45,4 @@ function Large(props: Props<HTMLHeadingElement>) {
   );
 }
 
-export const Heading = { Small, Medium, Large };
+export const Heading = { Base, Small, Medium, Large };

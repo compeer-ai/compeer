@@ -1,8 +1,4 @@
-import { Card } from "~/components/core/Card";
-import { Grid } from "~/components/core/Grid";
-import { Heading } from "~/components/core/Heading";
-import { Padded } from "~/components/core/Padded";
-import { Text } from "~/components/core/Text";
+import { Card, Grid, Heading, Padded, Text } from "@compeer-ai/ui";
 
 export default function Home() {
   return (

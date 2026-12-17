@@ -1,8 +1,4 @@
-import { Button } from "./core/Button";
-import { Header } from "./core/Header";
-import { Padded } from "./core/Padded";
-import { Spaced } from "./core/Spaced";
-import { Text } from "./core/Text";
+import { Button, Header, Padded, Spaced, Text } from "@compeer-ai/ui";
 
 export function Navigation() {
   return (
