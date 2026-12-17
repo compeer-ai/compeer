@@ -27,7 +27,7 @@ export function UtilitiesPage() {
   return (
     <>
     <SecondardHeader>{decodeParam(params.service)}</SecondardHeader>
-    <Section class="flex">
+    <Section class="flex flex-1">
       <ServiceSidebar variant="utilities" />
       <Box class="p-7 flex-1 min-w-0">
         <Spaced.VerticalMedium class="w-full">

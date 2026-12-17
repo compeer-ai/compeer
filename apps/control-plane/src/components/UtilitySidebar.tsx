@@ -21,7 +21,7 @@ export function UtilitySidebar(props: {
   return (
     <Aside.Container
       aria-label="Utility navigation"
-      class="min-h-screen border-r border-gray-300/20 pl-7 pr-5 py-5"
+      class="border-r border-gray-300/20 pl-7 pr-5 py-5"
     >
       <Spaced.VerticalSmall>
         <A

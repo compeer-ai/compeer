@@ -14,7 +14,7 @@ export function ServicesSidebar(props: { variant: "services" | "utilities" }) {
   return (
     <Aside.Container
       aria-label="Service navigation"
-      class="min-h-screen border-r border-gray-300/20 pl-7 pr-5 py-5"
+      class="border-r border-gray-300/20 pl-7 pr-5 py-5"
     >
       <Spaced.VerticalSmall>
         <A

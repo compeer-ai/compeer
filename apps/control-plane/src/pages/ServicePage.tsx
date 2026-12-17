@@ -23,7 +23,7 @@ export function ServicePage() {
       service.toLowerCase().includes(search().toLowerCase()),
     );
   return (
-    <Section class="flex">
+    <Section class="flex flex-1">
       <ServicesSidebar variant="services" />
       <Box class="p-7 flex-1 min-w-0">
         <Spaced.VerticalMedium>

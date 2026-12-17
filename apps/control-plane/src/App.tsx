@@ -8,6 +8,9 @@ import { UtilityPage } from "./pages/UtilityPage";
 import { ServiceViewPage } from "./pages/ServiceViewPage";
 import { ExposedServicesPage } from "./pages/ExposedServices";
 import { InstancesPage } from "./pages/InstancesPage";
+import { LinksPage } from "./pages/LinksPage";
+import { LogsPage } from "./pages/LogsPage";
+import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { decodeParam } from "./decodeParam";
 
 function Layout(props: { children?: JSX.Element }) {
@@ -94,11 +97,11 @@ function Layout(props: { children?: JSX.Element }) {
   };
 
   return (
-    <>
+    <div class="min-h-dvh flex flex-col">
       <Header />
       <Breadcrumb links={links()} active={location.pathname} />
       {props.children}
-    </>
+    </div>
   );
 }
 
@@ -110,36 +113,36 @@ function App() {
       <Route path="/instances/:instance/exposed-services/:exposedService/services" component={ServicesPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities" component={UtilitiesPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/documentation" component={() => <ServiceViewPage variant="documentation" />} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/links" component={() => <ServiceViewPage variant="links" />} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/playground" component={() => <ServiceViewPage variant="playground" />} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/logs" component={() => <ServiceViewPage variant="logs" />} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/links" component={LinksPage} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/playground" component={PlaygroundPage} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/logs" component={LogsPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/documentation" component={UtilityPage} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/links" component={() => <UtilityPage variant="links" />} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/logs" component={() => <UtilityPage variant="logs" />} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/links" component={LinksPage} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/logs" component={LogsPage} />
       <Route path="/:service/services" component={ServicesPage} />
       <Route path="/:service/utilities" component={UtilitiesPage} />
       <Route path="/:service/documentation" component={() => <ServiceViewPage variant="documentation" />} />
-      <Route path="/:service/links" component={() => <ServiceViewPage variant="links" />} />
-      <Route path="/:service/playground" component={() => <ServiceViewPage variant="playground" />} />
-      <Route path="/:service/logs" component={() => <ServiceViewPage variant="logs" />} />
+      <Route path="/:service/links" component={LinksPage} />
+      <Route path="/:service/playground" component={PlaygroundPage} />
+      <Route path="/:service/logs" component={LogsPage} />
       <Route path="/:service/utilities/:utility/documentation" component={UtilityPage} />
       <Route
         path="/:service/utilities/:utility/links"
-        component={() => <UtilityPage variant="links" />}
+        component={LinksPage}
       />
       <Route
         path="/:service/utilities/:utility/logs"
-        component={() => <UtilityPage variant="logs" />}
+        component={LogsPage}
       />
       <Route path="/utility/:utility" component={UtilityPage} />
       <Route path="/utility/:utility/documentation" component={UtilityPage} />
       <Route
         path="/utility/:utility/links"
-        component={() => <UtilityPage variant="links" />}
+        component={LinksPage}
       />
       <Route
         path="/utility/:utility/logs"
-        component={() => <UtilityPage variant="logs" />}
+        component={LogsPage}
       />
     </Router>
   );

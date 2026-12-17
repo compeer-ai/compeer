@@ -3,22 +3,30 @@ import { useParams } from "@solidjs/router";
 import { decodeParam } from "../decodeParam";
 import { UtilitySidebar } from "../components/UtilitySidebar";
 import { SecondardHeader } from "../components/SecondardHeader";
+import type { JSX } from "solid-js";
+import { Show } from "solid-js";
 
-export function UtilityPage(props: { variant?: "documentation" | "links" | "logs" }) {
+export function UtilityPage(props: {
+  variant?: "documentation" | "links" | "logs";
+  children?: JSX.Element;
+}) {
   const params = useParams();
   return (
-    <>
-    <SecondardHeader>{decodeParam(params.utility)}</SecondardHeader>
-    <Section class="flex">
-      <UtilitySidebar variant={props.variant ?? "documentation"} />
-      <Box class="p-7 flex-1 min-w-0">
-        <Spaced.VerticalMedium>
-          <Heading.Medium>
-            {props.variant === "logs" ? "Logs" : props.variant === "links" ? "Links" : "Documentation"}
-          </Heading.Medium>
-        </Spaced.VerticalMedium>
+    <Section class="flex flex-col flex-1">
+      <SecondardHeader>{decodeParam(params.utility)}</SecondardHeader>
+      <Box class="flex flex-1">
+        <UtilitySidebar variant={props.variant ?? "documentation"} />
+        <Box class="p-7 flex-1 min-w-0">
+          <Spaced.VerticalMedium>
+          <Show when={props.variant !== "links" && props.variant !== "logs"}>
+              <Heading.Medium>
+                {props.variant === "logs" ? "Logs" : "Documentation"}
+              </Heading.Medium>
+            </Show>
+            {props.children}
+          </Spaced.VerticalMedium>
+        </Box>
       </Box>
     </Section>
-    </>
   );
 }
