@@ -1,4 +1,5 @@
 import {
+  Animated,
   Border,
   Box,
   Stack,
@@ -26,6 +27,7 @@ export function ServicesPage() {
   return (
     <>
     <SecondardHeader>{decodeParam(params.exposedService ?? params.service)}</SecondardHeader>
+    <Animated.GrowBlurFadeIn>
     <Section class="flex">
       <Box class="p-7 flex-1 min-w-0">
         <Spaced.VerticalMedium>
@@ -53,6 +55,7 @@ export function ServicesPage() {
         </Spaced.VerticalMedium>
       </Box>
     </Section>
+    </Animated.GrowBlurFadeIn>
     </>
   );
 }

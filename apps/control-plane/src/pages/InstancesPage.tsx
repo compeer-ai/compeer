@@ -1,4 +1,4 @@
-import { Box, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
 import { createSignal, For, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { SecondardHeader } from "../components/SecondardHeader";
@@ -28,18 +28,20 @@ export function InstancesPage() {
   return (
     <>
       <SecondardHeader>Instances</SecondardHeader>
-      <Section class="p-7">
-        <Spaced.VerticalMedium>
-          <Search onChange={setSearch} />
-          <Show when={instances().length}>
-            <Box class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <For each={instances()}>
-                {(instance) => <Instance instance={instance} />}
-              </For>
-            </Box>
-          </Show>
-        </Spaced.VerticalMedium>
-      </Section>
+      <Animated.GrowBlurFadeIn>
+        <Section class="p-7">
+          <Spaced.VerticalMedium>
+            <Search onChange={setSearch} />
+            <Show when={instances().length}>
+              <Box class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <For each={instances()}>
+                  {(instance) => <Instance instance={instance} />}
+                </For>
+              </Box>
+            </Show>
+          </Spaced.VerticalMedium>
+        </Section>
+      </Animated.GrowBlurFadeIn>
     </>
   );
 }

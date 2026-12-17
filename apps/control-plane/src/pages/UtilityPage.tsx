@@ -1,4 +1,4 @@
-import { Box, Heading, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Heading, Section, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { decodeParam } from "../decodeParam";
 import { UtilitySidebar } from "../components/UtilitySidebar";
@@ -16,7 +16,8 @@ export function UtilityPage(props: {
       <SecondardHeader>{decodeParam(params.utility)}</SecondardHeader>
       <Box class="flex flex-1">
         <UtilitySidebar variant={props.variant ?? "documentation"} />
-        <Box class="p-7 flex-1 min-w-0">
+        <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
+        <Box class="p-7">
           <Spaced.VerticalMedium>
           <Show when={props.variant !== "links" && props.variant !== "logs" && props.variant !== "tree"}>
               <Heading.Medium>
@@ -26,6 +27,7 @@ export function UtilityPage(props: {
             {props.children}
           </Spaced.VerticalMedium>
         </Box>
+        </Animated.GrowBlurFadeIn>
       </Box>
     </Section>
   );

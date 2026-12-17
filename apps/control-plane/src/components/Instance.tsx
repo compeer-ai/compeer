@@ -17,8 +17,8 @@ export function Instance(props: { instance: InstanceData }) {
       href={`/instances/${encodeURIComponent(props.instance.name)}/exposed-services`}
       class="block h-full group"
     >
-      <Card.Container class="h-full bg-gray-300/4 p-5">
-        <Spaced.VerticalLarge>
+      <Card.Container class="h-full bg-gray-300/4">
+        <Spaced.VerticalMedium class="p-5">
           <Card.Header>
             <Box class="flex items-center justify-between">
               <Heading.Medium>{props.instance.name}</Heading.Medium>
@@ -30,17 +30,37 @@ export function Instance(props: { instance: InstanceData }) {
           <Card.Body>
             <Divide.Vertical class="rounded-md border-gray-300/20 border flex flex-col">
               <Text.Base class="px-3 py-2">
-                Exposed services <Show when={props.instance.totalExposedServices != null} fallback="—"><IncrementingNumber value={props.instance.totalExposedServices!} /></Show>
+                Exposed services{" "}
+                <Show
+                  when={props.instance.totalExposedServices != null}
+                  fallback="—"
+                >
+                  <IncrementingNumber
+                    value={props.instance.totalExposedServices!}
+                  />
+                </Show>
               </Text.Base>
               <Text.Base class="px-3 py-2">
-                Services <Show when={props.instance.totalServices != null} fallback="—"><IncrementingNumber value={props.instance.totalServices!} /></Show>
+                Services{" "}
+                <Show when={props.instance.totalServices != null} fallback="—">
+                  <IncrementingNumber value={props.instance.totalServices!} />
+                </Show>
               </Text.Base>
               <Text.Base class="px-3 py-2">
-                Utilities <Show when={props.instance.totalUtilities != null} fallback="—"><IncrementingNumber value={props.instance.totalUtilities!} /></Show>
+                Utilities{" "}
+                <Show when={props.instance.totalUtilities != null} fallback="—">
+                  <IncrementingNumber value={props.instance.totalUtilities!} />
+                </Show>
               </Text.Base>
             </Divide.Vertical>
           </Card.Body>
-        </Spaced.VerticalLarge>
+        </Spaced.VerticalMedium>
+        <Card.Footer class="px-5 py-3 border-t border-gray-300/20">
+          <Spaced.HorizontalSmall class="items-center">
+            <Text.Base class="text-green-800 text-xl">•</Text.Base>
+            <Text.Base>Online</Text.Base>
+          </Spaced.HorizontalSmall>
+        </Card.Footer>
       </Card.Container>
     </A>
   );

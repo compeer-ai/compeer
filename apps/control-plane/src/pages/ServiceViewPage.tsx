@@ -1,4 +1,4 @@
-import { Box, Heading, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Heading, Section, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ServiceSidebar, type ServiceView } from "../components/ServiceSidebar";
 import { decodeParam } from "../decodeParam";
@@ -25,7 +25,8 @@ export function ServiceViewPage(props: {
       <SecondardHeader>{decodeParam(params.service)}</SecondardHeader>
       <Box class="flex flex-1">
         <ServiceSidebar variant={props.variant} />
-        <Box class="p-7 flex-1 min-w-0">
+        <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
+        <Box class="p-7">
           <Spaced.VerticalMedium>
           <Show when={props.variant === "documentation"}>
               <Heading.Medium>{titles[props.variant]}</Heading.Medium>
@@ -33,6 +34,7 @@ export function ServiceViewPage(props: {
             {props.children}
           </Spaced.VerticalMedium>
         </Box>
+        </Animated.GrowBlurFadeIn>
       </Box>
     </Section>
   );

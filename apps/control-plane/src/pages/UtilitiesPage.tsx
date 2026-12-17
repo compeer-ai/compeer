@@ -1,4 +1,5 @@
 import {
+  Animated,
   Border,
   Box,
   Stack,
@@ -29,7 +30,8 @@ export function UtilitiesPage() {
     <SecondardHeader>{decodeParam(params.service)}</SecondardHeader>
     <Section class="flex flex-1">
       <ServiceSidebar variant="utilities" />
-      <Box class="p-7 flex-1 min-w-0">
+      <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
+      <Box class="p-7">
         <Spaced.VerticalMedium class="w-full">
           <Search onChange={setSearch} />
           <Show when={utilities().length}>
@@ -52,6 +54,7 @@ export function UtilitiesPage() {
           </Show>
         </Spaced.VerticalMedium>
       </Box>
+      </Animated.GrowBlurFadeIn>
     </Section>
     </>
   );

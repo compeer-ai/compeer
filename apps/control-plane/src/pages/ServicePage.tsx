@@ -1,4 +1,5 @@
 import {
+  Animated,
   Border,
   Box,
   Stack,
@@ -25,7 +26,8 @@ export function ServicePage() {
   return (
     <Section class="flex flex-1">
       <ServicesSidebar variant="services" />
-      <Box class="p-7 flex-1 min-w-0">
+      <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
+      <Box class="p-7">
         <Spaced.VerticalMedium>
           <Heading.Large>{decodeParam(params.service)}</Heading.Large>
           <Search onChange={setSearch} />
@@ -49,6 +51,7 @@ export function ServicePage() {
           </Show>
         </Spaced.VerticalMedium>
       </Box>
+      </Animated.GrowBlurFadeIn>
     </Section>
   );
 }
