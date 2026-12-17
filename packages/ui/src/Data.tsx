@@ -1,4 +1,5 @@
-import { createResource, Suspense, JSX } from "solid-js";
+import { createResource, Suspense } from "solid-js";
+import type { JSX } from "solid-js";
 
 export function Data<T>(props: {
   promise: () => Promise<T>;

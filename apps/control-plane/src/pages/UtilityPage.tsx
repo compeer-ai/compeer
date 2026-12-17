@@ -1,0 +1,34 @@
+import { Animated, Box, Heading, Section, Spaced } from "@compeer-ai/ui";
+import { useParams } from "@solidjs/router";
+import { decodeParam } from "../decodeParam";
+import { UtilitySidebar } from "../components/UtilitySidebar";
+import { SecondardHeader } from "../components/SecondardHeader";
+import type { JSX } from "solid-js";
+import { Show } from "solid-js";
+
+export function UtilityPage(props: {
+  variant?: "documentation" | "links" | "logs" | "tree";
+  children?: JSX.Element;
+}) {
+  const params = useParams();
+  return (
+    <Section class="flex flex-col flex-1">
+      <SecondardHeader>{decodeParam(params.utility)}</SecondardHeader>
+      <Box class="flex flex-1">
+        <UtilitySidebar variant={props.variant ?? "documentation"} />
+        <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
+        <Box class="p-7">
+          <Spaced.VerticalMedium>
+          <Show when={props.variant !== "links" && props.variant !== "logs" && props.variant !== "tree"}>
+              <Heading.Medium>
+                {props.variant === "logs" ? "Logs" : "Documentation"}
+              </Heading.Medium>
+            </Show>
+            {props.children}
+          </Spaced.VerticalMedium>
+        </Box>
+        </Animated.GrowBlurFadeIn>
+      </Box>
+    </Section>
+  );
+}

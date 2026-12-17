@@ -2,12 +2,12 @@ import { children } from "solid-js";
 import { Data } from "./Data";
 import type { Props } from "./types";
 
-function Container(props: Props<HTMLElement>) {
+function Container(props: Props) {
   const resolved = children(() => props.children);
   return (
-    <section {...props} class={`compeer-stack-container ${props.class ?? ""}`} data-compeer-component="Stack.Container">
+    <div {...props} class={`compeer-stack-container ${props.class ?? ""}`} data-compeer-component="Stack.Container">
       {resolved()}
-    </section>
+    </div>
   );
 }
 
