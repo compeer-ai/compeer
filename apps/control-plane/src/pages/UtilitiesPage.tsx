@@ -1,7 +1,7 @@
 import {
   Border,
   Box,
-  Divide,
+  Stack,
   Section,
   Spaced,
   Text,
@@ -34,7 +34,7 @@ export function UtilitiesPage() {
           <Search onChange={setSearch} />
           <Show when={utilities().length}>
             <Border.All class="rounded-md bg-gray-300/4">
-              <Divide.Vertical class="flex flex-col">
+              <Stack.Container class="divide-y divide-gray-300/20">
                 <For each={utilities()}>
                   {(utility) => (
                     <A href={`${params.instance ? `${exposedServicePath(params.instance, params.exposedService)}/services` : ""}/${encodeURIComponent(decodeParam(params.service))}/utilities/${encodeURIComponent(utility)}/documentation`}>
@@ -47,7 +47,7 @@ export function UtilitiesPage() {
                     </A>
                   )}
                 </For>
-              </Divide.Vertical>
+              </Stack.Container>
             </Border.All>
           </Show>
         </Spaced.VerticalMedium>

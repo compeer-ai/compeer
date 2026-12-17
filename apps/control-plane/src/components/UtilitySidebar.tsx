@@ -1,11 +1,11 @@
 import { Aside, Box, Spaced } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
-import { BookOpen, GraphStar, TextSearch } from "lucide-solid";
+import { BookOpen, DiagramFlowVertical, GraphStar, TextSearch } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
 import { exposedServicePath } from "../paths";
 
 export function UtilitySidebar(props: {
-  variant: "documentation" | "links" | "logs";
+  variant: "documentation" | "links" | "logs" | "tree";
 }) {
   const params = useParams();
   const basePath = () => {
@@ -61,6 +61,13 @@ export function UtilitySidebar(props: {
             classList={{ "bg-gray-300/8": props.variant === "logs" }}
           >
             <TextSearch size={18} />
+          </Box>
+        </A>
+        <A href={`${basePath()}/tree`} aria-label="Tree" title="Tree"
+          aria-current={props.variant === "tree" ? "page" : undefined}>
+          <Box class="rounded-md p-2 hover:bg-gray-300/8"
+            classList={{ "bg-gray-300/8": props.variant === "tree" }}>
+            <DiagramFlowVertical size={18} />
           </Box>
         </A>
       </Spaced.VerticalSmall>

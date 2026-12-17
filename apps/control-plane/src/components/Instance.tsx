@@ -1,6 +1,8 @@
 import { Box, Card, Divide, Heading, Spaced, Text } from "@compeer-ai/ui";
 import { A } from "@solidjs/router";
 import { ArrowUpRight } from "lucide-solid";
+import { Show } from "solid-js";
+import { IncrementingNumber } from "./IncrementingNumber";
 
 export interface InstanceData {
   name: string;
@@ -28,13 +30,13 @@ export function Instance(props: { instance: InstanceData }) {
           <Card.Body>
             <Divide.Vertical class="rounded-md border-gray-300/20 border flex flex-col">
               <Text.Base class="px-3 py-2">
-                Exposed services {props.instance.totalExposedServices ?? "—"}
+                Exposed services <Show when={props.instance.totalExposedServices != null} fallback="—"><IncrementingNumber value={props.instance.totalExposedServices!} /></Show>
               </Text.Base>
               <Text.Base class="px-3 py-2">
-                Services {props.instance.totalServices ?? "—"}
+                Services <Show when={props.instance.totalServices != null} fallback="—"><IncrementingNumber value={props.instance.totalServices!} /></Show>
               </Text.Base>
               <Text.Base class="px-3 py-2">
-                Utilities {props.instance.totalUtilities ?? "—"}
+                Utilities <Show when={props.instance.totalUtilities != null} fallback="—"><IncrementingNumber value={props.instance.totalUtilities!} /></Show>
               </Text.Base>
             </Divide.Vertical>
           </Card.Body>

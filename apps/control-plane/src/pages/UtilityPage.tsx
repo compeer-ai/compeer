@@ -7,7 +7,7 @@ import type { JSX } from "solid-js";
 import { Show } from "solid-js";
 
 export function UtilityPage(props: {
-  variant?: "documentation" | "links" | "logs";
+  variant?: "documentation" | "links" | "logs" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
@@ -18,7 +18,7 @@ export function UtilityPage(props: {
         <UtilitySidebar variant={props.variant ?? "documentation"} />
         <Box class="p-7 flex-1 min-w-0">
           <Spaced.VerticalMedium>
-          <Show when={props.variant !== "links" && props.variant !== "logs"}>
+          <Show when={props.variant !== "links" && props.variant !== "logs" && props.variant !== "tree"}>
               <Heading.Medium>
                 {props.variant === "logs" ? "Logs" : "Documentation"}
               </Heading.Medium>

@@ -8,15 +8,15 @@ export function InstancesPage() {
   const data = [
     {
       name: "test, 'test",
-      totalExposedServices: null,
-      totalServices: null,
-      totalUtilities: null,
+      totalExposedServices: 2,
+      totalServices: 15,
+      totalUtilities: 48,
     },
     {
       name: "test",
-      totalExposedServices: null,
-      totalServices: null,
-      totalUtilities: null,
+      totalExposedServices: 4,
+      totalServices: 28,
+      totalUtilities: 96,
     },
   ];
   const [search, setSearch] = createSignal("");

@@ -7,7 +7,7 @@ import { UtilityPage } from "./UtilityPage";
 
 function LinksContent() {
   return (
-    <Box class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <Box class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <Link
         href="https://example.com"
         title="Repository"

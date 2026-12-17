@@ -1,7 +1,7 @@
 import {
   Border,
   Box,
-  Divide,
+  Stack,
   Heading,
   Section,
   Spaced,
@@ -31,7 +31,7 @@ export function ServicePage() {
           <Search onChange={setSearch} />
           <Show when={services().length}>
             <Border.All class="rounded-md bg-gray-300/4">
-              <Divide.Vertical class="flex flex-col">
+              <Stack.Container class="divide-y divide-gray-300/20">
                 <For each={services()}>
                   {(service) => (
                     <A href={`/service/${encodeURIComponent(service)}`}>
@@ -44,7 +44,7 @@ export function ServicePage() {
                     </A>
                   )}
                 </For>
-              </Divide.Vertical>
+              </Stack.Container>
             </Border.All>
           </Show>
         </Spaced.VerticalMedium>

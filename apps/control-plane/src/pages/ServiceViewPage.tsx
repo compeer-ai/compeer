@@ -16,6 +16,8 @@ export function ServiceViewPage(props: {
     links: "Links",
     playground: "Playground",
     logs: "Logs",
+    tree: "Tree",
+    layers: "Layers",
   };
 
   return (
@@ -25,7 +27,7 @@ export function ServiceViewPage(props: {
         <ServiceSidebar variant={props.variant} />
         <Box class="p-7 flex-1 min-w-0">
           <Spaced.VerticalMedium>
-          <Show when={props.variant !== "links" && props.variant !== "logs" && props.variant !== "playground"}>
+          <Show when={props.variant === "documentation"}>
               <Heading.Medium>{titles[props.variant]}</Heading.Medium>
             </Show>
             {props.children}

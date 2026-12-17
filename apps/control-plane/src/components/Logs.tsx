@@ -1,4 +1,4 @@
-import { Divide, Spaced, Text } from "@compeer-ai/ui";
+import { Stack, Spaced, Text } from "@compeer-ai/ui";
 import { For } from "solid-js";
 import { Badge, type LogStatus } from "./Badge";
 
@@ -9,7 +9,7 @@ export interface LogResult {
 
 export function Logs(props: { results: LogResult[] }) {
   return (
-    <Divide.Vertical class="border border-gray-300/20 rounded-md flex flex-col">
+    <Stack.Container class="border border-gray-300/20 rounded-md divide-y divide-gray-300/20">
       <For each={props.results}>
         {(result) => (
           <Spaced.HorizontalSmall class="items-center px-5 py-3">
@@ -18,6 +18,6 @@ export function Logs(props: { results: LogResult[] }) {
           </Spaced.HorizontalSmall>
         )}
       </For>
-    </Divide.Vertical>
+    </Stack.Container>
   );
 }
