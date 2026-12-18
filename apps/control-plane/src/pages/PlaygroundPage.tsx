@@ -1,10 +1,10 @@
 import { Playground } from "../components/Playground";
-import { ServiceViewPage } from "./ServiceViewPage";
+import { UtilityPage } from "./UtilityPage";
 
 export function PlaygroundPage() {
   return (
-    <ServiceViewPage variant="playground">
+    <UtilityPage variant="playground">
       <Playground examplePayload={'{ "message": "Hello, world!" }'} />
-    </ServiceViewPage>
+    </UtilityPage>
   );
 }

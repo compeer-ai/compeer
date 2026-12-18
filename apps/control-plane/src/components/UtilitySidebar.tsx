@@ -1,11 +1,11 @@
 import { Aside, Box, Spaced } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
-import { BookOpen, DiagramFlowVertical, GraphStar, TextSearch } from "lucide-solid";
+import { BookOpen, DiagramFlowVertical, FlaskConical, GraphStar, TextSearch } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
 import { exposedServicePath } from "../paths";
 
 export function UtilitySidebar(props: {
-  variant: "documentation" | "links" | "logs" | "tree";
+  variant: "documentation" | "links" | "playground" | "logs" | "tree";
 }) {
   const params = useParams();
   const basePath = () => {
@@ -48,6 +48,13 @@ export function UtilitySidebar(props: {
             classList={{ "bg-gray-300/8": props.variant === "links" }}
           >
             <GraphStar size={18} />
+          </Box>
+        </A>
+        <A href={`${basePath()}/playground`} aria-label="Playground" title="Playground"
+          aria-current={props.variant === "playground" ? "page" : undefined}>
+          <Box class="rounded-md p-2 hover:bg-gray-300/8"
+            classList={{ "bg-gray-300/8": props.variant === "playground" }}>
+            <FlaskConical size={18} />
           </Box>
         </A>
         <A

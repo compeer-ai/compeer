@@ -1,6 +1,6 @@
 import { Aside, Box, Spaced } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
-import { BookOpen, Box as BoxIcon, DiagramFlowVertical, FlaskConical, GraphStar, Layers2, TextSearch } from "lucide-solid";
+import { BookOpen, Box as BoxIcon, DiagramFlowVertical, GraphStar, Layers2, TextSearch } from "lucide-solid";
 import { For } from "solid-js";
 import { decodeParam } from "../decodeParam";
 import { exposedServicePath } from "../paths";
@@ -17,7 +17,6 @@ export function ServiceSidebar(props: { variant: ServiceView }) {
     { view: "utilities", label: "Utilities", icon: BoxIcon },
     { view: "documentation", label: "Documentation", icon: BookOpen },
     { view: "links", label: "Links", icon: GraphStar },
-    { view: "playground", label: "Playground", icon: FlaskConical },
     { view: "logs", label: "Logs", icon: TextSearch },
     { view: "tree", label: "Tree", icon: DiagramFlowVertical },
   ] as const;

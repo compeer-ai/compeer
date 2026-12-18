@@ -2,7 +2,6 @@ import {
   Animated,
   Border,
   Box,
-  Stack,
   Heading,
   Section,
   Spaced,
@@ -10,8 +9,9 @@ import {
 } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
 import { ServicesSidebar } from "../components/ServicesSidebar";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
+import { Stack } from "../components/Stack";
 import { ArrowUpRight } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
 
@@ -33,8 +33,7 @@ export function ServicePage() {
           <Search onChange={setSearch} />
           <Show when={services().length}>
             <Border.All class="rounded-md bg-gray-300/4">
-              <Stack.Container class="divide-y divide-gray-300/20">
-                <For each={services()}>
+              <Stack data={services()}>
                   {(service) => (
                     <A href={`/service/${encodeURIComponent(service)}`}>
                       <Box class="py-3 px-5 flex items-center justify-between group cursor-pointer">
@@ -45,8 +44,7 @@ export function ServicePage() {
                       </Box>
                     </A>
                   )}
-                </For>
-              </Stack.Container>
+              </Stack>
             </Border.All>
           </Show>
         </Spaced.VerticalMedium>

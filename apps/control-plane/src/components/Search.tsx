@@ -7,9 +7,14 @@ interface Props {
 
 export function Search(props: Props) {
   return (
-    <Spaced.HorizontalSmall class="items-center w-fit border-gray-300/20 border rounded-md bg-gray-300/4 py-2 p-3">
+    <Spaced.HorizontalSmall class="items-center w-fit border-gray-300/20 border rounded-md bg-gray-300/4 h-10 px-3">
       <SearchIcon size={12} aria-hidden="true" />
-      <input placeholder="Search" aria-label="Search" class="outline-none" onInput={(event) => props.onChange(event.currentTarget.value)} />
+      <input
+        placeholder="Search"
+        aria-label="Search"
+        class="outline-none"
+        onInput={(event) => props.onChange(event.currentTarget.value)}
+      />
     </Spaced.HorizontalSmall>
   );
 }
