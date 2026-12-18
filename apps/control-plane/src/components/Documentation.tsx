@@ -60,7 +60,11 @@ If an operation does not behave as expected, start by checking the service statu
 The links view can point you to the source repository, dashboards, and other resources. Contact the service owner if you need help with configuration or access.
 `;
 
-export function Documentation(props: { markdown: string }) {
+interface Props {
+  markdown: string;
+}
+
+export function Documentation(props: Props) {
   const html = createMemo(() =>
     DOMPurify.sanitize(marked.parse(props.markdown, { async: false })),
   );
