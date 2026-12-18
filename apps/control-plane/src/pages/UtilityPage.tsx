@@ -1,10 +1,11 @@
-import { Animated, Box, Heading, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { decodeParam } from "../decodeParam";
 import { UtilitySidebar } from "../components/UtilitySidebar";
 import { SecondardHeader } from "../components/SecondardHeader";
 import type { JSX } from "solid-js";
 import { Show } from "solid-js";
+import { Documentation, exampleDocumentation } from "../components/Documentation";
 
 export function UtilityPage(props: {
   variant?: "documentation" | "links" | "playground" | "logs" | "tree";
@@ -20,9 +21,7 @@ export function UtilityPage(props: {
         <Box class="p-7">
           <Spaced.VerticalMedium>
           <Show when={props.variant !== "links" && props.variant !== "playground" && props.variant !== "logs" && props.variant !== "tree"}>
-              <Heading.Medium>
-                {props.variant === "logs" ? "Logs" : "Documentation"}
-              </Heading.Medium>
+              <Documentation markdown={exampleDocumentation} />
             </Show>
             {props.children}
           </Spaced.VerticalMedium>

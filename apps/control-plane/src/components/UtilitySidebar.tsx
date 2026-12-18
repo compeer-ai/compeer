@@ -23,7 +23,7 @@ export function UtilitySidebar(props: {
       aria-label="Utility navigation"
       class="border-r border-gray-300/20 pl-7 pr-5 py-5"
     >
-      <Spaced.VerticalSmall>
+      <Spaced.VerticalSmall class="sticky top-0 max-h-dvh overflow-y-auto py-5 -my-5">
         <A
           href={`${basePath()}/documentation`}
           aria-label="Documentation"
