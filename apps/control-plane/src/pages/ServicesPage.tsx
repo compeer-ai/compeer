@@ -2,14 +2,14 @@ import {
   Animated,
   Border,
   Box,
-  Stack,
   Section,
   Spaced,
   Text,
 } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
+import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
@@ -33,11 +33,10 @@ export function ServicesPage() {
         <Section class="flex">
           <Box class="p-7 flex-1 min-w-0">
             <Spaced.VerticalMedium>
-              <Search onChange={setSearch} />
+              <Search setState={setSearch} />
               <Show when={services().length}>
                 <Border.All class="rounded-md bg-gray-300/4">
-                  <Stack.Container class="divide-y divide-gray-300/20">
-                    <For each={services()}>
+                  <Stack data={services()}>
                       {(service) => (
                         <Box>
                           <A
@@ -57,8 +56,7 @@ export function ServicesPage() {
                           </A>
                         </Box>
                       )}
-                    </For>
-                  </Stack.Container>
+                  </Stack>
                 </Border.All>
               </Show>
             </Spaced.VerticalMedium>

@@ -6,7 +6,7 @@ import { ServicesPage } from "./pages/ServicesPage";
 import { UtilitiesPage } from "./pages/UtilitiesPage";
 import { UtilityPage } from "./pages/UtilityPage";
 import { ServiceViewPage } from "./pages/ServiceViewPage";
-import { ExposedServicesPage } from "./pages/ExposedServices";
+import { ExposedServicesPage } from "./pages/ExposedServicesPage";
 import { InstancesPage } from "./pages/InstancesPage";
 import { LinksPage } from "./pages/LinksPage";
 import { LogsPage } from "./pages/LogsPage";
@@ -35,13 +35,13 @@ function Layout(props: { children?: JSX.Element }) {
         crumbs.push({ label: "Utilities", href: utilities });
         const documentation = `${utilities}/${segments[7]}/documentation`;
         crumbs.push({ label: decodeParam(segments[7]), href: segments[8] === "documentation" ? location.pathname : documentation });
-        if (segments[8] === "links" || segments[8] === "logs" || segments[8] === "tree") {
-          crumbs.push({ label: segments[8] === "links" ? "Links" : segments[8] === "logs" ? "Logs" : "Tree", href: location.pathname });
+        if (segments[8] === "links" || segments[8] === "playground" || segments[8] === "logs" || segments[8] === "tree") {
+          crumbs.push({ label: segments[8] === "links" ? "Links" : segments[8] === "playground" ? "Playground" : segments[8] === "logs" ? "Logs" : "Tree", href: location.pathname });
         }
       } else if (segments[6] === "utilities") {
         crumbs.push({ label: "Utilities", href: location.pathname });
       } else if (segments[6]) {
-        const labels: Record<string, string> = { documentation: "Documentation", links: "Links", playground: "Playground", logs: "Logs", tree: "Tree", layers: "Layers" };
+        const labels: Record<string, string> = { documentation: "Documentation", links: "Links", logs: "Logs", tree: "Tree", layers: "Layers" };
         if (labels[segments[6]]) crumbs.push({ label: labels[segments[6]], href: location.pathname });
       } else if (!segments[6]) {
         crumbs.push({ label: "Layers", href: location.pathname });
@@ -51,7 +51,7 @@ function Layout(props: { children?: JSX.Element }) {
     if (segments[1] === "utilities" && segments[2]) {
       const basePath = `/${segments[0]}/utilities`;
       const documentationPath = `${basePath}/${segments[2]}/documentation`;
-      const section = segments[3] === "links" ? "Links" : segments[3] === "logs" ? "Logs" : segments[3] === "tree" ? "Tree" : undefined;
+      const section = segments[3] === "links" ? "Links" : segments[3] === "playground" ? "Playground" : segments[3] === "logs" ? "Logs" : segments[3] === "tree" ? "Tree" : undefined;
       return [
         home,
         { label: decodeParam(segments[0]), href: `/${segments[0]}/layers` },
@@ -66,7 +66,7 @@ function Layout(props: { children?: JSX.Element }) {
       ];
     }
     if (segments[0] === "utility" && segments[1]) {
-      const section = segments[2] === "links" ? "Links" : segments[2] === "logs" ? "Logs" : segments[2] === "tree" ? "Tree" : undefined;
+      const section = segments[2] === "links" ? "Links" : segments[2] === "playground" ? "Playground" : segments[2] === "logs" ? "Logs" : segments[2] === "tree" ? "Tree" : undefined;
       const utilityPath = section
         ? `/utility/${segments[1]}/documentation`
         : location.pathname;
@@ -78,11 +78,10 @@ function Layout(props: { children?: JSX.Element }) {
           : []),
       ];
     }
-    if (["documentation", "links", "playground", "logs", "tree", "layers"].includes(segments[1])) {
+    if (["documentation", "links", "logs", "tree", "layers"].includes(segments[1])) {
       const labels: Record<string, string> = {
         documentation: "Documentation",
         links: "Links",
-        playground: "Playground",
         logs: "Logs",
         tree: "Tree",
         layers: "Layers",
@@ -122,12 +121,12 @@ function App() {
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities" component={UtilitiesPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/documentation" component={() => <ServiceViewPage variant="documentation" />} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/links" component={LinksPage} />
-      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/playground" component={PlaygroundPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/logs" component={LogsPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/tree" component={TreePage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/layers" component={LayersPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/documentation" component={UtilityPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/links" component={LinksPage} />
+      <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/playground" component={PlaygroundPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/logs" component={LogsPage} />
       <Route path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/tree" component={TreePage} />
       <Route path="/:service/services" component={ServicesPage} />
@@ -135,11 +134,11 @@ function App() {
       <Route path="/:service/utilities" component={UtilitiesPage} />
       <Route path="/:service/documentation" component={() => <ServiceViewPage variant="documentation" />} />
       <Route path="/:service/links" component={LinksPage} />
-      <Route path="/:service/playground" component={PlaygroundPage} />
       <Route path="/:service/logs" component={LogsPage} />
       <Route path="/:service/tree" component={TreePage} />
       <Route path="/:service/layers" component={LayersPage} />
       <Route path="/:service/utilities/:utility/documentation" component={UtilityPage} />
+      <Route path="/:service/utilities/:utility/playground" component={PlaygroundPage} />
       <Route
         path="/:service/utilities/:utility/links"
         component={LinksPage}
@@ -151,6 +150,7 @@ function App() {
       <Route path="/:service/utilities/:utility/tree" component={TreePage} />
       <Route path="/utility/:utility" component={UtilityPage} />
       <Route path="/utility/:utility/documentation" component={UtilityPage} />
+      <Route path="/utility/:utility/playground" component={PlaygroundPage} />
       <Route
         path="/utility/:utility/links"
         component={LinksPage}
