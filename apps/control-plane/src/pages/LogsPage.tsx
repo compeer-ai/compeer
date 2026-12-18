@@ -20,7 +20,7 @@ export function LogsPage() {
   );
   const content = () => (
     <Spaced.VerticalMedium>
-      <Search onChange={setSearch} />
+      <Search setState={setSearch} />
       <Logs results={filteredResults()} />
     </Spaced.VerticalMedium>
   );

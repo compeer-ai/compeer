@@ -30,7 +30,7 @@ export function ServicePage() {
       <Box class="p-7">
         <Spaced.VerticalMedium>
           <Heading.Large>{decodeParam(params.service)}</Heading.Large>
-          <Search onChange={setSearch} />
+          <Search setState={setSearch} />
           <Show when={services().length}>
             <Border.All class="rounded-md bg-gray-300/4">
               <Stack data={services()}>

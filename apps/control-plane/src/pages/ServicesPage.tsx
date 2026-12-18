@@ -33,7 +33,7 @@ export function ServicesPage() {
         <Section class="flex">
           <Box class="p-7 flex-1 min-w-0">
             <Spaced.VerticalMedium>
-              <Search onChange={setSearch} />
+              <Search setState={setSearch} />
               <Show when={services().length}>
                 <Border.All class="rounded-md bg-gray-300/4">
                   <Stack data={services()}>

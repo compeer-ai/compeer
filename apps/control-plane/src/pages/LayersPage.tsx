@@ -18,7 +18,7 @@ export function LayersPage() {
     <ServiceViewPage variant="layers">
       <Spaced.VerticalMedium>
         <Box class="flex items-center justify-between gap-3">
-          <Search onChange={setSearch} />
+          <Search setState={setSearch} />
           <ViewToggle view={view()} onChange={setView} label="Layers view" />
         </Box>
         <Show when={layers().length}>

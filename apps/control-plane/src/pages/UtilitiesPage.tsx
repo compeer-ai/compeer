@@ -39,7 +39,7 @@ export function UtilitiesPage() {
       <Box class="p-7">
         <Spaced.VerticalMedium class="w-full">
           <Box class="flex items-center justify-between gap-3">
-            <Search onChange={setSearch} />
+            <Search setState={setSearch} />
             <ViewToggle view={view()} onChange={setView} label="Utilities view" />
           </Box>
           <Show when={utilities().length}>

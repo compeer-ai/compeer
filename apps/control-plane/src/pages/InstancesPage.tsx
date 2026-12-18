@@ -37,7 +37,7 @@ export function InstancesPage() {
         <Section class="p-7">
           <Spaced.VerticalMedium>
             <Box class="flex items-center justify-between gap-3">
-              <Search onChange={setSearch} />
+              <Search setState={setSearch} />
               <ViewToggle view={view()} onChange={setView} label="Instance view" />
             </Box>
             <Show when={instances().length}>

@@ -1,6 +1,5 @@
 import { Spaced } from "@compeer-ai/ui";
-import { Grid2x2 } from "lucide-solid";
-import { TableDictionary } from "./icons/TableDictionary";
+import { Grid2x2, TableDictionary } from "lucide-solid";
 
 export type ListView = "cards" | "stack";
 
@@ -15,7 +14,7 @@ export function ViewToggle(props: { view: ListView; onChange: (view: ListView) =
       <button type="button" aria-label="Stack view" aria-pressed={props.view === "stack"} onClick={() => props.onChange("stack")}
         class="rounded p-1 transition-colors cursor-pointer"
         classList={{ "bg-gray-300/20": props.view === "stack", "hover:bg-gray-300/10": props.view !== "stack" }}>
-        <TableDictionary width={15} height={15} aria-hidden="true" />
+        <TableDictionary size={15} aria-hidden="true" />
       </button>
     </Spaced.HorizontalSmall>
   );
