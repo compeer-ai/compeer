@@ -52,7 +52,7 @@ export function Playground(props: { examplePayload: string }) {
           onClick={() => validate()}
           aria-label="Validate payload"
           disabled={!validationPass()}
-          class="bg-gray-300/20"
+          class="bg-gray-300/10"
           classList={{ "cursor-not-allowed": !validationPass() }}
         >
           <ArrowUpRight size={18} aria-hidden="true" />

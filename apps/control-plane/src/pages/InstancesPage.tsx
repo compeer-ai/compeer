@@ -2,7 +2,7 @@ import { Animated, Border, Box, Section, Spaced } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
 import { Cards } from "../components/Cards";
 import { Search } from "../components/Search";
-import { SecondardHeader } from "../components/SecondardHeader";
+import { SecondaryHeader } from "../components/SecondaryHeader";
 import { InstanceCard } from "../components/InstanceCard";
 import { InstanceStackItem } from "../components/InstanceStackItem";
 import { Stack } from "../components/Stack";
@@ -32,13 +32,17 @@ export function InstancesPage() {
 
   return (
     <>
-      <SecondardHeader>Instances</SecondardHeader>
+      <SecondaryHeader>Instances</SecondaryHeader>
       <Animated.GrowBlurFadeIn>
         <Section class="p-7">
           <Spaced.VerticalMedium>
             <Box class="flex items-center justify-between gap-3">
               <Search setState={setSearch} />
-              <ViewToggle view={view()} onChange={setView} label="Instance view" />
+              <ViewToggle
+                view={view()}
+                onChange={setView}
+                label="Instance view"
+              />
             </Box>
             <Show when={instances().length}>
               <Show

@@ -23,7 +23,8 @@ export function ServicesSidebar(props: { variant: "services" | "utilities" }) {
           aria-label="Services"
           aria-current={props.variant === "services" ? "page" : undefined}
           title="Services"
-          classList={{ "bg-gray-300/20": props.variant === "services" }}
+          class="hover:bg-gray-300/10"
+          classList={{ "bg-gray-300/10": props.variant === "services" }}
         >
           <Blocks size={18} />
         </Button.Tight>
@@ -34,7 +35,8 @@ export function ServicesSidebar(props: { variant: "services" | "utilities" }) {
           aria-label="Utilities"
           aria-current={props.variant === "utilities" ? "page" : undefined}
           title="Utilities"
-          classList={{ "bg-gray-300/20": props.variant === "utilities" }}
+          class="hover:bg-gray-300/10"
+          classList={{ "bg-gray-300/10": props.variant === "utilities" }}
         >
           <BoxIcon size={18} />
         </Button.Tight>

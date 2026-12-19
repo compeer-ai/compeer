@@ -30,7 +30,8 @@ export function UtilitySidebar(props: {
           aria-label="Documentation"
           title="Documentation"
           aria-current={props.variant === "documentation" ? "page" : undefined}
-          classList={{ "bg-gray-300/20": props.variant === "documentation" }}
+          class="hover:bg-gray-300/10"
+          classList={{ "bg-gray-300/10": props.variant === "documentation" }}
         >
           <BookOpen size={18} />
         </Button.Tight>
@@ -40,13 +41,14 @@ export function UtilitySidebar(props: {
           aria-label="Links"
           title="Links"
           aria-current={props.variant === "links" ? "page" : undefined}
-          classList={{ "bg-gray-300/20": props.variant === "links" }}
+          class="hover:bg-gray-300/10"
+          classList={{ "bg-gray-300/10": props.variant === "links" }}
         >
           <GraphStar size={18} />
         </Button.Tight>
         <Button.Tight as={A} href={`${basePath()}/playground`} aria-label="Playground" title="Playground"
           aria-current={props.variant === "playground" ? "page" : undefined}
-          classList={{ "bg-gray-300/20": props.variant === "playground" }}>
+          class="hover:bg-gray-300/10" classList={{ "bg-gray-300/10": props.variant === "playground" }}>
           <FlaskConical size={18} />
         </Button.Tight>
         <Button.Tight
@@ -55,13 +57,14 @@ export function UtilitySidebar(props: {
           aria-label="Logs"
           title="Logs"
           aria-current={props.variant === "logs" ? "page" : undefined}
-          classList={{ "bg-gray-300/20": props.variant === "logs" }}
+          class="hover:bg-gray-300/10"
+          classList={{ "bg-gray-300/10": props.variant === "logs" }}
         >
           <TextSearch size={18} />
         </Button.Tight>
         <Button.Tight as={A} href={`${basePath()}/tree`} aria-label="Tree" title="Tree"
           aria-current={props.variant === "tree" ? "page" : undefined}
-          classList={{ "bg-gray-300/20": props.variant === "tree" }}>
+          class="hover:bg-gray-300/10" classList={{ "bg-gray-300/10": props.variant === "tree" }}>
           <DiagramFlowVertical size={18} />
         </Button.Tight>
       </Spaced.VerticalSmall>

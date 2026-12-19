@@ -78,7 +78,7 @@ export function Documentation(props: Props) {
           type="button"
           aria-label="Skill"
           title="Skill"
-          class="bg-gray-300/20"
+          class="bg-gray-300/10 hover:bg-gray-300/8"
         >
           <Spaced.HorizontalSmall class="flex items-center">
             <ArrowDownToLine size={18} aria-hidden="true" />

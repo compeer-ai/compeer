@@ -35,7 +35,8 @@ export function ServiceSidebar(props: { variant: ServiceView }) {
               aria-label={item.label}
               title={item.label}
               aria-current={props.variant === item.view ? "page" : undefined}
-              classList={{ "bg-gray-300/20": props.variant === item.view }}
+              class="hover:bg-gray-300/10"
+              classList={{ "bg-gray-300/10": props.variant === item.view }}
             >
               <item.icon size={18} />
             </Button.Tight>
