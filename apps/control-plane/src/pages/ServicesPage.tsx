@@ -1,11 +1,4 @@
-import {
-  Animated,
-  Border,
-  Box,
-  Section,
-  Spaced,
-  Text,
-} from "@compeer-ai/ui";
+import { Animated, Border, Box, Section, Spaced, Text } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
@@ -13,7 +6,7 @@ import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
-import { SecondardHeader } from "../components/SecondardHeader";
+import { SecondaryHeader } from "../components/SecondaryHeader";
 import { exposedServicePath } from "../paths";
 
 export function ServicesPage() {
@@ -26,9 +19,9 @@ export function ServicesPage() {
     );
   return (
     <>
-      <SecondardHeader>
+      <SecondaryHeader>
         {decodeParam(params.exposedService ?? params.service)}
-      </SecondardHeader>
+      </SecondaryHeader>
       <Animated.GrowBlurFadeIn>
         <Section class="flex">
           <Box class="p-7 flex-1 min-w-0">
@@ -37,25 +30,25 @@ export function ServicesPage() {
               <Show when={services().length}>
                 <Border.All class="rounded-md bg-gray-300/4">
                   <Stack data={services()}>
-                      {(service) => (
-                        <Box>
-                          <A
-                            href={
-                              params.instance
-                                ? `${exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(service)}/layers`
-                                : `/${encodeURIComponent(service)}/layers`
-                            }
-                            class="group py-3 px-5 flex items-center justify-between gap-3"
-                          >
-                            <CountedContent count={3} countContent="Layers">
-                              <Text.Base>{service}</Text.Base>
-                            </CountedContent>
-                            <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
-                              <ArrowUpRight size={12} />
-                            </Box>
-                          </A>
-                        </Box>
-                      )}
+                    {(service) => (
+                      <Box>
+                        <A
+                          href={
+                            params.instance
+                              ? `${exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(service)}/layers`
+                              : `/${encodeURIComponent(service)}/layers`
+                          }
+                          class="group py-3 px-5 flex items-center justify-between gap-3"
+                        >
+                          <CountedContent count={3} countContent="Layers">
+                            <Text.Base>{service}</Text.Base>
+                          </CountedContent>
+                          <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                            <ArrowUpRight size={12} />
+                          </Box>
+                        </A>
+                      </Box>
+                    )}
                   </Stack>
                 </Border.All>
               </Show>

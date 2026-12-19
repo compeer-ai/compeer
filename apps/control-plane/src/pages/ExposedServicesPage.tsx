@@ -13,7 +13,7 @@ import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "lucide-solid";
-import { SecondardHeader } from "../components/SecondardHeader";
+import { SecondaryHeader } from "../components/SecondaryHeader";
 import { exposedServicePath } from "../paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
@@ -29,31 +29,48 @@ export function ExposedServicesPage() {
     );
   return (
     <>
-      <SecondardHeader>Exposed Services</SecondardHeader>
+      <SecondaryHeader>Exposed Services</SecondaryHeader>
       <Animated.GrowBlurFadeIn>
         <Section class="p-7">
           <Spaced.VerticalMedium>
             <Box class="flex items-center justify-between gap-3">
               <Search setState={setSearch} />
-              <ViewToggle view={view()} onChange={setView} label="Exposed services view" />
+              <ViewToggle
+                view={view()}
+                onChange={setView}
+                label="Exposed services view"
+              />
             </Box>
             <Show when={services().length}>
-              <Show when={view() === "stack"} fallback={
-                <Cards data={services()} class="sm:grid-cols-2 lg:grid-cols-3">
-                  {(service) => (
-                    <A href={`${exposedServicePath(params.instance, service)}/services`} class="block h-full group">
-                      <Card.Container class="h-full bg-gray-300/4 p-5">
-                        <Box class="flex items-center justify-between gap-3">
-                          <CountedContent count={2} countContent="Services"><Text.Base>{service}</Text.Base></CountedContent>
-                          <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all"><ArrowUpRight size={12} /></Box>
-                        </Box>
-                      </Card.Container>
-                    </A>
-                  )}
-                </Cards>
-              }>
-              <Border.All class="rounded-md bg-gray-300/4">
-                <Stack data={services()}>
+              <Show
+                when={view() === "stack"}
+                fallback={
+                  <Cards
+                    data={services()}
+                    class="sm:grid-cols-2 lg:grid-cols-3"
+                  >
+                    {(service) => (
+                      <A
+                        href={`${exposedServicePath(params.instance, service)}/services`}
+                        class="block h-full group"
+                      >
+                        <Card.Container class="h-full bg-gray-300/4 p-5">
+                          <Box class="flex items-center justify-between gap-3">
+                            <CountedContent count={2} countContent="Services">
+                              <Text.Base>{service}</Text.Base>
+                            </CountedContent>
+                            <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                              <ArrowUpRight size={12} />
+                            </Box>
+                          </Box>
+                        </Card.Container>
+                      </A>
+                    )}
+                  </Cards>
+                }
+              >
+                <Border.All class="rounded-md bg-gray-300/4">
+                  <Stack data={services()}>
                     {(service) => (
                       <Box>
                         <A
@@ -69,8 +86,8 @@ export function ExposedServicesPage() {
                         </A>
                       </Box>
                     )}
-                </Stack>
-              </Border.All>
+                  </Stack>
+                </Border.All>
               </Show>
             </Show>
           </Spaced.VerticalMedium>

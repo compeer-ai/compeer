@@ -1,4 +1,4 @@
-import { Box, Row, Spaced, Text } from "@compeer-ai/ui";
+import { Box, Button, Row, Spaced, Text } from "@compeer-ai/ui";
 import { ArrowUpRight, Check, X } from "lucide-solid";
 import { createSignal, Show } from "solid-js";
 
@@ -47,16 +47,16 @@ export function Playground(props: { examplePayload: string }) {
             </Spaced.HorizontalSmall>
           </Show>
         </div>
-        <button
+        <Button.Tight
           type="button"
           onClick={() => validate()}
           aria-label="Validate payload"
           disabled={!validationPass()}
-          class="rounded-md bg-gray-300/8 h-7 flex items-center justify-center w-7"
+          class="bg-gray-300/10"
           classList={{ "cursor-not-allowed": !validationPass() }}
         >
           <ArrowUpRight size={18} aria-hidden="true" />
-        </button>
+        </Button.Tight>
       </Row>
     </Spaced.VerticalMedium>
   );

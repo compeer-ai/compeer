@@ -1,32 +1,76 @@
 @import "tailwindcss";
 @import "@compeer-ai/ui/default.css";
 
+@utility compeer-button-tight {
+  @apply inline-flex items-center justify-center rounded-md p-2 cursor-pointer transition-colors hover:bg-gray-300/20;
+}
+
 @utility markdown {
   @apply max-w-4xl text-base leading-7 text-gray-300 break-words;
 
   & :where(h1, h2, h3, h4, h5, h6) {
     @apply mt-6 mb-3 font-semibold leading-tight text-gray-100;
   }
-  & h1 { @apply text-3xl; }
-  & h2 { @apply text-2xl; }
-  & h3 { @apply text-xl; }
-  & :where(h4, h5, h6) { @apply text-lg; }
-  & :where(p, ul, ol, blockquote, pre, table) { @apply my-4; }
-  & :where(ul, ol) { @apply pl-6; }
-  & ul { @apply list-disc; }
-  & ol { @apply list-decimal; }
-  & li { @apply my-1; }
-  & a { @apply text-blue-400 underline underline-offset-2 hover:text-blue-300; }
-  & strong { @apply font-semibold text-gray-100; }
-  & blockquote { @apply border-l-2 border-gray-500 pl-4 text-gray-400; }
-  & :not(pre) > code { @apply rounded bg-gray-300/10 px-1 py-0.5 text-sm; }
-  & pre { @apply overflow-x-auto rounded-md bg-gray-300/10 p-4 text-sm; }
-  & hr { @apply my-6 border-gray-300/20; }
-  & table { @apply block w-full overflow-x-auto border-collapse; }
-  & :where(th, td) { @apply border border-gray-300/20 px-3 py-2 text-left; }
-  & img { @apply h-auto max-w-full; }
-  & > :first-child { @apply mt-0; }
-  & > :last-child { @apply mb-0; }
+  & h1 {
+    @apply text-3xl;
+  }
+  & h2 {
+    @apply text-2xl;
+  }
+  & h3 {
+    @apply text-xl;
+  }
+  & :where(h4, h5, h6) {
+    @apply text-lg;
+  }
+  & :where(p, ul, ol, blockquote, pre, table) {
+    @apply my-4;
+  }
+  & :where(ul, ol) {
+    @apply pl-6;
+  }
+  & ul {
+    @apply list-disc;
+  }
+  & ol {
+    @apply list-decimal;
+  }
+  & li {
+    @apply my-1;
+  }
+  & a {
+    @apply text-blue-400 underline underline-offset-2 hover:text-blue-300;
+  }
+  & strong {
+    @apply font-semibold text-gray-100;
+  }
+  & blockquote {
+    @apply border-l-2 border-gray-500 pl-4 text-gray-400;
+  }
+  & :not(pre) > code {
+    @apply rounded bg-gray-300/10 px-1 py-0.5 text-sm;
+  }
+  & pre {
+    @apply overflow-x-auto rounded-md bg-gray-300/10 p-4 text-sm;
+  }
+  & hr {
+    @apply my-6 border-gray-300/20;
+  }
+  & table {
+    @apply block w-full overflow-x-auto border-collapse;
+  }
+  & :where(th, td) {
+    @apply border border-gray-300/20 px-3 py-2 text-left;
+  }
+  & img {
+    @apply h-auto max-w-full;
+  }
+  & > :first-child {
+    @apply mt-0;
+  }
+  & > :last-child {
+    @apply mb-0;
+  }
 }
 
 body {
@@ -35,6 +79,6 @@ body {
   font-family: "Golos Text Variable", sans-serif;
 }
 
-.page-heading {
+@utility bg-dots {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23d1d5dc' fill-opacity='0.15' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
 }

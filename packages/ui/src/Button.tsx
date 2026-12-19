@@ -1,14 +1,18 @@
-import type { JSX } from "solid-js";
+import { splitProps } from "solid-js";
+import { Dynamic } from "solid-js/web";
+import type { Component, JSX } from "solid-js";
 
-function Tight(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) {
+function Tight(props: (JSX.ButtonHTMLAttributes<HTMLButtonElement> | JSX.AnchorHTMLAttributes<HTMLAnchorElement>) & { as?: Component<any> }) {
+  const [local, rest] = splitProps(props, ["as", "class", "children"]);
   return (
-    <button
-      {...props}
-      class={`compeer-button-tight ${props.class ?? ""}`}
+    <Dynamic
+      component={local.as ?? "button"}
+      {...rest}
+      class={`compeer-button-tight ${local.class ?? ""}`}
       data-compeer-component="Button.Tight"
     >
-      {props.children}
-    </button>
+      {local.children}
+    </Dynamic>
   );
 }
 

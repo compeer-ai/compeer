@@ -1,4 +1,6 @@
+import { Box, Button, Spaced, Text } from "@compeer-ai/ui";
 import DOMPurify from "dompurify";
+import { ArrowDownToLine } from "lucide-solid";
 import { marked } from "marked";
 import { createMemo } from "solid-js";
 
@@ -69,5 +71,22 @@ export function Documentation(props: Props) {
     DOMPurify.sanitize(marked.parse(props.markdown, { async: false })),
   );
 
-  return <article class="markdown" innerHTML={html()} />;
+  return (
+    <Box>
+      <Box class="flex justify-end mb-5">
+        <Button.Tight
+          type="button"
+          aria-label="Skill"
+          title="Skill"
+          class="bg-gray-300/10 hover:bg-gray-300/8"
+        >
+          <Spaced.HorizontalSmall class="flex items-center">
+            <ArrowDownToLine size={18} aria-hidden="true" />
+            <Text.Base>Install Agent Skill</Text.Base>
+          </Spaced.HorizontalSmall>
+        </Button.Tight>
+      </Box>
+      <article class="markdown" innerHTML={html()} />
+    </Box>
+  );
 }

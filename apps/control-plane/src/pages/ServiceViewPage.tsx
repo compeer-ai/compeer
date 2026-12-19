@@ -2,10 +2,13 @@ import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ServiceSidebar, type ServiceView } from "../components/ServiceSidebar";
 import { decodeParam } from "../decodeParam";
-import { SecondardHeader } from "../components/SecondardHeader";
+import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "solid-js";
 import { Show } from "solid-js";
-import { Documentation, exampleDocumentation } from "../components/Documentation";
+import {
+  Documentation,
+  exampleDocumentation,
+} from "../components/Documentation";
 
 export function ServiceViewPage(props: {
   variant: Exclude<ServiceView, "utilities">;
@@ -14,18 +17,18 @@ export function ServiceViewPage(props: {
   const params = useParams();
   return (
     <Section class="flex flex-col flex-1">
-      <SecondardHeader>{decodeParam(params.service)}</SecondardHeader>
+      <SecondaryHeader>{decodeParam(params.service)}</SecondaryHeader>
       <Box class="flex flex-1">
         <ServiceSidebar variant={props.variant} />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
-        <Box class="p-7">
-          <Spaced.VerticalMedium>
-          <Show when={props.variant === "documentation"}>
-              <Documentation markdown={exampleDocumentation} />
-            </Show>
-            {props.children}
-          </Spaced.VerticalMedium>
-        </Box>
+          <Box class="p-7">
+            <Spaced.VerticalMedium>
+              <Show when={props.variant === "documentation"}>
+                <Documentation markdown={exampleDocumentation} />
+              </Show>
+              {props.children}
+            </Spaced.VerticalMedium>
+          </Box>
         </Animated.GrowBlurFadeIn>
       </Box>
     </Section>
