@@ -7,7 +7,7 @@ import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import { exposedServicePath } from "../paths";
+import { paths } from "../utilities/paths";
 
 export function ServicesPage() {
   const params = useParams();
@@ -35,7 +35,7 @@ export function ServicesPage() {
                         <A
                           href={
                             params.instance
-                              ? `${exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(service)}/layers`
+                              ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(service)}/layers`
                               : `/${encodeURIComponent(service)}/layers`
                           }
                           class="group py-3 px-5 flex items-center justify-between gap-3"

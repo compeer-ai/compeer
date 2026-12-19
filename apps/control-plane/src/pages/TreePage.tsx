@@ -3,7 +3,7 @@ import { A, useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "lucide-solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { decodeParam } from "../decodeParam";
-import { exposedServicePath, instancePath } from "../paths";
+import { paths } from "../utilities/paths";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { UtilityPage } from "./UtilityPage";
 
@@ -23,27 +23,30 @@ function TreeContent() {
     if (params.instance) {
       items.push({
         name: decodeParam(params.instance),
-        href: instancePath(params.instance),
+        href: paths.instancePath(params),
       });
     }
     if (params.instance && params.exposedService) {
       items.push({
         name: decodeParam(params.exposedService),
-        href: `${exposedServicePath(params.instance, params.exposedService)}/services`,
+        href: `${paths.exposedServicePath(params)}/services`,
       });
     }
     if (params.service) {
       const base = params.instance
-        ? `${exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(decodeParam(params.service))}`
+        ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(decodeParam(params.service))}`
         : `/${encodeURIComponent(decodeParam(params.service))}`;
       items.push({
         name: decodeParam(params.service),
         href: `${base}/layers`,
       });
+      if (params.layer) {
+        items.push({ name: decodeParam(params.layer), href: `${paths.servicePath(params)}/utilities` });
+      }
       if (params.utility) {
         items.push({
           name: decodeParam(params.utility),
-          href: `${base}/utilities/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
+          href: `${paths.servicePath(params)}/utilities/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
         });
       }
     } else if (params.utility) {
