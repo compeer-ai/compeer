@@ -1,8 +1,10 @@
 import { Box, Button, Spaced, Text } from "@compeer-ai/ui";
 import DOMPurify from "dompurify";
-import { ArrowDownToLine } from "lucide-solid";
+import { ArrowDownToLine, Copy } from "lucide-solid";
 import { marked } from "marked";
-import { createMemo } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
+import { clipboard } from "../utilities/clipboard";
+import { useToast } from "../hooks/toast";
 
 export const exampleDocumentation = `# Example documentation
 
@@ -67,13 +69,35 @@ interface Props {
 }
 
 export function Documentation(props: Props) {
+  const toast = useToast();
+  const [copyError, setCopyError] = createSignal(false);
   const html = createMemo(() =>
     DOMPurify.sanitize(marked.parse(props.markdown, { async: false })),
   );
 
   return (
     <Box>
-      <Box class="flex justify-end mb-5">
+      <Box class="flex justify-end gap-2 mb-5">
+        <Button.Tight
+          type="button"
+          aria-label="Copy markdown"
+          title="Copy markdown"
+          class="bg-gray-300/10 hover:bg-gray-300/8"
+          onClick={async () => {
+            try {
+              await clipboard.copy(props.markdown);
+              setCopyError(false);
+              toast.send({ message: "Copied to clipboard" });
+            } catch {
+              setCopyError(true);
+            }
+          }}
+        >
+          <Spaced.HorizontalSmall class="flex items-center">
+            <Copy size={18} aria-hidden="true" />
+            <Text.Base>Copy Markdown</Text.Base>
+          </Spaced.HorizontalSmall>
+        </Button.Tight>
         <Button.Tight
           type="button"
           aria-label="Skill"
@@ -86,6 +110,9 @@ export function Documentation(props: Props) {
           </Spaced.HorizontalSmall>
         </Button.Tight>
       </Box>
+      <Show when={copyError()}>
+        <Text.Base role="alert">Unable to copy to clipboard.</Text.Base>
+      </Show>
       <article class="markdown" innerHTML={html()} />
     </Box>
   );

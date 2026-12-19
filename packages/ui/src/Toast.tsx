@@ -6,26 +6,26 @@ interface ToastContext<T extends Record<string, unknown>> {
   send: (content: T) => void;
 }
 
-interface ContainerProps extends Omit<Props<HTMLDivElement>, "children"> {
+interface ContainerProps<T extends Record<string, unknown>> extends Omit<Props<HTMLDivElement>, "children"> {
   duration?: number;
-  onEnter?: (toast: Record<string, unknown>) => void | Promise<void>;
-  onExit?: (toast: Record<string, unknown>) => void | Promise<void>;
+  onEnter?: (toast: T) => void | Promise<void>;
+  onExit?: (toast: T) => void | Promise<void>;
   children: (state: {
-    readonly toast: Record<string, unknown> | null;
+    readonly toast: T | null;
   }) => JSX.Element;
 }
 
 const Context = createContext<ToastContext<Record<string, unknown>>>();
 
-function Container(props: ContainerProps) {
+function Container<T extends Record<string, unknown>>(props: ContainerProps<T>) {
   const [local, rest] = splitProps(props, ["children", "class", "duration", "onEnter", "onExit"]);
-  const [toast, setToast] = createSignal<Record<string, unknown> | null>(null);
+  const [toast, setToast] = createSignal<T | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
-  function send(content: Record<string, unknown>) {
+  function send(content: T) {
     const current = ++generation;
     clearTimeout(timer);
-    setToast(content);
+    setToast(() => content);
     queueMicrotask(() => {
       if (generation !== current) return;
       Promise.resolve().then(() => {
@@ -55,7 +55,7 @@ function Container(props: ContainerProps) {
   };
 
   return (
-    <Context.Provider value={{ send }}>
+    <Context.Provider value={{ send: (content) => send(content as T) }}>
       <div
         {...rest}
         class={`compeer-toast-container ${local.class ?? ""}`}
@@ -67,12 +67,12 @@ function Container(props: ContainerProps) {
   );
 }
 
-export function useToast() {
+export function useToast<T extends Record<string, unknown> = Record<string, unknown>>() {
   const context = useContext(Context);
   if (!context) {
     throw new Error("useToast must be used inside Toast.Container");
   }
-  return context;
+  return context as ToastContext<T>;
 }
 
 export const Toast = { Container };
