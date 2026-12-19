@@ -15,6 +15,7 @@
         "dompurify": "^3.5.1",
         "lucide-solid": "^1.93.0",
         "marked": "^18.4.2",
+        "motion": "^15.0.3",
         "number-flow": "^0.6.2",
         "solid-js": "^1.9.14",
       },
@@ -62,10 +63,8 @@
     "packages/ui": {
       "name": "@compeer-ai/ui",
       "version": "0.0.0",
-      "dependencies": {
-        "motion": "^15.0.3",
-      },
       "peerDependencies": {
+        "motion": "^15.0.3",
         "solid-js": "^1.9.14",
         "tailwindcss": "^4.0.7",
       },
