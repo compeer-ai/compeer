@@ -6,11 +6,11 @@ import { ServiceViewPage } from "./ServiceViewPage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { A, useParams } from "@solidjs/router";
-import { servicePath } from "../paths";
+import { paths } from "../utilities/paths";
 
 export function LayersPage() {
   const params = useParams();
-  const layerPath = (layer: string) => `${servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
+  const layerPath = (layer: string) => `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
   const data = ["Authentication", "Processing", "Storage"];
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");

@@ -2,7 +2,7 @@ import { Aside, Button, Spaced } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
 import { BookOpen, DiagramFlowVertical, FlaskConical, GraphStar, TextSearch } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
-import { servicePath } from "../paths";
+import { paths } from "../utilities/paths";
 
 export function UtilitySidebar(props: {
   variant: "documentation" | "links" | "playground" | "logs" | "tree";
@@ -11,7 +11,7 @@ export function UtilitySidebar(props: {
   const basePath = () => {
     const utility = encodeURIComponent(decodeParam(params.utility));
     return params.service
-      ? `${servicePath(params)}/utilities/${utility}`
+      ? `${paths.servicePath(params)}/utilities/${utility}`
       : `/utility/${utility}`;
   };
 

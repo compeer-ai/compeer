@@ -15,7 +15,7 @@ import { Stack } from "../components/Stack";
 import { ServiceSidebar } from "../components/ServiceSidebar";
 import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import { servicePath } from "../paths";
+import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 
@@ -25,7 +25,7 @@ export function UtilitiesPage() {
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   const utilityPath = (utility: string) =>
-    `${servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
+    `${paths.servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
   const utilities = () =>
     data.filter((utility) =>
       utility.toLowerCase().includes(search().toLowerCase()),

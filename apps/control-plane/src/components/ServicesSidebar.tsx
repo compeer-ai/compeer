@@ -2,13 +2,13 @@ import { Aside, Button, Spaced } from "@compeer-ai/ui";
 import { A, useParams } from "@solidjs/router";
 import { Blocks, Box as BoxIcon } from "lucide-solid";
 import { decodeParam } from "../decodeParam";
-import { exposedServicePath } from "../paths";
+import { paths } from "../utilities/paths";
 import { Show } from "solid-js";
 
 export function ServicesSidebar(props: { variant: "services" | "utilities" }) {
   const params = useParams();
   const basePath = () => params.instance
-    ? exposedServicePath(params.instance, params.exposedService)
+    ? paths.exposedServicePath(params.instance, params.exposedService)
     : `/${encodeURIComponent(decodeParam(params.service))}`;
 
   return (
