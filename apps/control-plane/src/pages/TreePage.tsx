@@ -23,18 +23,18 @@ function TreeContent() {
     if (params.instance) {
       items.push({
         name: decodeParam(params.instance),
-        href: paths.instancePath(params.instance),
+        href: paths.instancePath(params),
       });
     }
     if (params.instance && params.exposedService) {
       items.push({
         name: decodeParam(params.exposedService),
-        href: `${paths.exposedServicePath(params.instance, params.exposedService)}/services`,
+        href: `${paths.exposedServicePath(params)}/services`,
       });
     }
     if (params.service) {
       const base = params.instance
-        ? `${paths.exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(decodeParam(params.service))}`
+        ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(decodeParam(params.service))}`
         : `/${encodeURIComponent(decodeParam(params.service))}`;
       items.push({
         name: decodeParam(params.service),

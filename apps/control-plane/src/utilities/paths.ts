@@ -1,29 +1,26 @@
 import { decodeParam } from "../decodeParam";
 
-function instancePath(instance: string | undefined) {
-  return `/instances/${encodeURIComponent(decodeParam(instance))}/exposed-services`;
+function instancePath(args: { instance?: string }) {
+  return `/instances/${encodeURIComponent(decodeParam(args.instance))}/exposed-services`;
 }
 
-function exposedServicePath(
-  instance: string | undefined,
-  exposedService: string | undefined,
-) {
-  return `${instancePath(instance)}/${encodeURIComponent(decodeParam(exposedService))}`;
+function exposedServicePath(args: { instance?: string; exposedService?: string }) {
+  return `${instancePath(args)}/${encodeURIComponent(decodeParam(args.exposedService))}`;
 }
 
-function servicePath(params: {
+function servicePath(args: {
   instance?: string;
   exposedService?: string;
   service?: string;
   layer?: string;
 }) {
-  const service = encodeURIComponent(decodeParam(params.service));
+  const service = encodeURIComponent(decodeParam(args.service));
   let base = `/${service}`;
-  if (params.instance) {
-    base = `${exposedServicePath(params.instance, params.exposedService)}/services/${service}`;
+  if (args.instance) {
+    base = `${exposedServicePath(args)}/services/${service}`;
   }
-  if (params.layer) {
-    return `${base}/layers/${encodeURIComponent(decodeParam(params.layer))}`;
+  if (args.layer) {
+    return `${base}/layers/${encodeURIComponent(decodeParam(args.layer))}`;
   }
   return base;
 }

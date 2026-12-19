@@ -35,7 +35,7 @@ export function ServicesPage() {
                         <A
                           href={
                             params.instance
-                              ? `${paths.exposedServicePath(params.instance, params.exposedService)}/services/${encodeURIComponent(service)}/layers`
+                              ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(service)}/layers`
                               : `/${encodeURIComponent(service)}/layers`
                           }
                           class="group py-3 px-5 flex items-center justify-between gap-3"

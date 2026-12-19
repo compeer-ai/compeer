@@ -51,7 +51,7 @@ export function ExposedServicesPage() {
                   >
                     {(service) => (
                       <A
-                        href={`${paths.exposedServicePath(params.instance, service)}/services`}
+                        href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
                         class="block h-full group"
                       >
                         <Card.Container class="h-full bg-gray-300/4 p-5">
@@ -74,7 +74,7 @@ export function ExposedServicesPage() {
                     {(service) => (
                       <Box>
                         <A
-                          href={`${paths.exposedServicePath(params.instance, service)}/services`}
+                          href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
                           class="group py-3 px-5 flex items-center justify-between gap-3"
                         >
                           <CountedContent count={2} countContent="Services">

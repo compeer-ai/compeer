@@ -8,7 +8,7 @@ import { Show } from "solid-js";
 export function ServicesSidebar(props: { variant: "services" | "utilities" }) {
   const params = useParams();
   const basePath = () => params.instance
-    ? paths.exposedServicePath(params.instance, params.exposedService)
+    ? paths.exposedServicePath(params)
     : `/${encodeURIComponent(decodeParam(params.service))}`;
 
   return (
