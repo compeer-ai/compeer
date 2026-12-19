@@ -17,7 +17,7 @@ export function ServiceViewPage(props: {
   const params = useParams();
   return (
     <Section class="flex flex-col flex-1">
-      <SecondaryHeader>{decodeParam(params.service)}</SecondaryHeader>
+      <SecondaryHeader>{decodeParam(params.layer ?? params.service)}</SecondaryHeader>
       <Box class="flex flex-1">
         <ServiceSidebar variant={props.variant} />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">

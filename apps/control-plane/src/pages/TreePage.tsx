@@ -3,7 +3,7 @@ import { A, useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "lucide-solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { decodeParam } from "../decodeParam";
-import { exposedServicePath, instancePath } from "../paths";
+import { exposedServicePath, instancePath, servicePath } from "../paths";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { UtilityPage } from "./UtilityPage";
 
@@ -40,10 +40,13 @@ function TreeContent() {
         name: decodeParam(params.service),
         href: `${base}/layers`,
       });
+      if (params.layer) {
+        items.push({ name: decodeParam(params.layer), href: `${servicePath(params)}/utilities` });
+      }
       if (params.utility) {
         items.push({
           name: decodeParam(params.utility),
-          href: `${base}/utilities/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
+          href: `${servicePath(params)}/utilities/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
         });
       }
     } else if (params.utility) {

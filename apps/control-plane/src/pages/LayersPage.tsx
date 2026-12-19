@@ -5,8 +5,12 @@ import { Stack } from "../components/Stack";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
+import { A, useParams } from "@solidjs/router";
+import { servicePath } from "../paths";
 
 export function LayersPage() {
+  const params = useParams();
+  const layerPath = (layer: string) => `${servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
   const data = ["Authentication", "Processing", "Storage"];
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
@@ -24,15 +28,15 @@ export function LayersPage() {
         <Show when={layers().length}>
           <Show when={view() === "stack"} fallback={
             <Cards data={layers()} class="sm:grid-cols-2 lg:grid-cols-3">
-              {(layer) => <Card.Container class="h-full bg-gray-300/4 p-5"><Text.Base>{layer}</Text.Base></Card.Container>}
+              {(layer) => <A href={layerPath(layer)} class="block h-full"><Card.Container class="h-full bg-gray-300/4 p-5"><Text.Base>{layer}</Text.Base></Card.Container></A>}
             </Cards>
           }>
           <Border.All class="rounded-md bg-gray-300/4">
             <Stack data={layers()}>
                 {(layer) => (
-                  <Box class="py-3 px-5">
+                  <A href={layerPath(layer)} class="block py-3 px-5 hover:bg-gray-300/8">
                     <Text.Base>{layer}</Text.Base>
-                  </Box>
+                  </A>
                 )}
             </Stack>
           </Border.All>

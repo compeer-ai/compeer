@@ -15,7 +15,7 @@ import { Stack } from "../components/Stack";
 import { ServiceSidebar } from "../components/ServiceSidebar";
 import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import { exposedServicePath } from "../paths";
+import { servicePath } from "../paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 
@@ -25,7 +25,7 @@ export function UtilitiesPage() {
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   const utilityPath = (utility: string) =>
-    `${params.instance ? `${exposedServicePath(params.instance, params.exposedService)}/services` : ""}/${encodeURIComponent(decodeParam(params.service))}/utilities/${encodeURIComponent(utility)}/documentation`;
+    `${servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
   const utilities = () =>
     data.filter((utility) =>
       utility.toLowerCase().includes(search().toLowerCase()),
@@ -33,7 +33,7 @@ export function UtilitiesPage() {
 
   return (
     <>
-      <SecondaryHeader>{decodeParam(params.service)}</SecondaryHeader>
+      <SecondaryHeader>{decodeParam(params.layer ?? params.service)}</SecondaryHeader>
       <Section class="flex flex-1">
         <ServiceSidebar variant="utilities" />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
