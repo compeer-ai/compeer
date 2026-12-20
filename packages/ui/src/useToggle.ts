@@ -5,7 +5,7 @@ export interface ToggleLifecycle {
   onExit?: () => void | Promise<void>;
 }
 
-export function createToggle(lifecycle: ToggleLifecycle) {
+export function useToggle(lifecycle: ToggleLifecycle) {
   const [opened, setOpened] = createSignal(false);
   let desiredOpen = false;
   let generation = 0;

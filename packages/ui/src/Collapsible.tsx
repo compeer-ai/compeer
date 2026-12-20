@@ -1,8 +1,8 @@
 import { createContext, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
 import type { Props as _Props } from "./types";
-import { createToggle } from "./createToggle";
-import type { ToggleLifecycle } from "./createToggle";
+import { useToggle } from "./useToggle";
+import type { ToggleLifecycle } from "./useToggle";
 
 interface CollapsibleState {
   readonly opened: boolean;
@@ -29,7 +29,7 @@ function Container(props: _Props<HTMLDivElement>) {
 
 function Trigger(props: Props) {
   const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit"]);
-  const toggle = createToggle(local);
+  const toggle = useToggle(local);
   const state: CollapsibleState = {
     get opened() {
       return toggle.opened();
