@@ -60,7 +60,10 @@ function Layout(props: { children?: JSX.Element }) {
       { label: "Instances", href: "/" },
       ...matches().flatMap((match) => {
         const crumb = match.route.info?.crumb as CrumbInfo | undefined;
-        return crumb ? [crumb(match)] : [];
+        if (crumb) {
+          return [crumb(match)];
+        }
+        return [];
       }),
     ];
     // Index and documentation routes display their parent's named breadcrumb.
