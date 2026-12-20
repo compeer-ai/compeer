@@ -3,12 +3,14 @@ import { A } from "@solidjs/router";
 import { ArrowUpRight } from "lucide-solid";
 import type { ListView } from "./ViewToggle";
 
-export function Asset(props: {
+interface Props {
   href: string;
   title: string;
   view: ListView;
-}) {
-  const content = () => (
+}
+
+function AssetContent(props: { title: string }) {
+  return (
     <Box class="flex items-center justify-between gap-3">
       <Text.Base>{props.title}</Text.Base>
       <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
@@ -16,16 +18,24 @@ export function Asset(props: {
       </Box>
     </Box>
   );
+}
 
-  return props.view === "cards" ? (
-    <A href={props.href} class="block h-full group">
-      <Card.Container class="h-full bg-gray-300/4 p-5">
-        {content()}
-      </Card.Container>
-    </A>
-  ) : (
+export function Asset(props: Props) {
+  if (props.view === "cards") {
+    return (
+      <A href={props.href} class="block h-full group">
+        <Card.Container class="h-full bg-gray-300/4 p-5">
+          <AssetContent title={props.title} />
+        </Card.Container>
+      </A>
+    );
+  }
+
+  return (
     <A href={props.href} class="block group">
-      <Box class="py-3 px-5 cursor-pointer">{content()}</Box>
+      <Box class="py-3 px-5 cursor-pointer">
+        <AssetContent title={props.title} />
+      </Box>
     </A>
   );
 }
