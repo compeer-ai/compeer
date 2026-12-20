@@ -1,6 +1,6 @@
 import { createContext, createSignal, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Props as _Props } from "./types";
+import type { Props as _Props } from "../types";
 
 interface PaginatedState {
   readonly step: number;

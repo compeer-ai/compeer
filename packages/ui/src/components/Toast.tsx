@@ -6,7 +6,7 @@ import {
   useContext,
 } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 interface ToastContext<T extends Record<string, unknown>> {
   send: (content: T) => void;

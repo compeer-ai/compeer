@@ -1,8 +1,8 @@
 import { createContext, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Props as _Props } from "./types";
-import { useToggle } from "./hooks/useToggle";
-import type { ToggleLifecycle } from "./hooks/useToggle";
+import type { Props as _Props } from "../types";
+import { useToggle } from "../hooks/useToggle";
+import type { ToggleLifecycle } from "../hooks/useToggle";
 
 interface CollapsibleState {
   readonly opened: boolean;

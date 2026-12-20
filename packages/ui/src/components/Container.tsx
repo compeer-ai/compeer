@@ -1,4 +1,4 @@
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 function Large(props: Props<HTMLElement>) {
   return <main {...props} class={`compeer-container-large ${props.class ?? ""}`} data-compeer-component="Container.Large">{props.children}</main>;
