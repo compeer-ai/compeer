@@ -1,8 +1,8 @@
 import { createContext, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Props as _Props } from "./types";
-import { createToggle } from "./createToggle";
-import type { ToggleLifecycle } from "./createToggle";
+import type { Props as _Props } from "../types";
+import { useToggle } from "../hooks/useToggle";
+import type { ToggleLifecycle } from "../hooks/useToggle";
 
 interface TriggerState {
   readonly opened: boolean;
@@ -42,7 +42,7 @@ function Item(props: _Props<HTMLDivElement>) {
 
 function Trigger(props: Props) {
   const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit"]);
-  const toggle = createToggle(local);
+  const toggle = useToggle(local);
   const state: TriggerState = {
     get opened() {
       return toggle.opened();

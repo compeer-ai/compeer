@@ -1,5 +1,5 @@
 import { children } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 export function Section(props: Props<HTMLElement>) {
   const resolved = children(() => props.children);

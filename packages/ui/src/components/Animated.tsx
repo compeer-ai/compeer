@@ -1,6 +1,6 @@
 import { animate } from "motion";
 import { children, onCleanup, onMount, splitProps } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 function createAnimated(
   name: string,

@@ -1,6 +1,6 @@
 import { createContext, createSignal, splitProps, useContext } from "solid-js";
 import type { JSX } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 interface MenuState {
   readonly activeIndex: number | undefined;
