@@ -2,13 +2,10 @@ import {
   Animated,
   Border,
   Box,
-  Card,
   Section,
   Spaced,
-  Text,
 } from "@compeer-ai/ui";
-import { A, useParams } from "@solidjs/router";
-import { ArrowUpRight } from "lucide-solid";
+import { useParams } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
@@ -18,6 +15,7 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
+import { NavigationItem } from "../components/NavigationItem";
 
 export function UtilitiesPage() {
   const params = useParams();
@@ -56,19 +54,7 @@ export function UtilitiesPage() {
                       class="sm:grid-cols-2 lg:grid-cols-3"
                     >
                       {(utility) => (
-                        <A
-                          href={utilityPath(utility)}
-                          class="block h-full group"
-                        >
-                          <Card.Container class="h-full bg-gray-300/4 p-5">
-                            <Box class="flex items-center justify-between gap-3">
-                              <Text.Base>{utility}</Text.Base>
-                              <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
-                                <ArrowUpRight size={12} />
-                              </Box>
-                            </Box>
-                          </Card.Container>
-                        </A>
+                        <NavigationItem href={utilityPath(utility)} title={utility} view="cards" />
                       )}
                     </Cards>
                   }
@@ -76,14 +62,7 @@ export function UtilitiesPage() {
                   <Border.All class="rounded-md bg-gray-300/4">
                     <Stack data={utilities()}>
                       {(utility) => (
-                        <A href={utilityPath(utility)}>
-                          <Box class="py-3 px-5 flex items-center justify-between group cursor-pointer">
-                            <Text.Base>{utility}</Text.Base>
-                            <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all">
-                              <ArrowUpRight size={12} />
-                            </Box>
-                          </Box>
-                        </A>
+                        <NavigationItem href={utilityPath(utility)} title={utility} view="stack" />
                       )}
                     </Stack>
                   </Border.All>
