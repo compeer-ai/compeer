@@ -9,7 +9,7 @@ interface Props {
   view: ListView;
 }
 
-function AssetContent(props: { title: string }) {
+function AssetContent(props: Omit<Props, "href" | "view">) {
   return (
     <Box class="flex items-center justify-between gap-3">
       <Text.Base>{props.title}</Text.Base>
