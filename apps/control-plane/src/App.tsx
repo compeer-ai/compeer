@@ -21,8 +21,14 @@ import { decodeParam } from "./decodeParam";
 import { animate } from "./utilities/animate";
 import type { ToastMessage } from "./hooks/toast";
 
-type Crumb = { label: string; href: string };
-type CrumbInfo = (match: RouteMatch) => Crumb;
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+interface CrumbInfo {
+  (match: RouteMatch): Crumb;
+}
 
 function fixedInfo(label: string) {
   return {
@@ -46,7 +52,7 @@ function derivedInfo(param: string, defaultPage = "") {
 function Layout(props: { children?: JSX.Element }) {
   const location = useLocation();
   const matches = useCurrentMatches();
-  const links = () => {
+  function deriveLinks() {
     if (location.pathname === "/" || matches().length === 0) {
       return [];
     }
@@ -62,12 +68,12 @@ function Layout(props: { children?: JSX.Element }) {
       crumbs[crumbs.length - 1].href = location.pathname;
     }
     return crumbs;
-  };
+  }
 
   return (
     <div class="min-h-dvh flex flex-col">
       <Header />
-      <Breadcrumb links={links()} active={location.pathname} />
+      <Breadcrumb links={deriveLinks()} active={location.pathname} />
       {props.children}
     </div>
   );
