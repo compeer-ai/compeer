@@ -1,4 +1,5 @@
-import { Route, Router, useLocation } from "@solidjs/router";
+import { Router, useCurrentMatches, useLocation } from "@solidjs/router";
+import type { RouteDefinition, RouteMatch } from "@solidjs/router";
 import { Box, Text, Toast } from "@compeer-ai/ui";
 import type { JSX } from "solid-js";
 import { Show } from "solid-js";
@@ -21,294 +22,133 @@ import { animate } from "./utilities/animate";
 import type { ToastMessage } from "./hooks/toast";
 
 type Crumb = { label: string; href: string };
-type Params = Record<string, string>;
-type CrumbBuilder = (params: Params, pathname: string) => Crumb[];
+type CrumbInfo = (match: RouteMatch) => Crumb;
 
-const instances: Crumb = { label: "Instances", href: "/" };
-const named = (label: string, href: string): Crumb => ({ label: decodeParam(label), href });
-const crumb = (label: string, href: string): Crumb => ({ label, href });
-
-// Each route pattern maps to the breadcrumbs it displays. Parameter values stay
-// encoded in links and are decoded only for display.
-const breadcrumbRoutes: Record<string, CrumbBuilder> = {};
-
-function registerBreadcrumbs(nested: boolean) {
-  const service = nested
-    ? "/instances/:instance/exposed-services/:exposedService/services/:service"
-    : "/:service";
-  const base = (p: Params) => nested
-    ? `/instances/${p.instance}/exposed-services/${p.exposedService}/services/${p.service}`
-    : `/${p.service}`;
-  const parents = (p: Params): Crumb[] => {
-    if (!nested) {
-      return [instances];
-    }
-    const instance = `/instances/${p.instance}/exposed-services`;
-    return [instances, named(p.instance, instance), named(p.exposedService, `${instance}/${p.exposedService}/services`)];
-  };
-  const serviceCrumbs = (p: Params) => [...parents(p), named(p.service, `${base(p)}/layers`)];
-  const layerCrumbs = (p: Params) => [
-    ...serviceCrumbs(p),
-    crumb("Layers", `${base(p)}/layers`),
-    named(p.layer, `${base(p)}/layers/${p.layer}/utilities`),
-  ];
-
-  breadcrumbRoutes[service] = (p, path) => [...serviceCrumbs(p), crumb("Layers", path)];
-  breadcrumbRoutes[`${service}/layers`] = (p, path) => [...parents(p), named(p.service, base(p)), crumb("Layers", path)];
-  for (const [section, label] of Object.entries({ utilities: "Utilities", documentation: "Documentation", links: "Links", logs: "Logs", tree: "Tree" })) {
-    breadcrumbRoutes[`${service}/${section}`] = (p, path) => [...serviceCrumbs(p), crumb(label, path)];
-  }
-  breadcrumbRoutes[`${service}/layers/:layer`] = (p, path) => [...serviceCrumbs(p), crumb("Layers", `${base(p)}/layers`), named(p.layer, path)];
-  for (const [section, label] of Object.entries({ utilities: "Utilities", documentation: "Documentation", links: "Links", playground: "Playground", logs: "Logs", tree: "Tree" })) {
-    breadcrumbRoutes[`${service}/layers/:layer/${section}`] = (p, path) => [...layerCrumbs(p), crumb(label, path)];
-  }
-  for (const layer of [false, true]) {
-    const utilityRoute = `${service}${layer ? "/layers/:layer" : ""}/utilities/:utility`;
-    for (const [section, label] of Object.entries({ documentation: "Documentation", links: "Links", playground: "Playground", logs: "Logs", tree: "Tree" })) {
-      breadcrumbRoutes[`${utilityRoute}/${section}`] = (p, path) => {
-        const utilityBase = `${base(p)}${layer ? `/layers/${p.layer}` : ""}/utilities`;
-        const parentsForUtility = layer ? layerCrumbs(p) : serviceCrumbs(p);
-        const utility = `${utilityBase}/${p.utility}/documentation`;
-        return [...parentsForUtility, crumb("Utilities", utilityBase), named(p.utility, section === "documentation" ? path : utility), ...(section === "documentation" ? [] : [crumb(label, path)])];
-      };
-    }
-  }
-  if (!nested) {
-    breadcrumbRoutes["/:service/services"] = (p, path) => [instances, named(p.service, path)];
-  }
-}
-
-registerBreadcrumbs(false);
-registerBreadcrumbs(true);
-breadcrumbRoutes["/"] = () => [];
-breadcrumbRoutes["/instances/:instance/exposed-services"] = (p, path) => [instances, named(p.instance, path)];
-breadcrumbRoutes["/instances/:instance/exposed-services/:exposedService/services"] = (p, path) => [instances, named(p.instance, `/instances/${p.instance}/exposed-services`), named(p.exposedService, path)];
-breadcrumbRoutes["/utility/:utility"] = (p, path) => [instances, named(p.utility, path)];
-for (const [section, label] of Object.entries({ documentation: "Documentation", links: "Links", playground: "Playground", logs: "Logs", tree: "Tree" })) {
-  breadcrumbRoutes[`/utility/:utility/${section}`] = (p, path) => [instances, named(p.utility, section === "documentation" ? path : `/utility/${p.utility}/documentation`), ...(section === "documentation" ? [] : [crumb(label, path)])];
-}
-
-// Prefer literal segments to parameters, just as the router does (e.g. /utility).
-const breadcrumbPatterns = Object.entries(breadcrumbRoutes).sort(([a], [b]) => {
-  const left = a.split("/");
-  const right = b.split("/");
-  for (let i = 0; i < Math.min(left.length, right.length); i++) {
-    const difference = Number(left[i].startsWith(":")) - Number(right[i].startsWith(":"));
-    if (difference !== 0) {
-      return difference;
-    }
-  }
-  return 0;
+const section = (label: string) => ({
+  crumb: (match: RouteMatch) => ({ label, href: match.path }),
 });
-
-function breadcrumbLinks(pathname: string): Crumb[] {
-  const segments = pathname.split("/").filter(Boolean);
-  for (const [pattern, build] of breadcrumbPatterns) {
-    const parts = pattern.split("/").filter(Boolean);
-    if (parts.length !== segments.length) {
-      continue;
-    }
-    const params: Params = {};
-    const matches = parts.every((part, index) => {
-      if (part.startsWith(":")) {
-        params[part.slice(1)] = segments[index];
-        return true;
-      }
-      return part.toLowerCase() === segments[index].toLowerCase();
-    });
-    if (matches) {
-      return build(params, pathname);
-    }
-  }
-  return [];
-}
+const named = (param: string, defaultPage = "") => ({
+  crumb: (match: RouteMatch) => ({
+    label: decodeParam(match.params[param]),
+    href: `${match.path}${defaultPage}`,
+  }),
+});
 
 function Layout(props: { children?: JSX.Element }) {
   const location = useLocation();
+  const matches = useCurrentMatches();
+  const links = () => {
+    if (location.pathname === "/" || matches().length === 0) {
+      return [];
+    }
+    const crumbs = [
+      { label: "Instances", href: "/" },
+      ...matches().flatMap((match) => {
+        const crumb = match.route.info?.crumb as CrumbInfo | undefined;
+        return crumb ? [crumb(match)] : [];
+      }),
+    ];
+    // Index and documentation routes display their parent's named breadcrumb.
+    if (!matches().at(-1)?.route.info?.crumb && crumbs.length > 1) {
+      crumbs[crumbs.length - 1].href = location.pathname;
+    }
+    return crumbs;
+  };
 
   return (
     <div class="min-h-dvh flex flex-col">
       <Header />
-      <Breadcrumb links={breadcrumbLinks(location.pathname)} active={location.pathname} />
+      <Breadcrumb links={links()} active={location.pathname} />
       {props.children}
     </div>
   );
 }
 
+const documentation = () => <ServiceViewPage variant="documentation" />;
+
+const utilityRoutes: RouteDefinition[] = [
+  { path: "/documentation", component: UtilityPage },
+  { path: "/links", component: LinksPage, info: section("Links") },
+  { path: "/playground", component: PlaygroundPage, info: section("Playground") },
+  { path: "/logs", component: LogsPage, info: section("Logs") },
+  { path: "/tree", component: TreePage, info: section("Tree") },
+];
+
+const utility = (): RouteDefinition => ({
+  path: "/:utility",
+  info: named("utility", "/documentation"),
+  children: utilityRoutes,
+});
+
+const serviceRoutes: RouteDefinition[] = [
+  { path: "/", component: LayersPage, info: section("Layers") },
+  { path: "/documentation", component: documentation, info: section("Documentation") },
+  { path: "/links", component: LinksPage, info: section("Links") },
+  { path: "/logs", component: LogsPage, info: section("Logs") },
+  { path: "/tree", component: TreePage, info: section("Tree") },
+  {
+    path: "/utilities",
+    info: section("Utilities"),
+    children: [{ path: "/", component: UtilitiesPage }, utility()],
+  },
+  {
+    path: "/layers",
+    info: section("Layers"),
+    children: [
+      { path: "/", component: LayersPage },
+      {
+        path: "/:layer",
+        info: named("layer", "/utilities"),
+        children: [
+          { path: "/", component: UtilitiesPage },
+          { path: "/documentation", component: documentation, info: section("Documentation") },
+          { path: "/links", component: LinksPage, info: section("Links") },
+          { path: "/playground", component: PlaygroundPage, info: section("Playground") },
+          { path: "/logs", component: LogsPage, info: section("Logs") },
+          { path: "/tree", component: TreePage, info: section("Tree") },
+          {
+            path: "/utilities",
+            info: section("Utilities"),
+            children: [{ path: "/", component: UtilitiesPage }, utility()],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const service = (standalone = false): RouteDefinition => ({
+  path: "/:service",
+  info: named("service", "/layers"),
+  children: standalone
+    ? [...serviceRoutes, { path: "/services", component: ServicesPage }]
+    : serviceRoutes,
+});
+
+const routes: RouteDefinition[] = [
+  { path: "/", component: InstancesPage },
+  {
+    path: "/instances/:instance/exposed-services",
+    info: named("instance"),
+    children: [
+      { path: "/", component: ExposedServicesPage },
+      {
+        path: "/:exposedService/services",
+        info: named("exposedService"),
+        children: [{ path: "/", component: ServicesPage }, service()],
+      },
+    ],
+  },
+  service(true),
+  {
+    path: "/utility/:utility",
+    info: named("utility", "/documentation"),
+    children: [{ path: "/", component: UtilityPage }, ...utilityRoutes],
+  },
+];
+
 function AppRoutes() {
-  return (
-    <Router root={Layout}>
-      <Route path="/" component={InstancesPage} />
-      <Route
-        path="/instances/:instance/exposed-services"
-        component={ExposedServicesPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services"
-        component={ServicesPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service"
-        component={LayersPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities"
-        component={UtilitiesPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/documentation"
-        component={() => <ServiceViewPage variant="documentation" />}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/links"
-        component={LinksPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/logs"
-        component={LogsPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/tree"
-        component={TreePage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers"
-        component={LayersPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer"
-        component={UtilitiesPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities"
-        component={UtilitiesPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/documentation"
-        component={() => <ServiceViewPage variant="documentation" />}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/links"
-        component={LinksPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/playground"
-        component={PlaygroundPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/logs"
-        component={LogsPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/tree"
-        component={TreePage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities/:utility/documentation"
-        component={UtilityPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities/:utility/links"
-        component={LinksPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities/:utility/playground"
-        component={PlaygroundPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities/:utility/logs"
-        component={LogsPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/layers/:layer/utilities/:utility/tree"
-        component={TreePage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/documentation"
-        component={UtilityPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/links"
-        component={LinksPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/playground"
-        component={PlaygroundPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/logs"
-        component={LogsPage}
-      />
-      <Route
-        path="/instances/:instance/exposed-services/:exposedService/services/:service/utilities/:utility/tree"
-        component={TreePage}
-      />
-      <Route path="/:service/services" component={ServicesPage} />
-      <Route path="/:service" component={LayersPage} />
-      <Route path="/:service/utilities" component={UtilitiesPage} />
-      <Route
-        path="/:service/documentation"
-        component={() => <ServiceViewPage variant="documentation" />}
-      />
-      <Route path="/:service/links" component={LinksPage} />
-      <Route path="/:service/logs" component={LogsPage} />
-      <Route path="/:service/tree" component={TreePage} />
-      <Route path="/:service/layers" component={LayersPage} />
-      <Route path="/:service/layers/:layer" component={UtilitiesPage} />
-      <Route
-        path="/:service/layers/:layer/utilities"
-        component={UtilitiesPage}
-      />
-      <Route
-        path="/:service/layers/:layer/documentation"
-        component={() => <ServiceViewPage variant="documentation" />}
-      />
-      <Route path="/:service/layers/:layer/links" component={LinksPage} />
-      <Route
-        path="/:service/layers/:layer/playground"
-        component={PlaygroundPage}
-      />
-      <Route path="/:service/layers/:layer/logs" component={LogsPage} />
-      <Route path="/:service/layers/:layer/tree" component={TreePage} />
-      <Route
-        path="/:service/layers/:layer/utilities/:utility/documentation"
-        component={UtilityPage}
-      />
-      <Route
-        path="/:service/layers/:layer/utilities/:utility/links"
-        component={LinksPage}
-      />
-      <Route
-        path="/:service/layers/:layer/utilities/:utility/playground"
-        component={PlaygroundPage}
-      />
-      <Route
-        path="/:service/layers/:layer/utilities/:utility/logs"
-        component={LogsPage}
-      />
-      <Route
-        path="/:service/layers/:layer/utilities/:utility/tree"
-        component={TreePage}
-      />
-      <Route
-        path="/:service/utilities/:utility/documentation"
-        component={UtilityPage}
-      />
-      <Route
-        path="/:service/utilities/:utility/playground"
-        component={PlaygroundPage}
-      />
-      <Route path="/:service/utilities/:utility/links" component={LinksPage} />
-      <Route path="/:service/utilities/:utility/logs" component={LogsPage} />
-      <Route path="/:service/utilities/:utility/tree" component={TreePage} />
-      <Route path="/utility/:utility" component={UtilityPage} />
-      <Route path="/utility/:utility/documentation" component={UtilityPage} />
-      <Route path="/utility/:utility/playground" component={PlaygroundPage} />
-      <Route path="/utility/:utility/links" component={LinksPage} />
-      <Route path="/utility/:utility/logs" component={LogsPage} />
-      <Route path="/utility/:utility/tree" component={TreePage} />
-    </Router>
-  );
+  return <Router root={Layout}>{routes}</Router>;
 }
 
 function App() {
