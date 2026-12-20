@@ -1,5 +1,5 @@
 import { Data } from "./Data";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 function Small(props: Props) {
   return (

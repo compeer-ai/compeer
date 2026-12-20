@@ -1,5 +1,5 @@
 import { children } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 function All(props: Props<HTMLDivElement>) {
   const resolved = children(() => props.children);

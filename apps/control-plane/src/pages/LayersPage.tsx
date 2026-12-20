@@ -1,12 +1,13 @@
-import { Border, Box, Card, Spaced, Text } from "@compeer-ai/ui";
+import { Border, Box, Spaced } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
-import { A, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { paths } from "../utilities/paths";
+import { Asset } from "../components/Asset";
 
 export function LayersPage() {
   const params = useParams();
@@ -28,15 +29,13 @@ export function LayersPage() {
         <Show when={layers().length}>
           <Show when={view() === "stack"} fallback={
             <Cards data={layers()} class="sm:grid-cols-2 lg:grid-cols-3">
-              {(layer) => <A href={layerPath(layer)} class="block h-full"><Card.Container class="h-full bg-gray-300/4 p-5"><Text.Base>{layer}</Text.Base></Card.Container></A>}
+              {(layer) => <Asset href={layerPath(layer)} title={layer} view="cards" />}
             </Cards>
           }>
           <Border.All class="rounded-md bg-gray-300/4">
             <Stack data={layers()}>
                 {(layer) => (
-                  <A href={layerPath(layer)} class="block py-3 px-5 hover:bg-gray-300/8">
-                    <Text.Base>{layer}</Text.Base>
-                  </A>
+                  <Asset href={layerPath(layer)} title={layer} view="stack" />
                 )}
             </Stack>
           </Border.All>

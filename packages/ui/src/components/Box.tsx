@@ -1,5 +1,5 @@
 import { children, splitProps } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 export function Box(props: Props) {
   const [local, rest] = splitProps(props, ["children", "class", "classList"]);

@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import type { Props } from "./types";
+import type { Props } from "../types";
 
 function Container(props: Props<HTMLFieldSetElement> & JSX.IntrinsicElements["fieldset"]) {
   return (
