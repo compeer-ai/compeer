@@ -1,3 +1,2 @@
-# Coding conventions
-
-- Always use braces for `if` and `else` blocks, including single-statement blocks.
+- ALWAYS: use braces for `if` and `else` blocks, including single-statement blocks.
+- ALWAYS use traditional functions rather than lambda functions

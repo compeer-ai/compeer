@@ -24,15 +24,24 @@ import type { ToastMessage } from "./hooks/toast";
 type Crumb = { label: string; href: string };
 type CrumbInfo = (match: RouteMatch) => Crumb;
 
-const section = (label: string) => ({
-  crumb: (match: RouteMatch) => ({ label, href: match.path }),
-});
-const named = (param: string, defaultPage = "") => ({
-  crumb: (match: RouteMatch) => ({
-    label: decodeParam(match.params[param]),
-    href: `${match.path}${defaultPage}`,
-  }),
-});
+function section(label: string) {
+  return {
+    crumb(match: RouteMatch) {
+      return { label, href: match.path };
+    },
+  };
+}
+
+function named(param: string, defaultPage = "") {
+  return {
+    crumb(match: RouteMatch) {
+      return {
+        label: decodeParam(match.params[param]),
+        href: `${match.path}${defaultPage}`,
+      };
+    },
+  };
+}
 
 function Layout(props: { children?: JSX.Element }) {
   const location = useLocation();
