@@ -28,6 +28,4 @@ export { Stack } from "./Stack";
 export { Text } from "./Text";
 export { Toast, useToast } from "./Toast";
 export { UnorderedList } from "./UnorderedList";
-export { useToggle } from "./useToggle";
-export type { ToggleLifecycle } from "./useToggle";
 export type { Props } from "./types";
