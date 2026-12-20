@@ -3,7 +3,7 @@ import { A } from "@solidjs/router";
 import { ArrowUpRight } from "lucide-solid";
 import type { ListView } from "./ViewToggle";
 
-export function NavigationItem(props: {
+export function Asset(props: {
   href: string;
   title: string;
   view: ListView;

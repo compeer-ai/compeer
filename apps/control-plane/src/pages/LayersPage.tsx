@@ -7,7 +7,7 @@ import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { useParams } from "@solidjs/router";
 import { paths } from "../utilities/paths";
-import { NavigationItem } from "../components/NavigationItem";
+import { Asset } from "../components/Asset";
 
 export function LayersPage() {
   const params = useParams();
@@ -29,13 +29,13 @@ export function LayersPage() {
         <Show when={layers().length}>
           <Show when={view() === "stack"} fallback={
             <Cards data={layers()} class="sm:grid-cols-2 lg:grid-cols-3">
-              {(layer) => <NavigationItem href={layerPath(layer)} title={layer} view="cards" />}
+              {(layer) => <Asset href={layerPath(layer)} title={layer} view="cards" />}
             </Cards>
           }>
           <Border.All class="rounded-md bg-gray-300/4">
             <Stack data={layers()}>
                 {(layer) => (
-                  <NavigationItem href={layerPath(layer)} title={layer} view="stack" />
+                  <Asset href={layerPath(layer)} title={layer} view="stack" />
                 )}
             </Stack>
           </Border.All>

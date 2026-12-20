@@ -15,7 +15,7 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
-import { NavigationItem } from "../components/NavigationItem";
+import { Asset } from "../components/Asset";
 
 export function UtilitiesPage() {
   const params = useParams();
@@ -54,7 +54,7 @@ export function UtilitiesPage() {
                       class="sm:grid-cols-2 lg:grid-cols-3"
                     >
                       {(utility) => (
-                        <NavigationItem href={utilityPath(utility)} title={utility} view="cards" />
+                        <Asset href={utilityPath(utility)} title={utility} view="cards" />
                       )}
                     </Cards>
                   }
@@ -62,7 +62,7 @@ export function UtilitiesPage() {
                   <Border.All class="rounded-md bg-gray-300/4">
                     <Stack data={utilities()}>
                       {(utility) => (
-                        <NavigationItem href={utilityPath(utility)} title={utility} view="stack" />
+                        <Asset href={utilityPath(utility)} title={utility} view="stack" />
                       )}
                     </Stack>
                   </Border.All>
