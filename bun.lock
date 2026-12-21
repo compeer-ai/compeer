@@ -5,8 +5,8 @@
     "": {
       "name": "compeer-ai",
     },
-    "apps/control-plane": {
-      "name": "@compeer-ai/control-plane",
+    "apps/introspect": {
+      "name": "@compeer-ai/introspect",
       "version": "0.0.0",
       "dependencies": {
         "@compeer-ai/ui": "workspace:*",
@@ -107,7 +107,7 @@
 
     "@babel/types": ["@babel/types@7.29.18", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-mE7CnaDw8d6YZeACu9N6OVAI/XJ0G4QmWGBfQ0jC+1UOvZheAwPeygLhDZ1sCce9lR4q/NuCfa4r6Jqs86Mgcg=="],
 
-    "@compeer-ai/control-plane": ["@compeer-ai/control-plane@workspace:apps/control-plane"],
+    "@compeer-ai/introspect": ["@compeer-ai/introspect@workspace:apps/introspect"],
 
     "@compeer-ai/framework": ["@compeer-ai/framework@workspace:packages/framework"],
 
