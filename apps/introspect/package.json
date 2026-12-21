@@ -1,5 +1,5 @@
 {
-  "name": "@compeer-ai/control-plane",
+  "name": "@compeer-ai/introspect",
   "private": true,
   "version": "0.0.0",
   "type": "module",
