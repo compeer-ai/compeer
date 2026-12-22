@@ -104,7 +104,7 @@ const statusService = createExposedService({})(({ layer, result }) => ({
 }));
 
 async function serverExample() {
-  const server = createServer({ greetService, statusService });
+  const server = Bun.serve(createServer({ greetService, statusService }));
 
   try {
     for (const [path, input] of [

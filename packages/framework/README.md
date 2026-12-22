@@ -17,8 +17,14 @@ It demonstrates a successful greeting, a validation error, and a handler error.
 
 ## Server
 
-Run the standalone server example with `bun run server.example.ts`. It stays
-running until stopped (Ctrl+C). In another terminal, try:
+Pass exposed services to `createServer` to obtain a runtime-independent Fetch
+handler. For example, to serve it with Bun:
+
+```ts
+const server = Bun.serve(createServer({ greetService, healthService }));
+```
+
+In another terminal, try:
 
 ```bash
 curl -X POST http://localhost:3000/greetService/greet \
@@ -26,12 +32,6 @@ curl -X POST http://localhost:3000/greetService/greet \
 curl -X POST http://localhost:3000/healthService/check \
   -H 'Content-Type: application/json' -d '{}'
 curl http://localhost:3000/openapi.json
-```
-
-Pass exposed services to `createServer` to start a Bun HTTP server:
-
-```ts
-const server = createServer({ greetService, anotherService });
 ```
 
 Each layer is available at `POST /<serviceName>/<layerName>`, using the key
@@ -44,3 +44,20 @@ environment variable. Call `server.stop()` to stop the server.
 Valibot input and output schemas. Transformations and custom validations that
 cannot be represented in JSON Schema are omitted; for transformed outputs,
 add a schema after the transformation to describe the resulting type.
+
+## CLI
+
+`createCLI` builds a Commander program from exposed services. Call `parseAsync`
+to run it:
+
+```ts
+const cli = createCLI({ greetService });
+await cli.parseAsync(process.argv);
+```
+
+For example, `my-app greetService greet --name Ada` invokes the `greet` layer.
+Input schemas must be objects. Field names become long options (camelCase becomes
+kebab-case); strings and numbers are passed as text, booleans accept `--flag`,
+`--flag true`, or `--flag false`, and objects, arrays, and other values use JSON.
+The layer validates the resulting input, including required fields and defaults.
+Results are printed as JSON; exposed errors go to stderr with a nonzero exit code.
