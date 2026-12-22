@@ -1,8 +1,8 @@
 import { createRepository } from "@compeer-ai/framework";
 import { asc, eq } from "drizzle-orm";
 import * as v from "valibot";
-import { db } from "../utilities/database";
-import { ciRuns } from "../utilities/tables";
+import { db } from "@/utilities/database";
+import { ciRuns } from "@/utilities/tables";
 
 export const ciRunRepository = createRepository({ db, table: ciRuns })(
   function ({ query, result }) {

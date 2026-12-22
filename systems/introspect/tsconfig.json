@@ -4,6 +4,7 @@
     "target": "ESNext",
     "module": "Preserve",
     "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] },
     "types": ["bun"],
     "noEmit": true,
     "strict": true,

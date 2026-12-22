@@ -1,8 +1,8 @@
 import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import type { JsonValue } from "../models/jsonValue";
-import { introspectionRepository } from "../repositories/introspectionRepository";
-import { paginationSchema } from "../schemas/pagination";
+import type { JsonValue } from "@/models/jsonValue";
+import { introspectionRepository } from "@/repositories/introspectionRepository";
+import { paginationSchema } from "@/schemas/pagination";
 
 const jsonValue: v.GenericSchema<JsonValue> = v.lazy(function () {
   return v.union([

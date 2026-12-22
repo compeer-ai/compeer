@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import type { introspectionService } from "./introspectionService";
-import type { db as database } from "../utilities/database";
+import type { introspectionService } from "@/services/introspectionService";
+import type { db as database } from "@/utilities/database";
 
 describe("introspectionService", function () {
   let service: typeof introspectionService;
@@ -12,8 +12,9 @@ describe("introspectionService", function () {
     process.env.TURSO_DATABASE_URL = ":memory:";
     delete process.env.TURSO_AUTH_TOKEN;
     try {
-      db = (await import("../utilities/database")).db;
-      service = (await import("./introspectionService")).introspectionService;
+      db = (await import("@/utilities/database")).db;
+      service = (await import("@/services/introspectionService"))
+        .introspectionService;
     } finally {
       if (previousUrl === undefined) {
         delete process.env.TURSO_DATABASE_URL;
