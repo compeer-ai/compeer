@@ -4,6 +4,6 @@
   "workspaces": [
     "packages/*",
     "apps/*",
-    "backends/*"
+    "systems/*"
   ]
 }
