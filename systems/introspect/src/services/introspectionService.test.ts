@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { createServer } from "@compeer-ai/framework";
 import type { introspectionService } from "@/services/introspectionService";
 import type { db as database } from "@/utilities/database";
 
@@ -70,7 +71,7 @@ describe("introspectionService", function () {
     });
     const [missing, missingError] = await service.readById({ id: "missing" });
     expect(missingError).toBeNull();
-    expect(missing).toBeUndefined();
+    expect(missing).toBeNull();
 
     const [, defaultError] = await service.create({
       version: 1,
@@ -110,5 +111,41 @@ describe("introspectionService", function () {
     }
     const [, error] = await service.readById({ id: "" });
     expect(error).not.toBeNull();
+  });
+
+  test("exposes JSON creation and lookup over fetch", async function () {
+    const server = createServer({ introspectionService: service });
+    const created = await server.fetch(
+      new Request("http://localhost/introspectionService/create", {
+        method: "POST",
+        body: JSON.stringify({
+          id: "http-record",
+          version: 1,
+          value: { nested: [true, null] },
+          timestamp: "2020-01-01T00:00:00.000Z",
+        }),
+      }),
+    );
+    expect(created.status).toBe(200);
+    const response = await server.fetch(
+      new Request("http://localhost/introspectionService/readById", {
+        method: "POST",
+        body: JSON.stringify({ id: "http-record" }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      id: "http-record",
+      version: 1,
+      value: { nested: [true, null] },
+      timestamp: "2020-01-01T00:00:00.000Z",
+    });
+    const missing = await server.fetch(
+      new Request("http://localhost/introspectionService/readById", {
+        method: "POST",
+        body: JSON.stringify({ id: "missing" }),
+      }),
+    );
+    expect(await missing.json()).toBeNull();
   });
 });

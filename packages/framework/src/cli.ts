@@ -111,4 +111,5 @@ function createCLI(services: Record<string, ExposedService>): Command {
   return program;
 }
 
+export const cli = { create: createCLI };
 export { createCLI };

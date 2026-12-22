@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { createServer } from "@compeer-ai/framework";
 import type { ciRunService } from "@/services/ciRunService";
 import type { db as database } from "@/utilities/database";
 
@@ -70,7 +71,7 @@ describe("ciRunService", function () {
     });
     const [missing, missingError] = await service.readById({ id: "missing" });
     expect(missingError).toBeNull();
-    expect(missing).toBeUndefined();
+    expect(missing).toBeNull();
   });
 
   test("validates creation, pagination, and ids", async function () {
@@ -91,5 +92,33 @@ describe("ciRunService", function () {
     }
     const [, idError] = await service.readById({ id: "" });
     expect(idError).not.toBeNull();
+  });
+
+  test("exposes creation and lookup over fetch", async function () {
+    const server = createServer({ ciRunService: service });
+    const created = await server.fetch(
+      new Request("http://localhost/ciRunService/create", {
+        method: "POST",
+        body: JSON.stringify({
+          id: "http-run",
+          url: "https://example.com/run",
+          sourceSystem: "GITHUB",
+          timestamp: "2020-01-01T00:00:00.000Z",
+        }),
+      }),
+    );
+    expect(created.status).toBe(200);
+    const response = await server.fetch(
+      new Request("http://localhost/ciRunService/readById", {
+        method: "POST",
+        body: JSON.stringify({ id: "http-run" }),
+      }),
+    );
+    expect(await response.json()).toEqual({
+      id: "http-run",
+      url: "https://example.com/run",
+      sourceSystem: "GITHUB",
+      timestamp: "2020-01-01T00:00:00.000Z",
+    });
   });
 });
