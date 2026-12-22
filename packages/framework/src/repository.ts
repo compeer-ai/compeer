@@ -1,4 +1,9 @@
 import { sql, type AnyColumn, type SQL, type Table } from "drizzle-orm";
+import {
+  createInsertSchema,
+  createSelectSchema,
+  createUpdateSchema,
+} from "drizzle-valibot";
 import * as v from "valibot";
 import { result, type Result } from "./result";
 
@@ -102,6 +107,9 @@ export function createRepository<
   }
 
   const defaults = {
+    insertSchema: createInsertSchema(table),
+    selectSchema: createSelectSchema(table),
+    updateSchema: createUpdateSchema(table),
     create,
     read,
     readByPredicate,

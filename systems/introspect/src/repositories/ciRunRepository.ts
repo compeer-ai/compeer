@@ -1,7 +1,7 @@
 import { createRepository } from "@compeer-ai/framework";
 import { asc, eq } from "drizzle-orm";
 import * as v from "valibot";
-import type { createDatabase } from "../utilities/database";
+import { createDatabase } from "../utilities/database";
 import { ciRuns } from "../utilities/tables";
 
 export function createCiRunRepository(db: ReturnType<typeof createDatabase>) {
@@ -34,3 +34,10 @@ export function createCiRunRepository(db: ReturnType<typeof createDatabase>) {
     };
   });
 }
+
+export const ciRunRepository = createCiRunRepository(
+  createDatabase(
+    process.env.TURSO_DATABASE_URL ?? "file:local.db",
+    process.env.TURSO_AUTH_TOKEN,
+  ),
+);
