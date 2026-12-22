@@ -4,7 +4,7 @@ import { ciRunRepository } from "@/repositories/ciRunRepository";
 import { paginationSchema } from "@/schemas/paginationSchema";
 import { timestampSchema } from "@/schemas/timestampSchema";
 
-export const ciRunService = createExposedService({})(function ({
+export const ciRunService = createExposedService()(function ({
   layer,
   result,
 }) {

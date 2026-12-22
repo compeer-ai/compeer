@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { createCLI, createExposedService } from "./index";
 
-const greetings = createExposedService({})(function ({ layer, result }) {
+const greetings = createExposedService()(function ({ layer, result }) {
   return {
     greet: layer({
       input: v.object({

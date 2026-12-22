@@ -7,11 +7,14 @@ type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 export function createService<
   U extends Record<string, Utility> = Record<string, never>,
   Repositories extends Record<string, unknown> = Record<string, never>,
->({ utilities, repositories }: { utilities?: U; repositories?: Repositories }) {
+>({
+  utilities,
+  repositories,
+}: { utilities?: U; repositories?: Repositories } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
 
-  function layer<T extends Schema>(schema: T) {
+  function layer<T extends Schema>({ input: inputSchema }: { input: T }) {
     return function <R extends Result<unknown, unknown>>(
       execute: (
         args: v.InferOutput<T> & {
@@ -23,7 +26,7 @@ export function createService<
       return async (
         input: v.InferInput<T>,
       ): Promise<R | Result<never, v.InferIssue<T>[]>> => {
-        const parsed = v.safeParse(schema, input);
+        const parsed = v.safeParse(inputSchema, input);
         if (!parsed.success) {
           return result.error(parsed.issues);
         }

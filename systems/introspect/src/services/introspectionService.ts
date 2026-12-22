@@ -20,7 +20,7 @@ const recordSchema = v.object({
   value: v.unknown(),
 });
 
-export const introspectionService = createExposedService({})(function ({
+export const introspectionService = createExposedService()(function ({
   layer,
   result,
 }) {
