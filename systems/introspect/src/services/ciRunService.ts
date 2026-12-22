@@ -1,0 +1,40 @@
+import { createService } from "@compeer-ai/framework";
+import * as v from "valibot";
+import { ciRunRepository } from "../repositories/ciRunRepository";
+
+const paginationNumber = v.pipe(
+  v.string(),
+  v.transform(Number),
+  v.number(),
+  v.safeInteger(),
+);
+
+export const ciRunService = createService({
+  repositories: { ciRunRepository },
+})(function ({ layer, result, repositories: { ciRunRepository } }) {
+  return {
+    create: layer(
+      v.object({
+        ...ciRunRepository.insertSchema.entries,
+        id: v.optional(v.pipe(v.string(), v.minLength(1))),
+        url: v.pipe(v.string(), v.minLength(1)),
+      }),
+    )(async function (values) {
+      const { utilities, repositories, ...run } = values;
+      return result.ok(await ciRunRepository.create(run));
+    }),
+    readAll: layer(
+      v.object({
+        limit: v.pipe(paginationNumber, v.minValue(1)),
+        offset: paginationNumber,
+      }),
+    )(async function ({ limit, offset }) {
+      return ciRunRepository.readPage({ limit, offset });
+    }),
+    readById: layer(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
+      async function ({ id }) {
+        return ciRunRepository.findById({ id });
+      },
+    ),
+  };
+});

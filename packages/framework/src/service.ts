@@ -6,12 +6,19 @@ type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
 export function createService<
   U extends Record<string, Utility> = Record<string, never>,
->({ utilities }: { utilities?: U }) {
+  Repositories extends Record<string, unknown> = Record<string, never>,
+>({ utilities, repositories }: { utilities?: U; repositories?: Repositories }) {
   const serviceUtilities = utilities ?? ({} as U);
+  const serviceRepositories = repositories ?? ({} as Repositories);
 
   function layer<T extends Schema>(schema: T) {
     return function <R extends Result<unknown, unknown>>(
-      execute: (args: v.InferOutput<T> & { utilities: U }) => R | Promise<R>,
+      execute: (
+        args: v.InferOutput<T> & {
+          utilities: U;
+          repositories: typeof serviceRepositories;
+        },
+      ) => R | Promise<R>,
     ) {
       return async (
         input: v.InferInput<T>,
@@ -22,7 +29,10 @@ export function createService<
         }
 
         return execute(
-          Object.assign({}, parsed.output, { utilities: serviceUtilities }),
+          Object.assign({}, parsed.output, {
+            utilities: serviceUtilities,
+            repositories: serviceRepositories,
+          }),
         );
       };
     };
@@ -32,9 +42,10 @@ export function createService<
     defineLayers: (helpers: {
       layer: typeof layer;
       result: typeof result;
+      repositories: Repositories;
     }) => H,
   ): H {
-    return defineLayers({ layer, result });
+    return defineLayers({ layer, result, repositories: serviceRepositories });
   };
 }
 
