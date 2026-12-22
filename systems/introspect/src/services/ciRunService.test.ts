@@ -1,15 +1,31 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { ciRunService } from "@/services/ciRunService";
 import type { db as database } from "@/utilities/database";
-import { getTestDatabase } from "@/utilities/testDatabase";
 
 describe("ciRunService", function () {
   let service: typeof ciRunService;
   let db: typeof database;
 
   beforeAll(async function () {
-    db = await getTestDatabase();
-    service = (await import("@/services/ciRunService")).ciRunService;
+    const previousUrl = process.env.TURSO_DATABASE_URL;
+    const previousToken = process.env.TURSO_AUTH_TOKEN;
+    process.env.TURSO_DATABASE_URL = ":memory:";
+    delete process.env.TURSO_AUTH_TOKEN;
+    try {
+      db = (await import("@/utilities/database")).db;
+      service = (await import("@/services/ciRunService")).ciRunService;
+    } finally {
+      if (previousUrl === undefined) {
+        delete process.env.TURSO_DATABASE_URL;
+      } else {
+        process.env.TURSO_DATABASE_URL = previousUrl;
+      }
+      if (previousToken === undefined) {
+        delete process.env.TURSO_AUTH_TOKEN;
+      } else {
+        process.env.TURSO_AUTH_TOKEN = previousToken;
+      }
+    }
     await db.$client.execute(`create table ci_runs (
       id text primary key not null,
       url text not null,

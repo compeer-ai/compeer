@@ -1,16 +1,32 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { introspectionService } from "@/services/introspectionService";
 import type { db as database } from "@/utilities/database";
-import { getTestDatabase } from "@/utilities/testDatabase";
 
 describe("introspectionService", function () {
   let service: typeof introspectionService;
   let db: typeof database;
 
   beforeAll(async function () {
-    db = await getTestDatabase();
-    service = (await import("@/services/introspectionService"))
-      .introspectionService;
+    const previousUrl = process.env.TURSO_DATABASE_URL;
+    const previousToken = process.env.TURSO_AUTH_TOKEN;
+    process.env.TURSO_DATABASE_URL = ":memory:";
+    delete process.env.TURSO_AUTH_TOKEN;
+    try {
+      db = (await import("@/utilities/database")).db;
+      service = (await import("@/services/introspectionService"))
+        .introspectionService;
+    } finally {
+      if (previousUrl === undefined) {
+        delete process.env.TURSO_DATABASE_URL;
+      } else {
+        process.env.TURSO_DATABASE_URL = previousUrl;
+      }
+      if (previousToken === undefined) {
+        delete process.env.TURSO_AUTH_TOKEN;
+      } else {
+        process.env.TURSO_AUTH_TOKEN = previousToken;
+      }
+    }
     await db.$client.execute(`create table introspections (
       id text primary key not null,
       version integer not null check (version = 1),
