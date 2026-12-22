@@ -80,6 +80,12 @@ describe("ciRunService", function () {
       sourceSystem: "GITHUB",
     });
     expect(createError).not.toBeNull();
+    const [, timestampError] = await service.create({
+      url: "https://example.com/run",
+      sourceSystem: "GITHUB",
+      timestamp: "not a date",
+    });
+    expect(timestampError).not.toBeNull();
     for (const input of [
       { limit: "0", offset: "0" },
       { limit: "1", offset: "-1" },

@@ -4,7 +4,6 @@ export const timestampSchema = v.union([
   v.date(),
   v.pipe(
     v.string(),
-    v.isoTimestamp(),
     v.transform(function (value) {
       return new Date(value);
     }),
