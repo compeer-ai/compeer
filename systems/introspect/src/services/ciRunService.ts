@@ -1,7 +1,7 @@
 import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { ciRunRepository } from "@/repositories/ciRunRepository";
-import { paginationSchema } from "@/schemas/pagination";
+import { paginationSchema } from "@/schemas/paginationSchema";
 
 export const ciRunService = createService({
   repositories: { ciRunRepository },
