@@ -1,9 +1,6 @@
 import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import {
-  ciRunRepository,
-  type createCiRunRepository,
-} from "../repositories/ciRunRepository";
+import { ciRunRepository } from "../repositories/ciRunRepository";
 
 const paginationNumber = v.pipe(
   v.string(),
@@ -12,33 +9,31 @@ const paginationNumber = v.pipe(
   v.safeInteger(),
 );
 
-export const createCiRunSchema = v.object({
-  ...ciRunRepository.insertSchema.entries,
-  id: v.optional(v.pipe(v.string(), v.minLength(1))),
-  url: v.pipe(v.string(), v.minLength(1)),
-});
-
-export function createCiRunService(
-  repository: ReturnType<typeof createCiRunRepository>,
-) {
+export function createCiRunService(repository: typeof ciRunRepository) {
   return createService({ repositories: { ciRunRepository: repository } })(
-    function ({ layer, result }) {
+    function ({ layer, result, repositories: { ciRunRepository } }) {
       return {
-        create: layer(createCiRunSchema)(async function (values) {
+        create: layer(
+          v.object({
+            ...ciRunRepository.insertSchema.entries,
+            id: v.optional(v.pipe(v.string(), v.minLength(1))),
+            url: v.pipe(v.string(), v.minLength(1)),
+          }),
+        )(async function (values) {
           const { utilities, repositories, ...run } = values;
-          return result.ok(await repositories.ciRunRepository.create(run));
+          return result.ok(await ciRunRepository.create(run));
         }),
         readAll: layer(
           v.object({
             limit: v.pipe(paginationNumber, v.minValue(1)),
             offset: paginationNumber,
           }),
-        )(async function ({ limit, offset, repositories }) {
-          return repositories.ciRunRepository.readPage({ limit, offset });
+        )(async function ({ limit, offset }) {
+          return ciRunRepository.readPage({ limit, offset });
         }),
         readById: layer(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
-          async function ({ id, repositories }) {
-            return repositories.ciRunRepository.findById({ id });
+          async function ({ id }) {
+            return ciRunRepository.findById({ id });
           },
         ),
       };

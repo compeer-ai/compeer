@@ -1,20 +1,55 @@
-import { beforeEach, describe, expect, test } from "bun:test";
-import { createCiRunRepository } from "../repositories/ciRunRepository";
-import { createDatabase } from "../utilities/database";
-import { createCiRunService } from "./ciRunService";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "bun:test";
+import type { createCiRunService } from "./ciRunService";
+import type { db as database } from "../utilities/database";
 
 describe("ciRunService", function () {
   let service: ReturnType<typeof createCiRunService>;
+  let db: typeof database;
 
-  beforeEach(async function () {
-    const db = createDatabase(":memory:");
+  beforeAll(async function () {
+    const previousUrl = process.env.TURSO_DATABASE_URL;
+    const previousToken = process.env.TURSO_AUTH_TOKEN;
+    process.env.TURSO_DATABASE_URL = ":memory:";
+    delete process.env.TURSO_AUTH_TOKEN;
+    try {
+      db = (await import("../utilities/database")).db;
+      const { ciRunRepository } =
+        await import("../repositories/ciRunRepository");
+      const { createCiRunService } = await import("./ciRunService");
+      service = createCiRunService(ciRunRepository);
+    } finally {
+      if (previousUrl === undefined) {
+        delete process.env.TURSO_DATABASE_URL;
+      } else {
+        process.env.TURSO_DATABASE_URL = previousUrl;
+      }
+      if (previousToken === undefined) {
+        delete process.env.TURSO_AUTH_TOKEN;
+      } else {
+        process.env.TURSO_AUTH_TOKEN = previousToken;
+      }
+    }
     await db.$client.execute(`create table ci_runs (
       id text primary key not null,
       url text not null,
       source_system text not null,
       timestamp integer not null default (unixepoch() * 1000)
     )`);
-    service = createCiRunService(createCiRunRepository(db));
+  });
+
+  beforeEach(async function () {
+    await db.$client.execute("delete from ci_runs");
+  });
+
+  afterAll(function () {
+    db.$client.close();
   });
 
   test("creates runs, retrieves them by id, and paginates in a stable order", async function () {

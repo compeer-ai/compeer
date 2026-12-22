@@ -42,9 +42,10 @@ export function createService<
     defineLayers: (helpers: {
       layer: typeof layer;
       result: typeof result;
+      repositories: Repositories;
     }) => H,
   ): H {
-    return defineLayers({ layer, result });
+    return defineLayers({ layer, result, repositories: serviceRepositories });
   };
 }
 

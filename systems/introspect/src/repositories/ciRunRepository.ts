@@ -1,11 +1,11 @@
 import { createRepository } from "@compeer-ai/framework";
 import { asc, eq } from "drizzle-orm";
 import * as v from "valibot";
-import { createDatabase } from "../utilities/database";
+import { db } from "../utilities/database";
 import { ciRuns } from "../utilities/tables";
 
-export function createCiRunRepository(db: ReturnType<typeof createDatabase>) {
-  return createRepository({ db, table: ciRuns })(function ({ query, result }) {
+export const ciRunRepository = createRepository({ db, table: ciRuns })(
+  function ({ query, result }) {
     return {
       readPage: query(
         v.object({
@@ -32,12 +32,5 @@ export function createCiRunRepository(db: ReturnType<typeof createDatabase>) {
         },
       ),
     };
-  });
-}
-
-export const ciRunRepository = createCiRunRepository(
-  createDatabase(
-    process.env.TURSO_DATABASE_URL ?? "file:local.db",
-    process.env.TURSO_AUTH_TOKEN,
-  ),
+  },
 );
