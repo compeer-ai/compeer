@@ -6,11 +6,11 @@ import {
   expect,
   test,
 } from "bun:test";
-import type { createCiRunService } from "./ciRunService";
+import type { ciRunService } from "./ciRunService";
 import type { db as database } from "../utilities/database";
 
 describe("ciRunService", function () {
-  let service: ReturnType<typeof createCiRunService>;
+  let service: typeof ciRunService;
   let db: typeof database;
 
   beforeAll(async function () {
@@ -20,10 +20,7 @@ describe("ciRunService", function () {
     delete process.env.TURSO_AUTH_TOKEN;
     try {
       db = (await import("../utilities/database")).db;
-      const { ciRunRepository } =
-        await import("../repositories/ciRunRepository");
-      const { createCiRunService } = await import("./ciRunService");
-      service = createCiRunService(ciRunRepository);
+      service = (await import("./ciRunService")).ciRunService;
     } finally {
       if (previousUrl === undefined) {
         delete process.env.TURSO_DATABASE_URL;
