@@ -25,12 +25,12 @@ export const introspectionRepository = createRepository({
     }),
     findById: query(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
       async function ({ db, table, id }) {
-        const rows = await db
+        const [row] = await db
           .select()
           .from(table)
           .where(eq(table.id, id))
           .limit(1);
-        return result.ok(rows[0]);
+        return result.ok(row);
       },
     ),
   };

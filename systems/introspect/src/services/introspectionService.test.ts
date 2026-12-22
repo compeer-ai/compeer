@@ -101,7 +101,7 @@ describe("introspectionService", function () {
       { limit: "0", offset: "0" },
       { limit: "1", offset: "-1" },
       { limit: "1.5", offset: "0" },
-      { limit: "1", offset: "" },
+      { limit: "", offset: "0" },
       { limit: "9007199254740992", offset: "0" },
     ]) {
       const [, error] = await service.readAll(input);

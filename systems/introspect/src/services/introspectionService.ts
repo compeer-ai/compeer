@@ -1,9 +1,8 @@
 import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
+import type { JsonValue } from "../models/jsonValue";
 import { introspectionRepository } from "../repositories/introspectionRepository";
-
-type JsonValue =
-  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+import { paginationSchema } from "../schemas/pagination";
 
 const jsonValue: v.GenericSchema<JsonValue> = v.lazy(function () {
   return v.union([
@@ -15,14 +14,6 @@ const jsonValue: v.GenericSchema<JsonValue> = v.lazy(function () {
     v.record(v.string(), jsonValue),
   ]);
 });
-
-const paginationNumber = v.pipe(
-  v.string(),
-  v.regex(/^\d+$/),
-  v.transform(Number),
-  v.number(),
-  v.safeInteger(),
-);
 
 export const introspectionService = createService({
   repositories: { introspectionRepository },
@@ -38,12 +29,7 @@ export const introspectionService = createService({
     )(async function ({ utilities, repositories, ...values }) {
       return result.ok(await introspectionRepository.create(values));
     }),
-    readAll: layer(
-      v.object({
-        limit: v.pipe(paginationNumber, v.minValue(1)),
-        offset: paginationNumber,
-      }),
-    )(async function ({ limit, offset }) {
+    readAll: layer(paginationSchema)(async function ({ limit, offset }) {
       return introspectionRepository.readPage({ limit, offset });
     }),
     readById: layer(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
