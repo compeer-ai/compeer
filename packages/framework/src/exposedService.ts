@@ -9,7 +9,7 @@ export const layerSchemas = Symbol("layerSchemas");
 
 export function createExposedService<
   U extends Record<string, Utility> = Record<string, never>,
->({ utilities }: { utilities?: U }) {
+>({ utilities }: { utilities?: U } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
 
   function layer<I extends Schema, O extends Schema>({

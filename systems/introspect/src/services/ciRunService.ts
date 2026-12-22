@@ -1,29 +1,44 @@
-import { createService } from "@compeer-ai/framework";
+import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { ciRunRepository } from "@/repositories/ciRunRepository";
 import { paginationSchema } from "@/schemas/paginationSchema";
 
-export const ciRunService = createService({
-  repositories: { ciRunRepository },
-})(function ({ layer, result, repositories: { ciRunRepository } }) {
+export const ciRunService = createExposedService()(function ({
+  layer,
+  result,
+}) {
   return {
-    create: layer(
-      v.object({
+    create: layer({
+      input: v.object({
         ...ciRunRepository.insertSchema.entries,
         id: v.optional(v.pipe(v.string(), v.minLength(1))),
         url: v.pipe(v.string(), v.minLength(1)),
+        timestamp: v.optional(v.date()),
       }),
-    )(async function (values) {
-      const { utilities, repositories, ...run } = values;
+      output: v.unknown(),
+    })(async function (values) {
+      const { utilities, ...run } = values;
       return result.ok(await ciRunRepository.create(run));
     }),
-    readAll: layer(paginationSchema)(async function ({ limit, offset }) {
-      return ciRunRepository.readPage({ limit, offset });
+    readAll: layer({
+      input: paginationSchema,
+      output: v.array(ciRunRepository.selectSchema),
+    })(async function ({ limit, offset }) {
+      const [rows, error] = await ciRunRepository.readPage({ limit, offset });
+      if (error !== null) {
+        return result.internalServerError(error);
+      }
+      return result.ok(rows);
     }),
-    readById: layer(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
-      async function ({ id }) {
-        return ciRunRepository.findById({ id });
-      },
-    ),
+    readById: layer({
+      input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
+      output: v.nullable(ciRunRepository.selectSchema),
+    })(async function ({ id }) {
+      const [row, error] = await ciRunRepository.findById({ id });
+      if (error !== null) {
+        return result.internalServerError(error);
+      }
+      return result.ok(row ?? null);
+    }),
   };
 });

@@ -179,5 +179,5 @@ export function createServer(services: Record<string, ExposedService>) {
       );
     }
   }
-  return Bun.serve({ fetch });
+  return { fetch };
 }
