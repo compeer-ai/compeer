@@ -2,7 +2,6 @@ import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { ciRunRepository } from "@/repositories/ciRunRepository";
 import { paginationSchema } from "@/schemas/paginationSchema";
-import { timestampSchema } from "@/schemas/timestampSchema";
 
 export const ciRunService = createExposedService()(function ({
   layer,
@@ -14,7 +13,7 @@ export const ciRunService = createExposedService()(function ({
         ...ciRunRepository.insertSchema.entries,
         id: v.optional(v.pipe(v.string(), v.minLength(1))),
         url: v.pipe(v.string(), v.minLength(1)),
-        timestamp: v.optional(timestampSchema),
+        timestamp: v.optional(v.date()),
       }),
       output: v.unknown(),
     })(async function (values) {

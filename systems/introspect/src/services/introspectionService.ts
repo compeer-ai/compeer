@@ -3,7 +3,6 @@ import * as v from "valibot";
 import type { JsonValue } from "@/models/jsonValue";
 import { introspectionRepository } from "@/repositories/introspectionRepository";
 import { paginationSchema } from "@/schemas/paginationSchema";
-import { timestampSchema } from "@/schemas/timestampSchema";
 
 const jsonValue: v.GenericSchema<JsonValue> = v.lazy(function () {
   return v.union([
@@ -31,7 +30,7 @@ export const introspectionService = createExposedService()(function ({
         id: v.optional(v.pipe(v.string(), v.minLength(1))),
         version: v.literal(1),
         value: v.nonNullable(jsonValue),
-        timestamp: v.optional(timestampSchema),
+        timestamp: v.optional(v.date()),
       }),
       output: v.unknown(),
     })(async function ({ utilities, ...values }) {

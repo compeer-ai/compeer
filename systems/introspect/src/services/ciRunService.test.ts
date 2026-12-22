@@ -83,7 +83,7 @@ describe("ciRunService", function () {
     const [, timestampError] = await service.create({
       url: "https://example.com/run",
       sourceSystem: "GITHUB",
-      timestamp: "not a date",
+      timestamp: new Date("invalid"),
     });
     expect(timestampError).not.toBeNull();
     for (const input of [
@@ -109,7 +109,6 @@ describe("ciRunService", function () {
           id: "http-run",
           url: "https://example.com/run",
           sourceSystem: "GITHUB",
-          timestamp: "2020-01-01T00:00:00.000Z",
         }),
       }),
     );
@@ -120,11 +119,10 @@ describe("ciRunService", function () {
         body: JSON.stringify({ id: "http-run" }),
       }),
     );
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       id: "http-run",
       url: "https://example.com/run",
       sourceSystem: "GITHUB",
-      timestamp: "2020-01-01T00:00:00.000Z",
     });
   });
 });

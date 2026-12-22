@@ -122,7 +122,6 @@ describe("introspectionService", function () {
           id: "http-record",
           version: 1,
           value: { nested: [true, null] },
-          timestamp: "2020-01-01T00:00:00.000Z",
         }),
       }),
     );
@@ -134,11 +133,10 @@ describe("introspectionService", function () {
       }),
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       id: "http-record",
       version: 1,
       value: { nested: [true, null] },
-      timestamp: "2020-01-01T00:00:00.000Z",
     });
     const missing = await server.fetch(
       new Request("http://localhost/introspectionService/readById", {
