@@ -1,1 +1,1 @@
-# @compeer-ai/inspector-backend
+# @compeer-ai/introspect-system
