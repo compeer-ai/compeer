@@ -1,6 +1,6 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import * as schema from "./tables";
+import * as schema from "@/utilities/tables";
 
 export function createDatabase(url: string, authToken?: string) {
   const client = createClient({ url, authToken });

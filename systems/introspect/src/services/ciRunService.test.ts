@@ -1,13 +1,6 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-} from "bun:test";
-import type { ciRunService } from "./ciRunService";
-import type { db as database } from "../utilities/database";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import type { ciRunService } from "@/services/ciRunService";
+import type { db as database } from "@/utilities/database";
 
 describe("ciRunService", function () {
   let service: typeof ciRunService;
@@ -19,8 +12,8 @@ describe("ciRunService", function () {
     process.env.TURSO_DATABASE_URL = ":memory:";
     delete process.env.TURSO_AUTH_TOKEN;
     try {
-      db = (await import("../utilities/database")).db;
-      service = (await import("./ciRunService")).ciRunService;
+      db = (await import("@/utilities/database")).db;
+      service = (await import("@/services/ciRunService")).ciRunService;
     } finally {
       if (previousUrl === undefined) {
         delete process.env.TURSO_DATABASE_URL;
@@ -43,10 +36,6 @@ describe("ciRunService", function () {
 
   beforeEach(async function () {
     await db.$client.execute("delete from ci_runs");
-  });
-
-  afterAll(function () {
-    db.$client.close();
   });
 
   test("creates runs, retrieves them by id, and paginates in a stable order", async function () {

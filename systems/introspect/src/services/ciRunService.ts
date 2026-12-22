@@ -1,13 +1,7 @@
 import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import { ciRunRepository } from "../repositories/ciRunRepository";
-
-const paginationNumber = v.pipe(
-  v.string(),
-  v.transform(Number),
-  v.number(),
-  v.safeInteger(),
-);
+import { ciRunRepository } from "@/repositories/ciRunRepository";
+import { paginationSchema } from "@/schemas/paginationSchema";
 
 export const ciRunService = createService({
   repositories: { ciRunRepository },
@@ -23,12 +17,7 @@ export const ciRunService = createService({
       const { utilities, repositories, ...run } = values;
       return result.ok(await ciRunRepository.create(run));
     }),
-    readAll: layer(
-      v.object({
-        limit: v.pipe(paginationNumber, v.minValue(1)),
-        offset: paginationNumber,
-      }),
-    )(async function ({ limit, offset }) {
+    readAll: layer(paginationSchema)(async function ({ limit, offset }) {
       return ciRunRepository.readPage({ limit, offset });
     }),
     readById: layer(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
