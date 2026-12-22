@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-} from "bun:test";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { ciRunService } from "./ciRunService";
 import type { db as database } from "../utilities/database";
 
@@ -43,10 +36,6 @@ describe("ciRunService", function () {
 
   beforeEach(async function () {
     await db.$client.execute("delete from ci_runs");
-  });
-
-  afterAll(function () {
-    db.$client.close();
   });
 
   test("creates runs, retrieves them by id, and paginates in a stable order", async function () {
