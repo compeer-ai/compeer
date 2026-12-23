@@ -118,23 +118,25 @@ export function createRepository<
   };
 
   function query<S extends Schema>(schema: S) {
-    return function <R extends Result<unknown, unknown>>(
+    function defineQuery<R extends Result<unknown, unknown>>(
       execute: (args: v.InferOutput<S> & { db: D; table: T }) => R | Promise<R>,
     ) {
-      return async (
+      async function executeQuery(
         input: v.InferInput<S>,
-      ): Promise<R | Result<never, v.InferIssue<S>[]>> => {
+      ): Promise<R | Result<never, v.InferIssue<S>[]>> {
         const parsed = v.safeParse(schema, input);
         if (!parsed.success) {
           return result.error(parsed.issues);
         }
 
         return execute(Object.assign({}, parsed.output, { db, table }));
-      };
-    };
+      }
+      return executeQuery;
+    }
+    return defineQuery;
   }
 
-  return function defineRepository<C extends Record<string, CustomMethod>>(
+  function defineRepository<C extends Record<string, CustomMethod>>(
     defineQueries: (context: {
       db: D;
       table: T;
@@ -153,7 +155,8 @@ export function createRepository<
     }
 
     return { ...defaults, ...methods };
-  };
+  }
+  return defineRepository;
 }
 
 export const Repository = createRepository;

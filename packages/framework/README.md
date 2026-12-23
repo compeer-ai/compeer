@@ -45,6 +45,49 @@ Valibot input and output schemas. Transformations and custom validations that
 cannot be represented in JSON Schema are omitted; for transformed outputs,
 add a schema after the transformation to describe the resulting type.
 
+### Topology
+
+`GET /topology` describes the exposed services registered with `createServer`.
+It returns an `exposedServices` object keyed by the names passed to `createServer`.
+Each service lists utilities keyed by name with `input` and `output` schemas,
+repositories and their callable method names, and layers keyed by name. Utility
+and layer schemas are standalone JSON Schema documents (draft 2020-12).
+
+Run `bun run exampleTopology.ts` from this directory to print a topology with
+a service, layer, utility, and repository without starting an HTTP server.
+
+Declare sidecars when constructing a service so they appear in the topology:
+
+```ts
+const greetService = createExposedService({
+  utilities: { formatGreeting },
+  repositories: { users: userRepository },
+})(function ({ layer, result }) {
+  return {
+    greet: layer({ input: inputSchema, output: outputSchema })(async function ({
+      name,
+      utilities,
+      repositories,
+    }) {
+      const user = await repositories.users.find(name);
+      const [greeting] = await utilities.formatGreeting({ name: user.name });
+      return result.ok({ greeting: greeting ?? "" });
+    }),
+  };
+});
+```
+
+The endpoint reports declared service-level dependencies, not which layer calls
+them. Dependencies accessed through imports or closures are not discoverable at
+runtime and should be passed explicitly. Sidecar values and data are not exposed.
+Schema conversion uses the same options and limitations as OpenAPI above.
+
+Define a utility with `createUtility({ input: inputSchema, output: outputSchema })`
+to validate its input and successful output and expose both schemas in topology.
+The original `createUtility(inputSchema)` form remains supported; its output
+schema is `null` in topology. For other functions without framework metadata,
+both schema fields are `null`.
+
 ## CLI
 
 `createCLI` builds a Commander program from exposed services. Call `parseAsync`

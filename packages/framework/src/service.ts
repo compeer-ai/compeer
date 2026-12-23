@@ -15,7 +15,7 @@ export function createService<
   const serviceRepositories = repositories ?? ({} as Repositories);
 
   function layer<T extends Schema>({ input: inputSchema }: { input: T }) {
-    return function <R extends Result<unknown, unknown>>(
+    function defineLayer<R extends Result<unknown, unknown>>(
       execute: (
         args: v.InferOutput<T> & {
           utilities: U;
@@ -23,33 +23,44 @@ export function createService<
         },
       ) => R | Promise<R>,
     ) {
-      return async (
+      async function executeLayer(
         input: v.InferInput<T>,
-      ): Promise<R | Result<never, v.InferIssue<T>[]>> => {
+      ): Promise<R | Result<never, v.InferIssue<T>[]>> {
         const parsed = v.safeParse(inputSchema, input);
         if (!parsed.success) {
           return result.error(parsed.issues);
         }
-
+        const args = {
+          ...(parsed.output as object),
+          utilities: serviceUtilities,
+          repositories: serviceRepositories,
+        };
         return execute(
-          Object.assign({}, parsed.output, {
-            utilities: serviceUtilities,
-            repositories: serviceRepositories,
-          }),
+          args as v.InferOutput<T> & {
+            utilities: U;
+            repositories: typeof serviceRepositories;
+          },
         );
-      };
-    };
+      }
+      return executeLayer;
+    }
+    return defineLayer;
   }
 
-  return function <H extends Record<string, (...args: never[]) => unknown>>(
+  function defineService<
+    H extends Record<string, (...args: never[]) => unknown>,
+  >(
     defineLayers: (helpers: {
       layer: typeof layer;
       result: typeof result;
       repositories: Repositories;
     }) => H,
   ): H {
-    return defineLayers({ layer, result, repositories: serviceRepositories });
-  };
+    return {
+      ...defineLayers({ layer, result, repositories: serviceRepositories }),
+    };
+  }
+  return defineService;
 }
 
 export const Service = createService;

@@ -17,7 +17,7 @@ export const ciRunService = createExposedService()(function ({
       }),
       output: v.unknown(),
     })(async function (values) {
-      const { utilities, ...run } = values;
+      const { utilities, repositories, ...run } = values;
       return result.ok(await ciRunRepository.create(run));
     }),
     readAll: layer({

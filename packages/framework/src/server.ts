@@ -1,13 +1,19 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
 import type { ExposedResult } from "./exposedResult";
-import { layerSchemas } from "./exposedService";
+import { layerSchemas, serviceDependencies } from "./exposedService";
+import { utilitySchemas } from "./utility";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
   [layerSchemas]: { input: Schema; output: Schema };
 };
-type ExposedService = Record<string, Layer>;
+type ExposedService = Record<string, Layer> & {
+  [serviceDependencies]?: {
+    utilities: Record<string, unknown>;
+    repositories: Record<string, unknown>;
+  };
+};
 
 const HttpMethod = {
   GET: "GET",
@@ -21,8 +27,11 @@ const ErrorMessage = {
   InternalServerError: "Internal server error",
 } as const;
 
-export function createServer(services: Record<string, ExposedService>) {
-  const layers: Record<string, Layer> = Object.create(null);
+function buildLayerPath(serviceName: string, layerName: string) {
+  return `/${encodeURIComponent(serviceName)}/${encodeURIComponent(layerName)}`;
+}
+
+function buildOpenApi(services: Record<string, ExposedService>) {
   const paths: Record<string, unknown> = {};
   const schemas: Record<string, unknown> = {};
   const schemaNames = new Set<string>();
@@ -85,9 +94,8 @@ export function createServer(services: Record<string, ExposedService>) {
 
   for (const [serviceName, service] of Object.entries(services)) {
     for (const [name, layer] of Object.entries(service)) {
-      const path = `/${encodeURIComponent(serviceName)}/${encodeURIComponent(name)}`;
+      const path = layerPath(serviceName, name);
       const schemaName = deriveSchemaName(serviceName, name);
-      layers[path] = layer;
       paths[path] = {
         post: {
           tags: [serviceName],
@@ -118,66 +126,179 @@ export function createServer(services: Record<string, ExposedService>) {
               },
             },
             "400": { description: "Invalid request or input" },
-            "500": {
-              description: "Internal server error or invalid output",
-            },
+            "500": { description: "Internal server error or invalid output" },
           },
         },
       };
     }
   }
-
-  const openapi = {
+  return {
     openapi: "3.1.0",
     info: { title: "Exposed services", version: "1.0.0" },
     paths,
     components: { schemas },
   };
+}
+
+function buildTopology(services: Record<string, ExposedService>) {
+  const topology: {
+    exposedServices: Record<
+      string,
+      {
+        utilities: Record<string, { input: unknown; output: unknown }>;
+        repositories: Record<string, { methods: string[] }>;
+        layers: Record<string, { input: unknown; output: unknown }>;
+      }
+    >;
+  } = { exposedServices: Object.create(null) };
+  for (const [serviceName, service] of Object.entries(services)) {
+    const dependencies = service[serviceDependencies];
+    const utilities: Record<string, { input: unknown; output: unknown }> =
+      Object.create(null);
+    for (const [name, utility] of Object.entries(
+      dependencies?.utilities ?? {},
+    )) {
+      const metadata = (
+        utility as { [utilitySchemas]?: { input: Schema; output?: Schema } }
+      )?.[utilitySchemas];
+      function convertUtilitySchema(
+        schema: Schema | undefined,
+        typeMode: "input" | "output",
+      ) {
+        if (schema) {
+          return toJsonSchema(schema, {
+            target: "draft-2020-12",
+            typeMode,
+            errorMode: "ignore",
+          });
+        }
+        return null;
+      }
+      const input = convertUtilitySchema(metadata?.input, "input");
+      const output = convertUtilitySchema(metadata?.output, "output");
+      utilities[name] = { input, output };
+    }
+    const repositories: Record<string, { methods: string[] }> =
+      Object.create(null);
+    for (const [name, repository] of Object.entries(
+      dependencies?.repositories ?? {},
+    )) {
+      let methods: string[] = [];
+      if (
+        repository !== null &&
+        (typeof repository === "object" || typeof repository === "function")
+      ) {
+        methods = Object.keys(repository).filter(function (key) {
+          return (
+            typeof (repository as Record<string, unknown>)[key] === "function"
+          );
+        });
+      }
+      repositories[name] = { methods };
+    }
+    const serviceTopology = {
+      utilities,
+      repositories,
+      layers: Object.create(null) as Record<
+        string,
+        { input: unknown; output: unknown }
+      >,
+    };
+    topology.exposedServices[serviceName] = serviceTopology;
+    for (const [name, layer] of Object.entries(service)) {
+      serviceTopology.layers[name] = {
+        input: toJsonSchema(layer[layerSchemas].input, {
+          target: "draft-2020-12",
+          typeMode: "input",
+          errorMode: "ignore",
+        }),
+        output: toJsonSchema(layer[layerSchemas].output, {
+          target: "draft-2020-12",
+          typeMode: "output",
+          errorMode: "ignore",
+        }),
+      };
+    }
+  }
+  return topology;
+}
+
+async function handleLayerRequest(
+  request: Request,
+  layer: Layer,
+): Promise<Response> {
+  let input: never;
+  try {
+    input = (await request.json()) as never;
+  } catch {
+    return Response.json({ error: ErrorMessage.InvalidJson }, { status: 400 });
+  }
+  try {
+    const [value, error] = await layer(input);
+    if (error !== null) {
+      return Response.json({ error: error.error }, { status: error.status });
+    }
+    return Response.json(value);
+  } catch {
+    return Response.json(
+      { error: ErrorMessage.InternalServerError },
+      { status: 500 },
+    );
+  }
+}
+
+export function createServer(services: Record<string, ExposedService>) {
+  const topology = buildTopology(services);
+  const openapi = buildOpenApi(services);
+  const endpoints = new Map<
+    string,
+    Map<string, (request: Request) => Response | Promise<Response>>
+  >();
+
+  function registerEndpoint(
+    path: string,
+    method: string,
+    handler: (request: Request) => Response | Promise<Response>,
+  ) {
+    let methods = endpoints.get(path);
+    if (!methods) {
+      methods = new Map();
+      endpoints.set(path, methods);
+    }
+    methods.set(method, handler);
+  }
+
+  registerEndpoint("/openapi.json", HttpMethod.GET, () =>
+    Response.json(openapi),
+  );
+  registerEndpoint("/topology", HttpMethod.GET, () => Response.json(topology));
+  for (const [serviceName, service] of Object.entries(services)) {
+    for (const [name, layer] of Object.entries(service)) {
+      registerEndpoint(
+        buildLayerPath(serviceName, name),
+        HttpMethod.POST,
+        (request) => handleLayerRequest(request, layer),
+      );
+    }
+  }
 
   async function fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (path === "/openapi.json") {
-      if (request.method !== HttpMethod.GET) {
-        return Response.json(
-          { error: ErrorMessage.MethodNotAllowed },
-          { status: 405, headers: { Allow: HttpMethod.GET } },
-        );
-      }
-      return Response.json(openapi);
-    }
-    const layer = layers[path];
-    if (!layer) {
+    const methods = endpoints.get(path);
+    if (!methods) {
       return Response.json({ error: ErrorMessage.NotFound }, { status: 404 });
     }
-    if (request.method !== HttpMethod.POST) {
+    const handler = methods.get(request.method);
+    if (!handler) {
       return Response.json(
         { error: ErrorMessage.MethodNotAllowed },
-        { status: 405, headers: { Allow: HttpMethod.POST } },
+        {
+          status: 405,
+          headers: { Allow: Array.from(methods.keys()).join(", ") },
+        },
       );
     }
-
-    let input: never;
-    try {
-      input = (await request.json()) as never;
-    } catch {
-      return Response.json(
-        { error: ErrorMessage.InvalidJson },
-        { status: 400 },
-      );
-    }
-
-    try {
-      const [value, error] = await layer(input);
-      if (error !== null) {
-        return Response.json({ error: error.error }, { status: error.status });
-      }
-      return Response.json(value);
-    } catch {
-      return Response.json(
-        { error: ErrorMessage.InternalServerError },
-        { status: 500 },
-      );
-    }
+    return handler(request);
   }
   return { fetch };
 }

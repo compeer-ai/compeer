@@ -3,24 +3,72 @@ import { result, type Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
-export function createUtility<T extends Schema>(schema: T) {
-  return function <R extends Result<unknown, unknown>>(
+export const utilitySchemas = Symbol("utilitySchemas");
+
+export function createUtility<I extends Schema>(
+  input: I,
+): <R extends Result<unknown, unknown>>(
+  handler: (
+    args: v.InferOutput<I>,
+    helpers: { result: typeof result },
+  ) => R | Promise<R>,
+) => (input: v.InferInput<I>) => Promise<R | Result<never, v.InferIssue<I>[]>>;
+export function createUtility<I extends Schema, O extends Schema>(schemas: {
+  input: I;
+  output: O;
+}): <R extends Result<v.InferInput<O>, unknown>>(
+  handler: (
+    args: v.InferOutput<I>,
+    helpers: { result: typeof result },
+  ) => R | Promise<R>,
+) => (
+  input: v.InferInput<I>,
+) => Promise<
+  Result<
+    v.InferOutput<O>,
+    | Exclude<R extends Result<unknown, infer E> ? E : never, null>
+    | v.InferIssue<I>[]
+    | v.InferIssue<O>[]
+  >
+>;
+export function createUtility<I extends Schema>(
+  definition: I | { input: I; output: Schema },
+): unknown {
+  const input = "input" in definition ? definition.input : definition;
+  const output = "input" in definition ? definition.output : undefined;
+
+  function defineUtility<R extends Result<unknown, unknown>>(
     handler: (
-      args: v.InferOutput<T>,
+      args: v.InferOutput<I>,
       helpers: { result: typeof result },
     ) => R | Promise<R>,
   ) {
-    return async (
-      input: v.InferInput<T>,
-    ): Promise<R | Result<never, v.InferIssue<T>[]>> => {
-      const parsed = v.safeParse(schema, input);
+    async function executeUtility(
+      value: v.InferInput<I>,
+    ): Promise<Result<unknown, unknown>> {
+      const parsed = v.safeParse(input, value);
       if (!parsed.success) {
         return result.error(parsed.issues);
       }
 
-      return handler(parsed.output, { result });
+      const handled = await handler(parsed.output, { result });
+      if (handled[1] !== null || !output) {
+        return handled;
+      }
+      const parsedOutput = v.safeParse(output, handled[0]);
+      if (!parsedOutput.success) {
+        return result.error(parsedOutput.issues);
+      }
+      return result.ok(parsedOutput.output);
+    }
+
+    const utility = executeUtility as typeof executeUtility & {
+      [utilitySchemas]: { input: I; output: Schema | undefined };
     };
-  };
+    utility[utilitySchemas] = { input, output };
+    return utility;
+  }
+  return defineUtility;
 }
 
 export const Utility = createUtility;
