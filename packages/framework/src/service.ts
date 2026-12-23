@@ -1,7 +1,7 @@
 import * as v from "valibot";
+import type { ObjectSchema } from "./objectSchema";
 import { result, type Result } from "./result";
 
-type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
 export function createService<
@@ -14,7 +14,7 @@ export function createService<
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
 
-  function layer<T extends Schema>({ input: inputSchema }: { input: T }) {
+  function layer<T extends ObjectSchema>({ input: inputSchema }: { input: T }) {
     function defineLayer<R extends Result<unknown, unknown>>(
       execute: (
         input: v.InferOutput<T>,

@@ -40,6 +40,9 @@ successful response contains the JSON output, while an exposed error returns
 `{ "error": ... }` with its HTTP status. Bun chooses the port using its normal defaults, including the `PORT`
 environment variable. Call `server.stop()` to stop the server.
 
+Layer inputs must use Valibot object schemas. Exposed layer outputs must also
+use object schemas; wrap array, scalar, or nullable results in an object.
+
 `GET /openapi.json` returns an OpenAPI 3.1 document generated from the layers'
 Valibot input and output schemas. Transformations and custom validations that
 cannot be represented in JSON Schema are omitted; for transformed outputs,
@@ -104,3 +107,24 @@ kebab-case); strings and numbers are passed as text, booleans accept `--flag`,
 `--flag true`, or `--flag false`, and objects, arrays, and other values use JSON.
 The layer validates the resulting input, including required fields and defaults.
 Results are printed as JSON; exposed errors go to stderr with a nonzero exit code.
+
+## MCP
+
+`createMcp` exposes each service layer as a stateless Streamable HTTP MCP tool
+named `<serviceName>.<layerName>`. Mount its Fetch handler at an MCP endpoint:
+
+```ts
+const mcp = createMcp("greeting-server", { greetService });
+Bun.serve({
+  idleTimeout: 120,
+  routes: { "/mcp": mcp.fetch },
+});
+```
+
+Tool inputs must be object schemas. Tool names must contain only letters,
+digits, underscores, hyphens, and periods and be at most 128 characters;
+ambiguous names are rejected. Input schemas are converted to JSON Schema, with
+the same conversion limitations as the HTTP server. Layers validate and
+transform the original input and their output. Successful results are JSON text;
+exposed errors are MCP tool errors containing the status and error as JSON.
+The required first argument sets the MCP server name.

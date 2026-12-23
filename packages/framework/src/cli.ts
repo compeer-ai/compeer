@@ -46,10 +46,10 @@ function parseOption(value: string | boolean, schema: JsonSchema): unknown {
   }
 }
 
-function createCLI(services: Record<string, ExposedService>): Command {
-  const program = new Command();
+export function createCLI(services: Record<string, ExposedService>) {
+  const cli = new Command();
   for (const [serviceName, service] of Object.entries(services)) {
-    const serviceCommand = program.command(serviceName);
+    const serviceCommand = cli.command(serviceName);
     for (const [layerName, layer] of Object.entries(service)) {
       const schema = toJsonSchema(layer[layerSchemas].input, {
         target: "draft-2020-12",
@@ -108,8 +108,5 @@ function createCLI(services: Record<string, ExposedService>): Command {
       });
     }
   }
-  return program;
+  return cli;
 }
-
-export const cli = { create: createCLI };
-export { createCLI };
