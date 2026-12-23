@@ -108,6 +108,18 @@ kebab-case); strings and numbers are passed as text, booleans accept `--flag`,
 The layer validates the resulting input, including required fields and defaults.
 Results are printed as JSON; exposed errors go to stderr with a nonzero exit code.
 
+`createServer` also provides a CLI with the same commands and options. It sends
+each invocation through that server's Fetch handler, so server-side request
+handling and error responses apply without starting an HTTP listener:
+
+```ts
+const server = createServer({ greetService });
+await server.cli.parseAsync(process.argv);
+```
+
+Each access to `server.cli` creates a fresh Commander program, which can be
+configured independently.
+
 ## MCP
 
 `createMcp` exposes each service layer as a stateless Streamable HTTP MCP tool
