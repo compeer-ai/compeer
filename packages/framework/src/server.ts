@@ -302,13 +302,20 @@ export function createServer(services: Record<string, ExposedService>) {
     }
     return handler(request);
   }
-  function createServerCLI() {
+  function createServerCLI(endpoint: string) {
+    const baseUrl = new URL(endpoint);
+    if (!baseUrl.pathname.endsWith("/")) {
+      baseUrl.pathname += "/";
+    }
     return buildCLI(
       services,
       async function (serviceName, layerName, _layer, input) {
-        const response = await fetch(
+        const response = await globalThis.fetch(
           new Request(
-            `http://localhost${buildLayerPath(serviceName, layerName)}`,
+            new URL(
+              buildLayerPath(serviceName, layerName).slice(1),
+              baseUrl,
+            ).toString(),
             {
               method: HttpMethod.POST,
               headers: { "Content-Type": "application/json" },
@@ -327,8 +334,6 @@ export function createServer(services: Record<string, ExposedService>) {
 
   return {
     fetch,
-    get cli() {
-      return createServerCLI();
-    },
+    createServerCLI,
   };
 }
