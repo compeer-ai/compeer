@@ -3,6 +3,7 @@ import type * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
 import { buildCLI } from "./cli";
 import { layerSchemas, serviceDependencies } from "./exposedService";
+import { result } from "./result";
 import { utilitySchemas } from "./utility";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;

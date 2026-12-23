@@ -3,6 +3,7 @@ import { Command, InvalidArgumentError, Option } from "commander";
 import type * as v from "valibot";
 import type { ExposedResult } from "./exposedResult";
 import { layerSchemas } from "./exposedService";
+import type { Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
