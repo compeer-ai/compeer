@@ -108,17 +108,18 @@ kebab-case); strings and numbers are passed as text, booleans accept `--flag`,
 The layer validates the resulting input, including required fields and defaults.
 Results are printed as JSON; exposed errors go to stderr with a nonzero exit code.
 
-`createServer` also provides a CLI with the same commands and options. It sends
-each invocation through that server's Fetch handler, so server-side request
-handling and error responses apply without starting an HTTP listener:
+`createServer` also provides a CLI factory with the same commands and options.
+Pass the hosted server's base URL to send each invocation over HTTP:
 
 ```ts
 const server = createServer({ greetService });
-await server.cli.parseAsync(process.argv);
+const cli = server.createServerCLI("https://api.example.com");
+await cli.parseAsync(process.argv);
 ```
 
-Each access to `server.cli` creates a fresh Commander program, which can be
-configured independently.
+Each call to `createServerCLI` creates a fresh Commander program, which can be
+configured independently. A base URL with a path is supported for servers
+hosted behind a path prefix.
 
 ## MCP
 

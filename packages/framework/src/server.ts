@@ -1,6 +1,6 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
-import type { ExposedResult } from "./exposedResult";
+import { exposedResult, type ExposedResult } from "./exposedResult";
 import { buildCLI } from "./cli";
 import { layerSchemas, serviceDependencies } from "./exposedService";
 import { result } from "./result";
@@ -302,13 +302,20 @@ export function createServer(services: Record<string, ExposedService>) {
     }
     return handler(request);
   }
-  function createServerCLI() {
+  function createServerCLI(endpoint: string) {
+    const baseUrl = new URL(endpoint);
+    if (!baseUrl.pathname.endsWith("/")) {
+      baseUrl.pathname += "/";
+    }
     return buildCLI(
       services,
       async function (serviceName, layerName, _layer, input) {
-        const response = await fetch(
+        const response = await globalThis.fetch(
           new Request(
-            `http://localhost${buildLayerPath(serviceName, layerName)}`,
+            new URL(
+              buildLayerPath(serviceName, layerName).slice(1),
+              baseUrl,
+            ).toString(),
             {
               method: HttpMethod.POST,
               headers: { "Content-Type": "application/json" },
@@ -318,17 +325,17 @@ export function createServer(services: Record<string, ExposedService>) {
         );
         const body: unknown = await response.json();
         if (!response.ok) {
-          return result.error({ error: (body as { error: unknown }).error });
+          return exposedResult.errorWithStatus(response.status)(
+            (body as { error: unknown }).error,
+          );
         }
-        return result.ok(body);
+        return exposedResult.ok(body);
       },
     );
   }
 
   return {
     fetch,
-    get cli() {
-      return createServerCLI();
-    },
+    createServerCLI,
   };
 }

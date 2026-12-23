@@ -63,7 +63,7 @@ export function buildCLI(
     layerName: string,
     layer: Layer,
     input: Record<string, unknown>,
-  ) => Promise<Result<unknown, { error: unknown }>>,
+  ) => Promise<ExposedResult<unknown, unknown>>,
 ) {
   const cli = new Command();
   for (const [serviceName, service] of Object.entries(services)) {

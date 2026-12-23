@@ -1,10 +1,8 @@
+import { result } from "./result";
+
 export type ExposedResult<T, E> =
   | [value: T, error: null]
   | [value: null, error: { status: number; error: E }];
-
-function ok<T>(value: T): ExposedResult<T, never> {
-  return [value, null];
-}
 
 function errorWithStatus(status: number) {
   return function <E>(error: E): ExposedResult<never, E> {
@@ -13,7 +11,8 @@ function errorWithStatus(status: number) {
 }
 
 export const exposedResult = {
-  ok,
+  ...result,
+  errorWithStatus,
   badRequest: errorWithStatus(400),
   unauthorized: errorWithStatus(401),
   paymentRequired: errorWithStatus(402),
