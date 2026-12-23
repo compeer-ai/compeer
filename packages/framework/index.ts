@@ -1,6 +1,7 @@
 export { createExposedService } from "./src/exposedService";
 export { createServer } from "./src/server";
-export { cli, createCLI } from "./src/cli";
+export { createCLI } from "./src/cli";
+export { createMcp } from "./src/mcp";
 export { createService, Service } from "./src/service";
 export { createUtility, Utility } from "./src/utility";
 export { result, type Result } from "./src/result";

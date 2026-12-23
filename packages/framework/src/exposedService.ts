@@ -1,8 +1,8 @@
 import * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
+import type { ObjectSchema } from "./objectSchema";
 import type { Result } from "./result";
 
-type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
 export const layerSchemas = Symbol("layerSchemas");
@@ -18,7 +18,7 @@ export function createExposedService<
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
 
-  function layer<I extends Schema, O extends Schema>({
+  function layer<I extends ObjectSchema, O extends ObjectSchema>({
     input,
     output,
   }: {

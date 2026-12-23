@@ -32,15 +32,20 @@ export const introspectionService = createExposedService()(function ({
         value: v.nonNullable(jsonValue),
         timestamp: v.optional(v.date()),
       }),
-      output: v.unknown(),
+      output: v.object({ value: v.unknown() }),
     })(async function ({ id, version, value, timestamp }) {
-      return result.ok(
-        await introspectionRepository.create({ id, version, value, timestamp }),
-      );
+      return result.ok({
+        value: await introspectionRepository.create({
+          id,
+          version,
+          value,
+          timestamp,
+        }),
+      });
     }),
     readAll: layer({
       input: paginationSchema,
-      output: v.array(recordSchema),
+      output: v.object({ rows: v.array(recordSchema) }),
     })(async function ({ limit, offset }) {
       const [rows, error] = await introspectionRepository.readPage({
         limit,
@@ -49,17 +54,17 @@ export const introspectionService = createExposedService()(function ({
       if (error !== null) {
         return result.internalServerError(error);
       }
-      return result.ok(rows);
+      return result.ok({ rows });
     }),
     readById: layer({
       input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      output: v.nullable(recordSchema),
+      output: v.object({ row: v.nullable(recordSchema) }),
     })(async function ({ id }) {
       const [row, error] = await introspectionRepository.findById({ id });
       if (error !== null) {
         return result.internalServerError(error);
       }
-      return result.ok(row ?? null);
+      return result.ok({ row: row ?? null });
     }),
   };
 });
