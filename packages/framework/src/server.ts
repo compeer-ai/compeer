@@ -94,7 +94,7 @@ function buildOpenApi(services: Record<string, ExposedService>) {
 
   for (const [serviceName, service] of Object.entries(services)) {
     for (const [name, layer] of Object.entries(service)) {
-      const path = layerPath(serviceName, name);
+      const path = buildLayerPath(serviceName, name);
       const schemaName = deriveSchemaName(serviceName, name);
       paths[path] = {
         post: {

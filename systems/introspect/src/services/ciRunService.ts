@@ -16,9 +16,10 @@ export const ciRunService = createExposedService()(function ({
         timestamp: v.optional(v.date()),
       }),
       output: v.unknown(),
-    })(async function (values) {
-      const { utilities, repositories, ...run } = values;
-      return result.ok(await ciRunRepository.create(run));
+    })(async function ({ id, url, sourceSystem, timestamp }) {
+      return result.ok(
+        await ciRunRepository.create({ id, url, sourceSystem, timestamp }),
+      );
     }),
     readAll: layer({
       input: paginationSchema,
