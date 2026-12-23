@@ -1,9 +1,8 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
-import type { ExposedResult } from "./exposedResult";
+import { exposedResult, type ExposedResult } from "./exposedResult";
 import { buildCLI } from "./cli";
 import { layerSchemas, serviceDependencies } from "./exposedService";
-import { result } from "./result";
 import { utilitySchemas } from "./utility";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
@@ -325,9 +324,11 @@ export function createServer(services: Record<string, ExposedService>) {
         );
         const body: unknown = await response.json();
         if (!response.ok) {
-          return result.error({ error: (body as { error: unknown }).error });
+          return exposedResult.errorWithStatus(response.status)(
+            (body as { error: unknown }).error,
+          );
         }
-        return result.ok(body);
+        return exposedResult.ok(body);
       },
     );
   }
