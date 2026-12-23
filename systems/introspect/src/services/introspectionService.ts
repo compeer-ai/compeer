@@ -33,8 +33,10 @@ export const introspectionService = createExposedService()(function ({
         timestamp: v.optional(v.date()),
       }),
       output: v.unknown(),
-    })(async function ({ utilities, ...values }) {
-      return result.ok(await introspectionRepository.create(values));
+    })(async function ({ id, version, value, timestamp }) {
+      return result.ok(
+        await introspectionRepository.create({ id, version, value, timestamp }),
+      );
     }),
     readAll: layer({
       input: paginationSchema,
