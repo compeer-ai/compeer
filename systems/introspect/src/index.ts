@@ -1,5 +1,3 @@
-import { createServer } from "@compeer-ai/framework";
-import { ciRunService } from "@/services/ciRunService";
-import { introspectionService } from "@/services/introspectionService";
+import { server } from "@/server";
 
-Bun.serve(createServer({ ciRunService, introspectionService }));
+Bun.serve(server);
