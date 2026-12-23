@@ -1,7 +1,9 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
 import type { ExposedResult } from "./exposedResult";
+import { buildCLI } from "./cli";
 import { layerSchemas, serviceDependencies } from "./exposedService";
+import { result } from "./result";
 import { utilitySchemas } from "./utility";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
@@ -300,5 +302,33 @@ export function createServer(services: Record<string, ExposedService>) {
     }
     return handler(request);
   }
-  return { fetch };
+  function createServerCLI() {
+    return buildCLI(
+      services,
+      async function (serviceName, layerName, _layer, input) {
+        const response = await fetch(
+          new Request(
+            `http://localhost${buildLayerPath(serviceName, layerName)}`,
+            {
+              method: HttpMethod.POST,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(input),
+            },
+          ),
+        );
+        const body: unknown = await response.json();
+        if (!response.ok) {
+          return result.error({ error: (body as { error: unknown }).error });
+        }
+        return result.ok(body);
+      },
+    );
+  }
+
+  return {
+    fetch,
+    get cli() {
+      return createServerCLI();
+    },
+  };
 }
