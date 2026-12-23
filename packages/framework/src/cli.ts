@@ -3,6 +3,7 @@ import { Command, InvalidArgumentError, Option } from "commander";
 import type * as v from "valibot";
 import type { ExposedResult } from "./exposedResult";
 import { layerSchemas } from "./exposedService";
+import type { Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
@@ -47,6 +48,23 @@ function parseOption(value: string | boolean, schema: JsonSchema): unknown {
 }
 
 export function createCLI(services: Record<string, ExposedService>) {
+  return buildCLI(
+    services,
+    async function (_serviceName, _layerName, layer, input) {
+      return layer(input as never);
+    },
+  );
+}
+
+export function buildCLI(
+  services: Record<string, ExposedService>,
+  execute: (
+    serviceName: string,
+    layerName: string,
+    layer: Layer,
+    input: Record<string, unknown>,
+  ) => Promise<Result<unknown, { error: unknown }>>,
+) {
   const cli = new Command();
   for (const [serviceName, service] of Object.entries(services)) {
     const serviceCommand = cli.command(serviceName);
@@ -98,11 +116,15 @@ export function createCLI(services: Record<string, ExposedService>) {
             }
           }
         }
-        const [value, error] = await layer(input as never);
+        const [value, error] = await execute(
+          serviceName,
+          layerName,
+          layer,
+          input,
+        );
         if (error !== null) {
           console.error(JSON.stringify(error.error));
-          process.exitCode = 1;
-          return;
+          process.exit(1);
         }
         console.log(JSON.stringify(value));
       });
