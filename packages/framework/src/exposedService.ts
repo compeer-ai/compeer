@@ -27,7 +27,8 @@ export function createExposedService<
   }) {
     function defineLayer<R extends ExposedResult<v.InferInput<O>, unknown>>(
       execute: (
-        args: v.InferOutput<I> & { utilities: U; repositories: Repositories },
+        input: v.InferOutput<I>,
+        dependencies: { utilities: U; repositories: Repositories },
       ) => R | Promise<R>,
     ) {
       async function executeLayer(
@@ -44,15 +45,10 @@ export function createExposedService<
         if (!parsed.success) {
           return exposedResult.badRequest(parsed.issues);
         }
-        const args: v.InferOutput<I> & {
-          utilities: U;
-          repositories: Repositories;
-        } = {
-          ...(parsed.output as object),
+        const result = await execute(parsed.output, {
           utilities: serviceUtilities,
           repositories: serviceRepositories,
-        };
-        const result = await execute(args);
+        });
         const [outputValue, error] = result;
         if (error !== null) {
           return result as ExposedResult<

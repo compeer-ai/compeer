@@ -17,7 +17,8 @@ export function createService<
   function layer<T extends Schema>({ input: inputSchema }: { input: T }) {
     function defineLayer<R extends Result<unknown, unknown>>(
       execute: (
-        args: v.InferOutput<T> & {
+        input: v.InferOutput<T>,
+        dependencies: {
           utilities: U;
           repositories: typeof serviceRepositories;
         },
@@ -30,17 +31,10 @@ export function createService<
         if (!parsed.success) {
           return result.error(parsed.issues);
         }
-        const args = {
-          ...(parsed.output as object),
+        return execute(parsed.output, {
           utilities: serviceUtilities,
           repositories: serviceRepositories,
-        };
-        return execute(
-          args as v.InferOutput<T> & {
-            utilities: U;
-            repositories: typeof serviceRepositories;
-          },
-        );
+        });
       }
       return executeLayer;
     }
