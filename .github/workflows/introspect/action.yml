@@ -1,0 +1,19 @@
+name: introspect
+description: Serve a framework fetch handler and print its topology.
+inputs:
+  server-module:
+    description: Path to the module exporting the createServer result, relative to the workspace.
+    required: true
+  server-export:
+    description: Name of the export containing the createServer result.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+    - name: Print server topology
+      shell: bash
+      env:
+        INTROSPECT_SERVER_MODULE: ${{ inputs.server-module }}
+        INTROSPECT_SERVER_EXPORT: ${{ inputs.server-export }}
+      run: bun "$GITHUB_ACTION_PATH/introspect.ts"
