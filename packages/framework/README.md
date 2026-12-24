@@ -44,6 +44,86 @@ They are also available to the service or repository definition callback. For a
 utility, pass `{ loggers }` as the second argument to `createUtility`; its handler
 receives them in its helpers argument. All dependencies are optional.
 
+## Middleware and context
+
+Create a context from a Valibot object schema. `set` validates and transforms
+each value using its field schema; invalid values throw a Valibot error. `get`
+returns the transformed value or `undefined` if it has not been set. Each
+context instance holds its own values; create one per request when isolation is
+needed.
+
+```ts
+const context = createContext(
+  v.object({
+    userRole: v.string(),
+    userId: v.string(),
+  }),
+);
+
+context.set("userRole", "admin");
+const authorize = createMiddleware({ context })(function ({
+  context,
+  error,
+  next,
+}) {
+  if (context.get("userRole") !== "admin") {
+    return error("Invalid role");
+  }
+  next();
+});
+
+const [_, failure] = await authorize();
+if (failure !== null) {
+  console.error(failure);
+}
+```
+
+Middleware handlers receive the typed context and may be synchronous or asynchronous. Calling `next()` marks
+the invocation successful (`[undefined, null]`); returning `error(value)`
+produces `[null, value]`. If neither happens, the invocation rejects. A returned
+error takes precedence even if `next()` was called earlier.
+
+To include an HTTP status in a middleware error, use the `errorWithStatus`
+helper, which has the same curried API and error shape as
+`exposedResult.errorWithStatus`:
+
+```ts
+const authorizeWithStatus = createMiddleware({ context })(function ({
+  context,
+  errorWithStatus,
+  next,
+}) {
+  if (context.get("userRole") !== "admin") {
+    return errorWithStatus(403)("Invalid role");
+  }
+  next();
+});
+```
+
+The error result is `[null, { status: 403, error: "Invalid role" }]`.
+
+Pass middleware factories to `createService` or `createExposedService` to run
+them for every layer. A factory receives the invocation's context and creates
+the middleware with `createMiddleware`. Middleware runs in array order before
+layer input validation; the first error prevents later middleware, validation,
+and the layer handler from running. Layer handlers receive the same context in
+their dependencies. Entrypoints may still parse transport input first (for
+example, the server rejects malformed JSON before invoking a layer).
+Exposed services require status-bearing middleware errors; regular services
+may also use `error` for errors without a status.
+
+For a middleware-protected service, `createServer` and `createMcp` require a
+`context` factory in their options. It receives the incoming `Request` and is
+called separately for each layer or tool invocation. `createCLI` also accepts a
+context factory, called without arguments for each command. Direct layer calls
+must pass their context as the second argument. Factories may be asynchronous.
+Services without middleware continue to work without a context factory.
+
+Run `bun run exampleMiddlewareServer.ts` from this directory for a complete
+server example. It configures middleware on the service and creates a fresh
+context for each request. The example headers are illustrative and are not
+authentication.
+
 ## Server
 
 Pass exposed services to `createServer` to obtain a runtime-independent Fetch

@@ -1,0 +1,54 @@
+import * as v from "valibot";
+import type { ObjectSchema } from "./objectSchema";
+
+type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
+const contextSchema = Symbol("contextSchema");
+
+export type Context<T extends ObjectSchema> = {
+  readonly [contextSchema]: T;
+  set<K extends keyof v.InferInput<T> & string>(
+    key: K,
+    value: v.InferInput<T>[K],
+  ): void;
+  get<K extends keyof v.InferOutput<T> & string>(
+    key: K,
+  ): v.InferOutput<T>[K] | undefined;
+};
+
+export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
+  if (
+    !schema ||
+    !["object", "loose_object", "strict_object", "object_with_rest"].includes(
+      schema.type,
+    )
+  ) {
+    throw new TypeError("Context schema must be an object schema");
+  }
+
+  const objectSchema = schema as T & {
+    entries: Record<string, Schema>;
+    rest?: Schema;
+  };
+  const values = new Map<string, unknown>();
+
+  function set<K extends keyof v.InferInput<T> & string>(
+    key: K,
+    value: v.InferInput<T>[K],
+  ): void {
+    const entry = Object.hasOwn(objectSchema.entries, key)
+      ? objectSchema.entries[key]
+      : objectSchema.rest;
+    if (!entry) {
+      throw new TypeError(`Unknown context key: ${key}`);
+    }
+    values.set(key, v.parse(entry, value));
+  }
+
+  function get<K extends keyof v.InferOutput<T> & string>(
+    key: K,
+  ): v.InferOutput<T>[K] | undefined {
+    return values.get(key) as v.InferOutput<T>[K] | undefined;
+  }
+
+  return { [contextSchema]: schema, set, get };
+}

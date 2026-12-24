@@ -10,3 +10,5 @@ export { result, type Result } from "./src/result";
 export { exposedResult, type ExposedResult } from "./src/exposedResult";
 export { createRepository, Repository } from "./src/repository";
 export { createLoggers, type LogLevel } from "./src/loggers";
+export { createContext, type Context } from "./src/context";
+export { createMiddleware } from "./src/middleware";

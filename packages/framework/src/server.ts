@@ -2,12 +2,16 @@ import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
 import { buildCLI } from "./cli";
+import type { EntrypointOptions } from "./entrypointContext";
 import { layerSchemas, serviceDependencies } from "./exposedService";
 import { result } from "./result";
 import { utilitySchemas } from "./utility";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
-type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
+type Layer = ((
+  input: never,
+  context: never,
+) => Promise<ExposedResult<unknown, unknown>>) & {
   [layerSchemas]: { input: Schema; output: Schema };
 };
 type ExposedService = Record<string, Layer> & {
@@ -228,15 +232,22 @@ function buildTopology(services: Record<string, ExposedService>) {
 async function handleLayerRequest(
   request: Request,
   layer: Layer,
+  createRequestContext?: (request: Request) => unknown | Promise<unknown>,
 ): Promise<Response> {
   let input: never;
+  const contextRequest = createRequestContext
+    ? (request.clone() as unknown as Request)
+    : undefined;
   try {
     input = (await request.json()) as never;
   } catch {
     return Response.json({ error: ErrorMessage.InvalidJson }, { status: 400 });
   }
   try {
-    const [value, error] = await layer(input);
+    const context = contextRequest
+      ? await createRequestContext?.(contextRequest)
+      : undefined;
+    const [value, error] = await layer(input, context as never);
     if (error !== null) {
       return Response.json({ error: error.error }, { status: error.status });
     }
@@ -249,7 +260,10 @@ async function handleLayerRequest(
   }
 }
 
-export function createServer(services: Record<string, ExposedService>) {
+export function createServer<S extends Record<string, ExposedService>>(
+  services: S,
+  ...[options]: EntrypointOptions<S, Request>
+) {
   const topology = buildTopology(services);
   const openapi = buildOpenApi(services);
   const endpoints = new Map<
@@ -279,7 +293,9 @@ export function createServer(services: Record<string, ExposedService>) {
       registerEndpoint(
         buildLayerPath(serviceName, name),
         HttpMethod.POST,
-        (request) => handleLayerRequest(request, layer),
+        function (request) {
+          return handleLayerRequest(request, layer, options?.context);
+        },
       );
     }
   }

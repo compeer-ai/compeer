@@ -3,18 +3,23 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import { toJsonSchema, toStandardJsonSchema } from "@valibot/to-json-schema";
+import type { EntrypointOptions } from "./entrypointContext";
 import type { ExposedResult } from "./exposedResult";
 import { layerSchemas } from "./exposedService";
 import type { ObjectSchema } from "./objectSchema";
 
-type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
+type Layer = ((
+  input: never,
+  context: never,
+) => Promise<ExposedResult<unknown, unknown>>) & {
   [layerSchemas]: { input: ObjectSchema; output: ObjectSchema };
 };
 type ExposedService = Record<string, Layer>;
 
-export function createMcp(
+export function createMcp<S extends Record<string, ExposedService>>(
   name: string,
-  services: Record<string, ExposedService>,
+  services: S,
+  ...[options]: EntrypointOptions<S, Request>
 ) {
   const tools: { name: string; layer: Layer; schema: ObjectSchema }[] = [];
   const names = new Set<string>();
@@ -31,6 +36,7 @@ export function createMcp(
   }
 
   async function fetch(request: Request): Promise<Response> {
+    const contextRequest = options?.context ? request.clone() : undefined;
     const server = new McpServer({
       name,
       version: "1.0.0",
@@ -57,7 +63,12 @@ export function createMcp(
       };
       server.registerTool(name, { inputSchema }, async function (input) {
         try {
-          const [value, error] = await layer(input as never);
+          const context = contextRequest
+            ? await options?.context?.(
+                contextRequest.clone() as unknown as Request,
+              )
+            : undefined;
+          const [value, error] = await layer(input as never, context as never);
           if (error !== null) {
             return {
               isError: true,

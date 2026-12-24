@@ -1,12 +1,16 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import { Command, InvalidArgumentError, Option } from "commander";
 import type * as v from "valibot";
+import type { EntrypointOptions } from "./entrypointContext";
 import type { ExposedResult } from "./exposedResult";
 import { layerSchemas } from "./exposedService";
 import type { Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
-type Layer = ((input: never) => Promise<ExposedResult<unknown, unknown>>) & {
+type Layer = ((
+  input: never,
+  context: never,
+) => Promise<ExposedResult<unknown, unknown>>) & {
   [layerSchemas]: { input: Schema; output: Schema };
 };
 type ExposedService = Record<string, Layer>;
@@ -47,11 +51,15 @@ function parseOption(value: string | boolean, schema: JsonSchema): unknown {
   }
 }
 
-export function createCLI(services: Record<string, ExposedService>) {
+export function createCLI<S extends Record<string, ExposedService>>(
+  services: S,
+  ...[options]: EntrypointOptions<S, void>
+) {
   return buildCLI(
     services,
     async function (_serviceName, _layerName, layer, input) {
-      return layer(input as never);
+      const context = await options?.context?.();
+      return layer(input as never, context as never);
     },
   );
 }
