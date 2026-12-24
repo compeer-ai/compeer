@@ -42,7 +42,9 @@ type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 export function createRepository<
   T extends Table,
   D extends Database<NoInfer<T>>,
->({ db, table }: { db: D; table: T }) {
+  L extends Record<string, unknown> = Record<string, never>,
+>({ db, table, loggers }: { db: D; table: T; loggers?: L }) {
+  const repositoryLoggers = loggers ?? ({} as L);
   type InsertResult = NativeResult<
     ReturnType<ReturnType<D["insert"]>["values"]>
   >;
@@ -119,7 +121,9 @@ export function createRepository<
 
   function query<S extends Schema>(schema: S) {
     function defineQuery<R extends Result<unknown, unknown>>(
-      execute: (args: v.InferOutput<S> & { db: D; table: T }) => R | Promise<R>,
+      execute: (
+        args: v.InferOutput<S> & { db: D; table: T; loggers: L },
+      ) => R | Promise<R>,
     ) {
       async function executeQuery(
         input: v.InferInput<S>,
@@ -129,7 +133,13 @@ export function createRepository<
           return result.error(parsed.issues);
         }
 
-        return execute(Object.assign({}, parsed.output, { db, table }));
+        return execute(
+          Object.assign({}, parsed.output, {
+            db,
+            table,
+            loggers: repositoryLoggers,
+          }),
+        );
       }
       return executeQuery;
     }
@@ -142,9 +152,16 @@ export function createRepository<
       table: T;
       query: typeof query;
       result: typeof result;
+      loggers: L;
     }) => C & Record<Extract<keyof C, keyof typeof defaults>, never>,
   ) {
-    const methods = defineQueries({ db, table, query, result });
+    const methods = defineQueries({
+      db,
+      table,
+      query,
+      result,
+      loggers: repositoryLoggers,
+    });
 
     for (const name of Object.keys(methods)) {
       if (Object.hasOwn(defaults, name)) {
