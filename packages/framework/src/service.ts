@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import type { ObjectSchema } from "./objectSchema";
 import {
-  runMiddleware,
+  executeMiddleware,
   type MiddlewareArguments,
   type MiddlewareContext,
   type MiddlewareError,
@@ -49,7 +49,7 @@ export function createService<
         ...args: MiddlewareArguments<M>
       ): Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>> {
         const context = args[0] as MiddlewareContext<M>;
-        const middlewareResult = await runMiddleware(
+        const middlewareResult = await executeMiddleware(
           serviceMiddleware,
           context,
         );

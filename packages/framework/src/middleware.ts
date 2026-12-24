@@ -27,7 +27,7 @@ export type MiddlewareError<M extends readonly MiddlewareFactory[]> =
     ? E
     : never;
 
-export async function runMiddleware<M extends readonly MiddlewareFactory[]>(
+export async function executeMiddleware<M extends readonly MiddlewareFactory[]>(
   middleware: M,
   context: unknown,
 ): Promise<Result<void, MiddlewareError<M>>> {
@@ -56,7 +56,7 @@ export function createMiddleware<T extends ObjectSchema>({
       next: () => void;
     }) => void | Result<never, E> | Promise<void | Result<never, E>>,
   ) {
-    async function executeMiddleware(): Promise<Result<void, E>> {
+    async function executeMiddlewareInvocation(): Promise<Result<void, E>> {
       let continued = false;
       function next(): void {
         continued = true;
@@ -77,7 +77,7 @@ export function createMiddleware<T extends ObjectSchema>({
       return result.ok(undefined);
     }
 
-    return executeMiddleware;
+    return executeMiddlewareInvocation;
   }
 
   return defineMiddleware;

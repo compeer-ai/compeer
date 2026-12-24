@@ -2,7 +2,7 @@ import * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
 import type { ObjectSchema } from "./objectSchema";
 import {
-  runMiddleware,
+  executeMiddleware,
   type MiddlewareArguments,
   type MiddlewareContext,
   type MiddlewareError,
@@ -68,7 +68,7 @@ export function createExposedService<
         >
       > {
         const context = args[0] as MiddlewareContext<M>;
-        const middlewareResult = await runMiddleware(
+        const middlewareResult = await executeMiddleware(
           serviceMiddleware,
           context,
         );
