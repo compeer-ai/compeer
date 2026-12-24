@@ -67,7 +67,7 @@ export function createExposedService<
           | (MiddlewareError<M> extends { error: infer E } ? E : never)
         >
       > {
-        const context = args[0] as MiddlewareContext<M>;
+        const [context] = args;
         const middlewareResult = await executeMiddleware(
           serviceMiddleware,
           context,
@@ -97,7 +97,7 @@ export function createExposedService<
           utilities: serviceUtilities,
           repositories: serviceRepositories,
           loggers: serviceLoggers,
-          context,
+          context: context as MiddlewareContext<M>,
         });
         const [outputValue, error] = result;
         if (error !== null) {

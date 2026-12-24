@@ -48,12 +48,12 @@ export type Context<T extends ObjectSchema> = {
 };
 
 export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
-  if (
-    !schema ||
-    !["object", "loose_object", "strict_object", "object_with_rest"].includes(
+  const isObjectSchema =
+    schema &&
+    ["object", "loose_object", "strict_object", "object_with_rest"].includes(
       schema.type,
-    )
-  ) {
+    );
+  if (!schema || !isObjectSchema) {
     throw new TypeError("Context schema must be an object schema");
   }
 
@@ -67,9 +67,12 @@ export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
     key: K,
     value: v.InferInput<T>[K],
   ): void {
-    const entry = Object.hasOwn(objectSchema.entries, key)
-      ? objectSchema.entries[key]
-      : objectSchema.rest;
+    let entry: Schema | undefined;
+    if (Object.hasOwn(objectSchema.entries, key)) {
+      entry = objectSchema.entries[key];
+    } else {
+      entry = objectSchema.rest;
+    }
     if (!entry) {
       throw new TypeError(`Unknown context key: ${key}`);
     }
