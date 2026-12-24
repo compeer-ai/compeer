@@ -137,32 +137,41 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
           return externalResult.error(error);
         }
 
-        let body: unknown;
-        try {
+        async function readResponseBody(): Promise<unknown> {
           const hasEmptyBody =
             method === Method.HEAD ||
             response.status === 204 ||
             response.status === 205;
           if (hasEmptyBody) {
-            body = responseType === RequestMimeType.TEXT ? "" : undefined;
-          } else if (responseType === RequestMimeType.TEXT) {
-            body = await response.text();
-          } else {
-            body = await response.json();
+            return responseType === RequestMimeType.TEXT ? "" : undefined;
           }
-        } catch (error) {
-          if (!response.ok) {
-            return externalResult.errorWithStatus(response.status)(error);
+          if (responseType === RequestMimeType.TEXT) {
+            return await response.text();
           }
-          return externalResult.error(error);
+          return await response.json();
         }
 
         if (!response.ok) {
-          let error = body;
-          if (body !== null && typeof body === "object" && "error" in body) {
-            error = body.error;
+          try {
+            let error = await readResponseBody();
+            if (
+              error !== null &&
+              typeof error === "object" &&
+              "error" in error
+            ) {
+              error = error.error;
+            }
+            return externalResult.errorWithStatus(response.status)(error);
+          } catch (error) {
+            return externalResult.errorWithStatus(response.status)(error);
           }
-          return externalResult.errorWithStatus(response.status)(error);
+        }
+
+        let body: unknown;
+        try {
+          body = await readResponseBody();
+        } catch (error) {
+          return externalResult.error(error);
         }
         if (responseType === RequestMimeType.TEXT) {
           return externalResult.ok(body);
