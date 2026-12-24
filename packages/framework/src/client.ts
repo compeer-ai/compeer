@@ -119,17 +119,18 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
           if (!headers.has("Content-Type")) {
             headers.set("Content-Type", responseType);
           }
+          let body: string | undefined;
+          if (hasBody) {
+            if (responseType === RequestMimeType.TEXT) {
+              body = String(value);
+            } else {
+              body = JSON.stringify(value);
+            }
+          }
           response = await globalThis.fetch(url, {
             method,
             headers,
-            ...(hasBody
-              ? {
-                  body:
-                    responseType === RequestMimeType.TEXT
-                      ? String(value)
-                      : JSON.stringify(value),
-                }
-              : {}),
+            body,
             signal: options?.abortController?.signal,
           });
         } catch (error) {
