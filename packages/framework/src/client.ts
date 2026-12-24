@@ -4,11 +4,6 @@ import { externalResult, type ExternalResult } from "./externalResult";
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type HeadersInit = NonNullable<ConstructorParameters<typeof Headers>[0]>;
 type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
-export enum RequestMimeType {
-  JSON = "application/json",
-  TEXT = "text/plain",
-}
-
 type ResponseType = `${RequestMimeType}`;
 type RequestOptions = {
   headers?: HeadersInit;
@@ -44,6 +39,11 @@ type RequestFunction<
         unknown
       >
     >;
+
+export enum RequestMimeType {
+  JSON = "application/json",
+  TEXT = "text/plain",
+}
 
 const QUERY_VALUE_SCHEMA = v.union([v.string(), v.number(), v.boolean()]);
 const LEADING_SLASHES = /^\/+/;
@@ -108,7 +108,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
           if (!headers.has("Accept")) {
             headers.set("Accept", responseType);
           }
-          if (hasBody && !headers.has("Content-Type")) {
+          if (!headers.has("Content-Type")) {
             headers.set("Content-Type", RequestMimeType.JSON);
           }
           response = await globalThis.fetch(url, {
