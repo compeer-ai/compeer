@@ -155,11 +155,9 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         }
 
         if (!response.ok) {
-          let error = body;
-          if (body !== null && typeof body === "object" && "error" in body) {
-            error = body.error;
-          }
-          return externalResult.errorWithStatus(response.status)(error);
+          return externalResult.errorWithStatus(response.status)(
+            `Body yielied for a ${response.status} status code`,
+          );
         }
         if (responseType === RequestMimeType.TEXT) {
           return externalResult.ok(body);
