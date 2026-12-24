@@ -48,12 +48,13 @@ export function createService<
         input: v.InferInput<T>,
         ...args: MiddlewareArguments<M>
       ): Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>> {
-        const context = args[0] as MiddlewareContext<M>;
+        const [context] = args;
         const middlewareResult = await executeMiddleware(
           serviceMiddleware,
           context,
         );
-        if (middlewareResult[1] !== null) {
+        const [, middlewareError] = middlewareResult;
+        if (middlewareError !== null) {
           return middlewareResult as Result<never, MiddlewareError<M>>;
         }
         const parsed = v.safeParse(inputSchema, input);
@@ -64,7 +65,7 @@ export function createService<
           utilities: serviceUtilities,
           repositories: serviceRepositories,
           loggers: serviceLoggers,
-          context,
+          context: context as MiddlewareContext<M>,
         });
       }
       return executeLayer;

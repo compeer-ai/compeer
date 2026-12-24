@@ -48,15 +48,6 @@ export type Context<T extends ObjectSchema> = {
 };
 
 export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
-  const isObjectSchema =
-    schema &&
-    ["object", "loose_object", "strict_object", "object_with_rest"].includes(
-      schema.type,
-    );
-  if (!schema || !isObjectSchema) {
-    throw new TypeError("Context schema must be an object schema");
-  }
-
   const objectSchema = schema as T & {
     entries: Record<string, Schema>;
     rest?: Schema;

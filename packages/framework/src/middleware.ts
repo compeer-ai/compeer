@@ -36,7 +36,8 @@ export async function executeMiddleware<M extends readonly MiddlewareFactory[]>(
   }
   for (const factory of middleware) {
     const outcome = await factory(context as never)();
-    if (outcome[1] !== null) {
+    const [, error] = outcome;
+    if (error !== null) {
       return outcome as Result<never, MiddlewareError<M>>;
     }
   }
