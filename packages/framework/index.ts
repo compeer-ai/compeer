@@ -7,3 +7,4 @@ export { createUtility, Utility } from "./src/utility";
 export { result, type Result } from "./src/result";
 export { exposedResult, type ExposedResult } from "./src/exposedResult";
 export { createRepository, Repository } from "./src/repository";
+export { createLoggers, type LogLevel } from "./src/loggers";

@@ -11,12 +11,15 @@ export const serviceDependencies = Symbol("serviceDependencies");
 export function createExposedService<
   U extends Record<string, Utility> = Record<string, never>,
   Repositories extends Record<string, unknown> = Record<string, never>,
+  Loggers extends Record<string, unknown> = Record<string, never>,
 >({
   utilities,
   repositories,
-}: { utilities?: U; repositories?: Repositories } = {}) {
+  loggers,
+}: { utilities?: U; repositories?: Repositories; loggers?: Loggers } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
+  const serviceLoggers = loggers ?? ({} as Loggers);
 
   function layer<I extends ObjectSchema, O extends ObjectSchema>({
     input,
@@ -28,7 +31,11 @@ export function createExposedService<
     function defineLayer<R extends ExposedResult<v.InferInput<O>, unknown>>(
       execute: (
         input: v.InferOutput<I>,
-        dependencies: { utilities: U; repositories: Repositories },
+        dependencies: {
+          utilities: U;
+          repositories: Repositories;
+          loggers: Loggers;
+        },
       ) => R | Promise<R>,
     ) {
       async function executeLayer(
@@ -48,6 +55,7 @@ export function createExposedService<
         const result = await execute(parsed.output, {
           utilities: serviceUtilities,
           repositories: serviceRepositories,
+          loggers: serviceLoggers,
         });
         const [outputValue, error] = result;
         if (error !== null) {
@@ -77,10 +85,15 @@ export function createExposedService<
     defineLayers: (helpers: {
       layer: typeof layer;
       result: typeof exposedResult;
+      loggers: Loggers;
     }) => H,
   ): H {
     const service = {
-      ...defineLayers({ layer, result: exposedResult }),
+      ...defineLayers({
+        layer,
+        result: exposedResult,
+        loggers: serviceLoggers,
+      }),
     } as H & {
       [serviceDependencies]: { utilities: U; repositories: Repositories };
     };

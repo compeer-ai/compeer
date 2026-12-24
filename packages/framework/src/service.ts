@@ -7,12 +7,15 @@ type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 export function createService<
   U extends Record<string, Utility> = Record<string, never>,
   Repositories extends Record<string, unknown> = Record<string, never>,
+  Loggers extends Record<string, unknown> = Record<string, never>,
 >({
   utilities,
   repositories,
-}: { utilities?: U; repositories?: Repositories } = {}) {
+  loggers,
+}: { utilities?: U; repositories?: Repositories; loggers?: Loggers } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
+  const serviceLoggers = loggers ?? ({} as Loggers);
 
   function layer<T extends ObjectSchema>({ input: inputSchema }: { input: T }) {
     function defineLayer<R extends Result<unknown, unknown>>(
@@ -21,6 +24,7 @@ export function createService<
         dependencies: {
           utilities: U;
           repositories: typeof serviceRepositories;
+          loggers: Loggers;
         },
       ) => R | Promise<R>,
     ) {
@@ -34,6 +38,7 @@ export function createService<
         return execute(parsed.output, {
           utilities: serviceUtilities,
           repositories: serviceRepositories,
+          loggers: serviceLoggers,
         });
       }
       return executeLayer;
@@ -48,10 +53,16 @@ export function createService<
       layer: typeof layer;
       result: typeof result;
       repositories: Repositories;
+      loggers: Loggers;
     }) => H,
   ): H {
     return {
-      ...defineLayers({ layer, result, repositories: serviceRepositories }),
+      ...defineLayers({
+        layer,
+        result,
+        repositories: serviceRepositories,
+        loggers: serviceLoggers,
+      }),
     };
   }
   return defineService;

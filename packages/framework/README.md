@@ -15,6 +15,35 @@ bun run example.ts
 The example defines a service with a Valibot schema and handles its result tuple.
 It demonstrates a successful greeting, a validation error, and a handler error.
 
+## Loggers
+
+Define loggers using `logger.info`, `logger.warning`, or `logger.error` with a
+Valibot input schema. Loggers are grouped by level in the returned collection.
+Inputs are validated and
+transformed before the handler runs; invalid inputs throw a Valibot error. The
+handler's return value (including a promise) is returned to the caller, and its
+level is available on the logger function.
+
+```ts
+const loggers = createLoggers()(function ({ logger }) {
+  return {
+    request: logger.info({ input: v.string() })(function (message) {
+      console.log(message);
+    }),
+  };
+});
+
+loggers.info.request("Received request");
+console.log(loggers.info.request.level); // "info"
+```
+
+Pass `{ loggers }` to `createService` or `createExposedService`, or include it
+alongside `db` and `table` in `createRepository`. Layers receive loggers in their
+second argument, and repository queries receive them alongside `db` and `table`.
+They are also available to the service or repository definition callback. For a
+utility, pass `{ loggers }` as the second argument to `createUtility`; its handler
+receives them in its helpers argument. All dependencies are optional.
+
 ## Server
 
 Pass exposed services to `createServer` to obtain a runtime-independent Fetch

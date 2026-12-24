@@ -5,21 +5,32 @@ type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
 export const utilitySchemas = Symbol("utilitySchemas");
 
-export function createUtility<I extends Schema>(
+export function createUtility<
+  I extends Schema,
+  L extends Record<string, unknown> = Record<string, never>,
+>(
   input: I,
+  options?: { loggers?: L },
 ): <R extends Result<unknown, unknown>>(
   handler: (
     args: v.InferOutput<I>,
-    helpers: { result: typeof result },
+    helpers: { result: typeof result; loggers: L },
   ) => R | Promise<R>,
 ) => (input: v.InferInput<I>) => Promise<R | Result<never, v.InferIssue<I>[]>>;
-export function createUtility<I extends Schema, O extends Schema>(schemas: {
-  input: I;
-  output: O;
-}): <R extends Result<v.InferInput<O>, unknown>>(
+export function createUtility<
+  I extends Schema,
+  O extends Schema,
+  L extends Record<string, unknown> = Record<string, never>,
+>(
+  schemas: {
+    input: I;
+    output: O;
+  },
+  options?: { loggers?: L },
+): <R extends Result<v.InferInput<O>, unknown>>(
   handler: (
     args: v.InferOutput<I>,
-    helpers: { result: typeof result },
+    helpers: { result: typeof result; loggers: L },
   ) => R | Promise<R>,
 ) => (
   input: v.InferInput<I>,
@@ -31,16 +42,21 @@ export function createUtility<I extends Schema, O extends Schema>(schemas: {
     | v.InferIssue<O>[]
   >
 >;
-export function createUtility<I extends Schema>(
+export function createUtility<
+  I extends Schema,
+  L extends Record<string, unknown> = Record<string, never>,
+>(
   definition: I | { input: I; output: Schema },
+  options?: { loggers?: L },
 ): unknown {
   const input = "input" in definition ? definition.input : definition;
   const output = "input" in definition ? definition.output : undefined;
+  const loggers = options?.loggers ?? ({} as L);
 
   function defineUtility<R extends Result<unknown, unknown>>(
     handler: (
       args: v.InferOutput<I>,
-      helpers: { result: typeof result },
+      helpers: { result: typeof result; loggers: L },
     ) => R | Promise<R>,
   ) {
     async function executeUtility(
@@ -51,7 +67,7 @@ export function createUtility<I extends Schema>(
         return result.error(parsed.issues);
       }
 
-      const handled = await handler(parsed.output, { result });
+      const handled = await handler(parsed.output, { result, loggers });
       if (handled[1] !== null || !output) {
         return handled;
       }
