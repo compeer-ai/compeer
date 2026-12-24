@@ -6,7 +6,7 @@ import {
   type MiddlewareContext,
   type MiddlewareError,
   type MiddlewareFactory,
-} from "./middlewareIntegration";
+} from "./middleware";
 import { result, type Result } from "./result";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;

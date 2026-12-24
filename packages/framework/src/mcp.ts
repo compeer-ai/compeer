@@ -3,7 +3,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import { toJsonSchema, toStandardJsonSchema } from "@valibot/to-json-schema";
-import type { EntrypointOptions } from "./entrypointContext";
+import type { EntrypointOptions } from "./context";
 import type { ExposedResult } from "./exposedResult";
 import { layerSchemas } from "./exposedService";
 import type { ObjectSchema } from "./objectSchema";

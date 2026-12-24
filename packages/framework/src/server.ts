@@ -2,7 +2,7 @@ import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
 import { buildCLI } from "./cli";
-import type { EntrypointOptions } from "./entrypointContext";
+import type { EntrypointOptions } from "./context";
 import { layerSchemas, serviceDependencies } from "./exposedService";
 import { result } from "./result";
 import { utilitySchemas } from "./utility";

@@ -200,6 +200,71 @@ The original `createUtility(inputSchema)` form remains supported; its output
 schema is `null` in topology. For other functions without framework metadata,
 both schema fields are `null`.
 
+## Client
+
+`createClient` defines typed HTTP requests using `request.get`, `request.head`,
+`request.post`, `request.put`, `request.patch`, `request.delete`, and
+`request.options`. Each takes a path and expected response format
+(`application/json` or `text/plain`). Inputs and JSON outputs are validated and
+transformed with Valibot schemas.
+
+```ts
+import { createClient, RequestMimeType } from "@compeer-ai/framework";
+import * as v from "valibot";
+
+const controller = new AbortController();
+const client = createClient({
+  baseUrl: new URL("https://api.example.com/v1/"),
+})(function ({ request }) {
+  return {
+    greet: request.post(
+      "/greetService/greet",
+      RequestMimeType.JSON,
+    )({
+      input: v.object({ name: v.string() }),
+      output: v.object({ greeting: v.string() }),
+    }),
+    search: request.get(
+      "/search",
+      RequestMimeType.TEXT,
+    )({
+      input: v.object({ query: v.string() }),
+    }),
+  };
+});
+
+const [value, error] = await client.greet(
+  { name: "Ada" },
+  { headers: { Authorization: "Bearer token" }, abortController: controller },
+);
+if (error !== null) {
+  console.error(error.status, error.error);
+} else {
+  console.log(value.greeting);
+}
+const [text] = await client.search({ query: "Ada" });
+// Call controller.abort() to cancel the request using that controller.
+```
+
+GET requests require an input schema whose parsed output is an object. Its
+string, number, and boolean properties become URL search parameters; arrays
+produce repeated parameters, and null or undefined values are omitted. HEAD
+has no input schema. Other methods send validated input as JSON. Text responses
+return a string without an output schema. For HEAD and 204/205 responses,
+JSON validates `undefined` (use `v.undefined()`), and text returns `""`.
+
+Paths are resolved relative to the base URL, including its path prefix. Each
+call can supply `headers` (a `HeadersInit`) and an `abortController`. The
+client sets `Accept` from the selected response format and `Content-Type` to
+`application/json` for JSON request bodies, unless supplied in headers.
+
+Client calls return `ExternalResult`: HTTP errors preserve the response status
+and the server's `error` value (or the whole JSON or text body). Responses,
+including errors, are decoded using the selected format. Validation, network, serialization, cancellation, and successful
+response JSON parsing failures have a `null` status. If an HTTP error response
+cannot be parsed as JSON, its status is preserved with the parsing error.
+`externalResult` also exports status helpers like `exposedResult`.
+
 ## CLI
 
 `createCLI` builds a Commander program from exposed services. Call `parseAsync`
