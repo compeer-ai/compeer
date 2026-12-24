@@ -1,4 +1,6 @@
 export { createExposedService } from "./src/exposedService";
+export { createClient, RequestMimeType } from "./src/client";
+export { externalResult, type ExternalResult } from "./src/externalResult";
 export { createServer } from "./src/server";
 export { createCLI } from "./src/cli";
 export { createMcp } from "./src/mcp";
