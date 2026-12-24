@@ -1,6 +1,13 @@
 import * as v from "valibot";
 import { exposedResult, type ExposedResult } from "./exposedResult";
 import type { ObjectSchema } from "./objectSchema";
+import {
+  executeMiddleware,
+  type MiddlewareArguments,
+  type MiddlewareContext,
+  type MiddlewareError,
+  type MiddlewareFactory,
+} from "./middleware";
 import type { Result } from "./result";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
@@ -12,14 +19,23 @@ export function createExposedService<
   U extends Record<string, Utility> = Record<string, never>,
   Repositories extends Record<string, unknown> = Record<string, never>,
   Loggers extends Record<string, unknown> = Record<string, never>,
+  M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[] =
+    [],
 >({
   utilities,
   repositories,
   loggers,
-}: { utilities?: U; repositories?: Repositories; loggers?: Loggers } = {}) {
+  middleware,
+}: {
+  utilities?: U;
+  repositories?: Repositories;
+  loggers?: Loggers;
+  middleware?: M;
+} = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
   const serviceLoggers = loggers ?? ({} as Loggers);
+  const serviceMiddleware = middleware ?? ([] as unknown as M);
 
   function layer<I extends ObjectSchema, O extends ObjectSchema>({
     input,
@@ -35,19 +51,34 @@ export function createExposedService<
           utilities: U;
           repositories: Repositories;
           loggers: Loggers;
+          context: MiddlewareContext<M>;
         },
       ) => R | Promise<R>,
     ) {
       async function executeLayer(
         value: v.InferInput<I>,
+        ...args: MiddlewareArguments<M>
       ): Promise<
         ExposedResult<
           v.InferOutput<O>,
           | (R extends ExposedResult<unknown, infer E> ? E : never)
           | v.InferIssue<I>[]
           | v.InferIssue<O>[]
+          | (MiddlewareError<M> extends { error: infer E } ? E : never)
         >
       > {
+        const [context] = args;
+        const middlewareResult = await executeMiddleware(
+          serviceMiddleware,
+          context,
+        );
+        const [, middlewareError] = middlewareResult;
+        if (middlewareError !== null) {
+          return middlewareResult as ExposedResult<
+            never,
+            MiddlewareError<M> extends { error: infer E } ? E : never
+          >;
+        }
         const parsed = v.safeParse(input, value);
         if (!parsed.success) {
           return exposedResult.badRequest(parsed.issues);
@@ -56,6 +87,7 @@ export function createExposedService<
           utilities: serviceUtilities,
           repositories: serviceRepositories,
           loggers: serviceLoggers,
+          context: context as MiddlewareContext<M>,
         });
         const [outputValue, error] = result;
         if (error !== null) {

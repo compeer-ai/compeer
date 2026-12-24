@@ -44,6 +44,92 @@ They are also available to the service or repository definition callback. For a
 utility, pass `{ loggers }` as the second argument to `createUtility`; its handler
 receives them in its helpers argument. All dependencies are optional.
 
+## Middleware and context
+
+Create a context from a Valibot object schema. `set` validates and transforms
+each value using its field schema; invalid values throw a Valibot error. `get`
+returns the transformed value or `undefined` if it has not been set. Each
+context instance holds its own values; create one per request when isolation is
+needed.
+
+```ts
+const context = createContext(
+  v.object({
+    userRole: v.string(),
+    userId: v.string(),
+  }),
+);
+
+context.set("userRole", "admin");
+const authorize = createMiddleware({ context })(function ({
+  context,
+  error,
+  next,
+}) {
+  if (context.get("userRole") !== "admin") {
+    return error("Invalid role");
+  }
+  next();
+});
+
+const [_, failure] = await authorize();
+if (failure !== null) {
+  console.error(failure);
+}
+```
+
+Middleware handlers receive the typed context and may be synchronous or asynchronous. Calling `next()` marks
+the invocation successful (`[undefined, null]`); returning `error(value)`
+produces `[null, value]`. If neither happens, the invocation rejects. A returned
+error takes precedence even if `next()` was called earlier.
+
+Handlers also receive `middlewareResult`, which is exported from the package
+and provides `error`, `errorWithStatus`, and the status helpers from
+`exposedResult`. For example, `middlewareResult.forbidden("Invalid role")`
+returns a status-bearing error suitable for an exposed service. The `error`
+and `errorWithStatus` helpers remain available directly on the handler argument.
+
+To include an HTTP status in a middleware error, use the `errorWithStatus`
+helper, which has the same curried API and error shape as
+`exposedResult.errorWithStatus`:
+
+```ts
+const authorizeWithStatus = createMiddleware({ context })(function ({
+  context,
+  errorWithStatus,
+  next,
+}) {
+  if (context.get("userRole") !== "admin") {
+    return errorWithStatus(403)("Invalid role");
+  }
+  next();
+});
+```
+
+The error result is `[null, { status: 403, error: "Invalid role" }]`.
+
+Pass middleware factories to `createService` or `createExposedService` to run
+them for every layer. A factory receives the invocation's context and creates
+the middleware with `createMiddleware`. Middleware runs in array order before
+layer input validation; the first error prevents later middleware, validation,
+and the layer handler from running. Layer handlers receive the same context in
+their dependencies. Entrypoints may still parse transport input first (for
+example, the server rejects malformed JSON before invoking a layer).
+Exposed services require status-bearing middleware errors; regular services
+may also use `error` for errors without a status.
+
+For a middleware-protected service, `createServer` and `createMcp` require a
+`context` factory in their options. It receives the incoming `Request` and is
+called separately for each layer or tool invocation. `createCLI` also accepts a
+context factory, called without arguments for each command. Direct layer calls
+must pass their context as the second argument. Factories may be asynchronous.
+Services without middleware continue to work without a context factory.
+
+Run `bun run exampleMiddlewareServer.ts` from this directory for a complete
+server example. It configures middleware on the service and creates a fresh
+context for each request. The example headers are illustrative and are not
+authentication.
+
 ## Server
 
 Pass exposed services to `createServer` to obtain a runtime-independent Fetch
@@ -119,6 +205,71 @@ to validate its input and successful output and expose both schemas in topology.
 The original `createUtility(inputSchema)` form remains supported; its output
 schema is `null` in topology. For other functions without framework metadata,
 both schema fields are `null`.
+
+## Client
+
+`createClient` defines typed HTTP requests using `request.get`, `request.head`,
+`request.post`, `request.put`, `request.patch`, `request.delete`, and
+`request.options`. Each takes a path and expected response format
+(`application/json` or `text/plain`). Inputs and JSON outputs are validated and
+transformed with Valibot schemas.
+
+```ts
+import { createClient, RequestMimeType } from "@compeer-ai/framework";
+import * as v from "valibot";
+
+const controller = new AbortController();
+const client = createClient({
+  baseUrl: new URL("https://api.example.com/v1/"),
+})(function ({ request }) {
+  return {
+    greet: request.post(
+      "/greetService/greet",
+      RequestMimeType.JSON,
+    )({
+      input: v.object({ name: v.string() }),
+      output: v.object({ greeting: v.string() }),
+    }),
+    search: request.get(
+      "/search",
+      RequestMimeType.TEXT,
+    )({
+      input: v.object({ query: v.string() }),
+    }),
+  };
+});
+
+const [value, error] = await client.greet(
+  { name: "Ada" },
+  { headers: { Authorization: "Bearer token" }, abortController: controller },
+);
+if (error !== null) {
+  console.error(error.status, error.error);
+} else {
+  console.log(value.greeting);
+}
+const [text] = await client.search({ query: "Ada" });
+// Call controller.abort() to cancel the request using that controller.
+```
+
+GET requests require an input schema whose parsed output is an object. Its
+string, number, and boolean properties become URL search parameters; arrays
+produce repeated parameters, and null or undefined values are omitted. HEAD
+has no input schema. Other methods send validated input as JSON. Text responses
+return a string without an output schema. For HEAD and 204/205 responses,
+JSON validates `undefined` (use `v.undefined()`), and text returns `""`.
+
+Paths are resolved relative to the base URL, including its path prefix. Each
+call can supply `headers` (a `HeadersInit`) and an `abortController`. The
+client sets `Accept` from the selected response format and `Content-Type` to
+`application/json` for JSON request bodies, unless supplied in headers.
+
+Client calls return `ExternalResult`: HTTP errors preserve the response status
+and the server's `error` value (or the whole JSON or text body). Responses,
+including errors, are decoded using the selected format. Validation, network, serialization, cancellation, and successful
+response JSON parsing failures have a `null` status. If an HTTP error response
+cannot be parsed as JSON, its status is preserved with the parsing error.
+`externalResult` also exports status helpers like `exposedResult`.
 
 ## CLI
 
