@@ -3,7 +3,6 @@ import { externalResult, type ExternalResult } from "./externalResult";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type HeadersInit = NonNullable<ConstructorParameters<typeof Headers>[0]>;
-type Method = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 type ResponseType = `${RequestMimeType}`;
 type RequestOptions = {
   headers?: HeadersInit;
@@ -14,14 +13,14 @@ type RequestDefinition<
   T extends ResponseType,
   I extends Schema,
   O extends Schema,
-> = (M extends "HEAD" ? { input?: never } : { input: I }) &
+> = (M extends Method.HEAD ? { input?: never } : { input: I }) &
   (T extends "application/json" ? { output: O } : { output?: never });
 type RequestFunction<
   M extends Method,
   T extends ResponseType,
   I extends Schema,
   O extends Schema,
-> = M extends "HEAD"
+> = M extends Method.HEAD
   ? (
       options?: RequestOptions,
     ) => Promise<
@@ -45,6 +44,16 @@ export enum RequestMimeType {
   TEXT = "text/plain",
 }
 
+enum Method {
+  GET = "GET",
+  HEAD = "HEAD",
+  POST = "POST",
+  PUT = "PUT",
+  PATCH = "PATCH",
+  DELETE = "DELETE",
+  OPTIONS = "OPTIONS",
+}
+
 const QUERY_VALUE_SCHEMA = v.union([v.string(), v.number(), v.boolean()]);
 const LEADING_SLASHES = /^\/+/;
 
@@ -55,13 +64,12 @@ function appendQuery(url: URL, value: unknown) {
   for (const [key, entry] of Object.entries(value)) {
     const entries = Array.isArray(entry) ? entry : [entry];
     for (const item of entries) {
-      if (item === undefined || item === null) {
-        continue;
+      if (item !== undefined && item !== null) {
+        if (!v.is(QUERY_VALUE_SCHEMA, item)) {
+          throw new TypeError(`Invalid query value for ${key}`);
+        }
+        url.searchParams.append(key, String(item));
       }
-      if (!v.is(QUERY_VALUE_SCHEMA, item)) {
-        throw new TypeError(`Invalid query value for ${key}`);
-      }
-      url.searchParams.append(key, String(item));
     }
   }
 }
@@ -85,11 +93,11 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         requestOptions?: RequestOptions,
       ): Promise<ExternalResult<unknown, unknown>> {
         let options = requestOptions;
-        if (method === "HEAD") {
+        if (method === Method.HEAD) {
           options = inputOrOptions as RequestOptions | undefined;
         }
         let value: unknown;
-        if (method !== "HEAD" && definition.input) {
+        if (method !== Method.HEAD && definition.input) {
           const parsedInput = v.safeParse(definition.input, inputOrOptions);
           if (!parsedInput.success) {
             return externalResult.error(parsedInput.issues);
@@ -100,21 +108,28 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         let response: Response;
         try {
           const url = new URL(path.replace(LEADING_SLASHES, ""), base);
-          if (method === "GET") {
+          if (method === Method.GET) {
             appendQuery(url, value);
           }
-          const hasBody = method !== "GET" && method !== "HEAD";
+          const hasBody = method !== Method.GET && method !== Method.HEAD;
           const headers = new Headers(options?.headers);
           if (!headers.has("Accept")) {
             headers.set("Accept", responseType);
           }
           if (!headers.has("Content-Type")) {
-            headers.set("Content-Type", RequestMimeType.JSON);
+            headers.set("Content-Type", responseType);
           }
           response = await globalThis.fetch(url, {
             method,
             headers,
-            ...(hasBody ? { body: JSON.stringify(value) } : {}),
+            ...(hasBody
+              ? {
+                  body:
+                    responseType === RequestMimeType.TEXT
+                      ? String(value)
+                      : JSON.stringify(value),
+                }
+              : {}),
             signal: options?.abortController?.signal,
           });
         } catch (error) {
@@ -124,7 +139,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         let body: unknown;
         try {
           const hasEmptyBody =
-            method === "HEAD" ||
+            method === Method.HEAD ||
             response.status === 204 ||
             response.status === 205;
           if (hasEmptyBody) {
@@ -173,13 +188,13 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
   }
 
   const request = {
-    get: defineMethod("GET"),
-    head: defineMethod("HEAD"),
-    post: defineMethod("POST"),
-    put: defineMethod("PUT"),
-    patch: defineMethod("PATCH"),
-    delete: defineMethod("DELETE"),
-    options: defineMethod("OPTIONS"),
+    get: defineMethod(Method.GET),
+    head: defineMethod(Method.HEAD),
+    post: defineMethod(Method.POST),
+    put: defineMethod(Method.PUT),
+    patch: defineMethod(Method.PATCH),
+    delete: defineMethod(Method.DELETE),
+    options: defineMethod(Method.OPTIONS),
   };
 
   function defineClient<
