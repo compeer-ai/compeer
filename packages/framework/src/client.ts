@@ -45,6 +45,9 @@ type RequestFunction<
       >
     >;
 
+const QUERY_VALUE_SCHEMA = v.union([v.string(), v.number(), v.boolean()]);
+const LEADING_SLASHES = /^\/+/;
+
 function appendQuery(url: URL, value: unknown) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError("GET input must be an object");
@@ -55,11 +58,7 @@ function appendQuery(url: URL, value: unknown) {
       if (item === undefined || item === null) {
         continue;
       }
-      if (
-        typeof item !== "string" &&
-        typeof item !== "number" &&
-        typeof item !== "boolean"
-      ) {
+      if (!v.is(QUERY_VALUE_SCHEMA, item)) {
         throw new TypeError(`Invalid query value for ${key}`);
       }
       url.searchParams.append(key, String(item));
@@ -85,10 +84,10 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         inputOrOptions?: v.InferInput<I> | RequestOptions,
         requestOptions?: RequestOptions,
       ): Promise<ExternalResult<unknown, unknown>> {
-        const options =
-          method === "HEAD"
-            ? (inputOrOptions as RequestOptions | undefined)
-            : requestOptions;
+        let options = requestOptions;
+        if (method === "HEAD") {
+          options = inputOrOptions as RequestOptions | undefined;
+        }
         let value: unknown;
         if (method !== "HEAD" && definition.input) {
           const parsedInput = v.safeParse(definition.input, inputOrOptions);
@@ -100,7 +99,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
 
         let response: Response;
         try {
-          const url = new URL(path.replace(/^\/+/, ""), base);
+          const url = new URL(path.replace(LEADING_SLASHES, ""), base);
           if (method === "GET") {
             appendQuery(url, value);
           }
@@ -124,11 +123,11 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
 
         let body: unknown;
         try {
-          if (
+          const hasEmptyBody =
             method === "HEAD" ||
             response.status === 204 ||
-            response.status === 205
-          ) {
+            response.status === 205;
+          if (hasEmptyBody) {
             body = responseType === RequestMimeType.TEXT ? "" : undefined;
           } else if (responseType === RequestMimeType.TEXT) {
             body = await response.text();
@@ -143,10 +142,10 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         }
 
         if (!response.ok) {
-          const error =
-            body !== null && typeof body === "object" && "error" in body
-              ? body.error
-              : body;
+          let error = body;
+          if (body !== null && typeof body === "object" && "error" in body) {
+            error = body.error;
+          }
           return externalResult.errorWithStatus(response.status)(error);
         }
         if (responseType === RequestMimeType.TEXT) {
