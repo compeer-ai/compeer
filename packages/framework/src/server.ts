@@ -235,18 +235,20 @@ async function handleLayerRequest(
   createRequestContext?: (request: Request) => unknown | Promise<unknown>,
 ): Promise<Response> {
   let input: never;
-  const contextRequest = createRequestContext
-    ? (request.clone() as unknown as Request)
-    : undefined;
+  let contextRequest: Request | undefined;
+  if (createRequestContext) {
+    contextRequest = request.clone() as unknown as Request;
+  }
   try {
     input = (await request.json()) as never;
   } catch {
     return Response.json({ error: ErrorMessage.InvalidJson }, { status: 400 });
   }
   try {
-    const context = contextRequest
-      ? await createRequestContext?.(contextRequest)
-      : undefined;
+    let context: unknown;
+    if (contextRequest) {
+      context = await createRequestContext?.(contextRequest);
+    }
     const [value, error] = await layer(input, context as never);
     if (error !== null) {
       return Response.json({ error: error.error }, { status: error.status });

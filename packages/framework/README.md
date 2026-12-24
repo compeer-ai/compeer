@@ -83,6 +83,12 @@ the invocation successful (`[undefined, null]`); returning `error(value)`
 produces `[null, value]`. If neither happens, the invocation rejects. A returned
 error takes precedence even if `next()` was called earlier.
 
+Handlers also receive `middlewareResult`, which is exported from the package
+and provides `error`, `errorWithStatus`, and the status helpers from
+`exposedResult`. For example, `middlewareResult.forbidden("Invalid role")`
+returns a status-bearing error suitable for an exposed service. The `error`
+and `errorWithStatus` helpers remain available directly on the handler argument.
+
 To include an HTTP status in a middleware error, use the `errorWithStatus`
 helper, which has the same curried API and error shape as
 `exposedResult.errorWithStatus`:

@@ -12,3 +12,7 @@ export { createRepository, Repository } from "./src/repository";
 export { createLoggers, type LogLevel } from "./src/loggers";
 export { createContext, type Context } from "./src/context";
 export { createMiddleware } from "./src/middleware";
+export {
+  middlewareResult,
+  type MiddlewareResult,
+} from "./src/middlewareResult";

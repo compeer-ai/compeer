@@ -72,18 +72,8 @@ export function createExposedService<
           serviceMiddleware,
           context,
         );
-        if (middlewareResult[1] !== null) {
-          const error = middlewareResult[1];
-          if (
-            typeof error !== "object" ||
-            !("status" in error) ||
-            typeof error.status !== "number" ||
-            !("error" in error)
-          ) {
-            throw new TypeError(
-              "Exposed middleware must return a status-bearing error",
-            );
-          }
+        const [, middlewareError] = middlewareResult;
+        if (middlewareError !== null) {
           return middlewareResult as ExposedResult<
             never,
             MiddlewareError<M> extends { error: infer E } ? E : never

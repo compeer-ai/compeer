@@ -63,11 +63,12 @@ export function createMcp<S extends Record<string, ExposedService>>(
       };
       server.registerTool(name, { inputSchema }, async function (input) {
         try {
-          const context = contextRequest
-            ? await options?.context?.(
-                contextRequest.clone() as unknown as Request,
-              )
-            : undefined;
+          let context: unknown;
+          if (contextRequest) {
+            context = await options?.context?.(
+              contextRequest.clone() as unknown as Request,
+            );
+          }
           const [value, error] = await layer(input as never, context as never);
           if (error !== null) {
             return {

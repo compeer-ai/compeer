@@ -1,5 +1,5 @@
 import type { Context } from "./context";
-import { exposedResult } from "./exposedResult";
+import { middlewareResult } from "./middlewareResult";
 import type { ObjectSchema } from "./objectSchema";
 import { result, type Result } from "./result";
 
@@ -51,8 +51,9 @@ export function createMiddleware<T extends ObjectSchema>({
   function defineMiddleware<E>(
     handler: (helpers: {
       context: Context<T>;
-      error: typeof result.error;
-      errorWithStatus: typeof exposedResult.errorWithStatus;
+      middlewareResult: typeof middlewareResult;
+      error: typeof middlewareResult.error;
+      errorWithStatus: typeof middlewareResult.errorWithStatus;
       next: () => void;
     }) => void | Result<never, E> | Promise<void | Result<never, E>>,
   ) {
@@ -64,8 +65,9 @@ export function createMiddleware<T extends ObjectSchema>({
 
       const handled = await handler({
         context,
-        error: result.error,
-        errorWithStatus: exposedResult.errorWithStatus,
+        middlewareResult,
+        error: middlewareResult.error,
+        errorWithStatus: middlewareResult.errorWithStatus,
         next,
       });
       if (handled) {
