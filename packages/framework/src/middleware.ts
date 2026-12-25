@@ -2,10 +2,13 @@ import type { Context } from "./context";
 import { middlewareResult } from "./middlewareResult";
 import type { ObjectSchema } from "./objectSchema";
 import { result, type Result } from "./result";
+import { cleanup } from "./cleanup";
 
 export type MiddlewareFactory<E = unknown> = (
   context: never,
-) => () => Promise<Result<void, E>>;
+) => (
+  defer?: (cleanup: () => void | Promise<void>) => void,
+) => Promise<Result<void, E>>;
 
 type UnionToIntersection<U> = (
   U extends unknown ? (value: U) => void : never
@@ -19,7 +22,7 @@ export type MiddlewareContext<M extends readonly MiddlewareFactory[]> =
 export type MiddlewareArguments<M extends readonly MiddlewareFactory[]> = [
   M[number],
 ] extends [never]
-  ? []
+  ? [context?: unknown]
   : [context: MiddlewareContext<M>];
 
 export type MiddlewareError<M extends readonly MiddlewareFactory[]> =
@@ -30,12 +33,13 @@ export type MiddlewareError<M extends readonly MiddlewareFactory[]> =
 export async function executeMiddleware<M extends readonly MiddlewareFactory[]>(
   middleware: M,
   context: unknown,
+  defer?: (cleanup: () => void | Promise<void>) => void,
 ): Promise<Result<void, MiddlewareError<M>>> {
   if (middleware.length > 0 && context === undefined) {
     throw new TypeError("Middleware requires a context");
   }
   for (const factory of middleware) {
-    const outcome = await factory(context as never)();
+    const outcome = await factory(context as never)(defer);
     const [, error] = outcome;
     if (error !== null) {
       return outcome as Result<never, MiddlewareError<M>>;
@@ -56,9 +60,15 @@ export function createMiddleware<T extends ObjectSchema>({
       error: typeof middlewareResult.error;
       errorWithStatus: typeof middlewareResult.errorWithStatus;
       next: () => void;
+      defer: (cleanup: () => void | Promise<void>) => void;
     }) => void | Result<never, E> | Promise<void | Result<never, E>>,
   ) {
-    async function executeMiddlewareInvocation(): Promise<Result<void, E>> {
+    async function executeMiddlewareInvocation(
+      defer?: (cleanup: () => void | Promise<void>) => void,
+    ): Promise<Result<void, E>> {
+      if (!defer) {
+        return cleanup(executeMiddlewareInvocation);
+      }
       let continued = false;
       function next(): void {
         continued = true;
@@ -70,6 +80,7 @@ export function createMiddleware<T extends ObjectSchema>({
         error: middlewareResult.error,
         errorWithStatus: middlewareResult.errorWithStatus,
         next,
+        defer,
       });
       if (handled) {
         return handled;

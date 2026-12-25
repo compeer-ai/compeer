@@ -9,6 +9,15 @@ import {
   type MiddlewareFactory,
 } from "./middleware";
 import type { Result } from "./result";
+import {
+  bindDependencies,
+  bindRepositories,
+  bindService,
+  type BoundDependencies,
+  type BoundRepositories,
+  type BoundServiceMarker,
+} from "./dependencies";
+import { cleanup } from "./cleanup";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
@@ -16,25 +25,32 @@ export const layerSchemas = Symbol("layerSchemas");
 export const serviceDependencies = Symbol("serviceDependencies");
 
 export function createExposedService<
-  U extends Record<string, Utility> = Record<string, never>,
+  U extends Record<string, Utility | ((context: never) => Utility)> = Record<
+    string,
+    never
+  >,
   Repositories extends Record<string, unknown> = Record<string, never>,
   Loggers extends Record<string, unknown> = Record<string, never>,
+  Services extends Record<string, unknown> = Record<string, never>,
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[] =
     [],
 >({
   utilities,
   repositories,
   loggers,
+  services,
   middleware,
 }: {
   utilities?: U;
   repositories?: Repositories;
   loggers?: Loggers;
+  services?: Services;
   middleware?: M;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
   const serviceLoggers = loggers ?? ({} as Loggers);
+  const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
 
   function layer<I extends ObjectSchema, O extends ObjectSchema>({
@@ -48,8 +64,9 @@ export function createExposedService<
       execute: (
         input: v.InferOutput<I>,
         dependencies: {
-          utilities: U;
-          repositories: Repositories;
+          utilities: BoundDependencies<U>;
+          repositories: BoundRepositories<Repositories>;
+          services: BoundDependencies<Services>;
           loggers: Loggers;
           context: MiddlewareContext<M>;
         },
@@ -68,39 +85,43 @@ export function createExposedService<
         >
       > {
         const [context] = args;
-        const middlewareResult = await executeMiddleware(
-          serviceMiddleware,
-          context,
-        );
-        const [, middlewareError] = middlewareResult;
-        if (middlewareError !== null) {
-          return middlewareResult as ExposedResult<
-            never,
-            MiddlewareError<M> extends { error: infer E } ? E : never
-          >;
-        }
-        const parsed = v.safeParse(input, value);
-        if (!parsed.success) {
-          return exposedResult.badRequest(parsed.issues);
-        }
-        const result = await execute(parsed.output, {
-          utilities: serviceUtilities,
-          repositories: serviceRepositories,
-          loggers: serviceLoggers,
-          context: context as MiddlewareContext<M>,
+        return cleanup(async function (defer) {
+          const middlewareResult = await executeMiddleware(
+            serviceMiddleware,
+            context,
+            defer,
+          );
+          const [, middlewareError] = middlewareResult;
+          if (middlewareError !== null) {
+            return middlewareResult as ExposedResult<
+              never,
+              MiddlewareError<M> extends { error: infer E } ? E : never
+            >;
+          }
+          const parsed = v.safeParse(input, value);
+          if (!parsed.success) {
+            return exposedResult.badRequest(parsed.issues);
+          }
+          const result = await execute(parsed.output, {
+            utilities: bindDependencies(serviceUtilities, context),
+            repositories: bindRepositories(serviceRepositories, context),
+            services: bindDependencies(serviceServices, context),
+            loggers: serviceLoggers,
+            context: context as MiddlewareContext<M>,
+          });
+          const [outputValue, error] = result;
+          if (error !== null) {
+            return result as ExposedResult<
+              never,
+              R extends ExposedResult<unknown, infer E> ? E : never
+            >;
+          }
+          const parsedOutput = v.safeParse(output, outputValue);
+          if (!parsedOutput.success) {
+            return exposedResult.internalServerError(parsedOutput.issues);
+          }
+          return exposedResult.ok(parsedOutput.output);
         });
-        const [outputValue, error] = result;
-        if (error !== null) {
-          return result as ExposedResult<
-            never,
-            R extends ExposedResult<unknown, infer E> ? E : never
-          >;
-        }
-        const parsedOutput = v.safeParse(output, outputValue);
-        if (!parsedOutput.success) {
-          return exposedResult.internalServerError(parsedOutput.issues);
-        }
-        return exposedResult.ok(parsedOutput.output);
       }
       const layer = executeLayer as typeof executeLayer & {
         [layerSchemas]: { input: I; output: O };
@@ -119,7 +140,7 @@ export function createExposedService<
       result: typeof exposedResult;
       loggers: Loggers;
     }) => H,
-  ): H {
+  ): H & BoundServiceMarker {
     const service = {
       ...defineLayers({
         layer,
@@ -133,7 +154,7 @@ export function createExposedService<
       utilities: serviceUtilities,
       repositories: serviceRepositories,
     };
-    return service;
+    return bindService(service);
   }
   return defineService;
 }

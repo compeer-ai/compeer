@@ -44,11 +44,40 @@ They are also available to the service or repository definition callback. For a
 utility, pass `{ loggers }` as the second argument to `createUtility`; its handler
 receives them in its helpers argument. All dependencies are optional.
 
+## Utility dependencies
+
+Pass `utilities`, `repositories`, and `services` in the second argument to
+`createUtility`, alongside any `loggers`. The handler receives the resolved,
+typed dependencies in its helpers argument:
+
+```ts
+const lookup = createUtility(v.object({ id: v.string() }), {
+  utilities: { normalize },
+  repositories: { records },
+  services: { audit },
+})(async function ({ id }, { utilities, repositories, services, result }) {
+  const [normalized, error] = await utilities.normalize(id);
+  if (error !== null) {
+    return result.error(error);
+  }
+  const record = await repositories.records.find(normalized);
+  await services.audit.record({ id: normalized });
+  return result.ok(record);
+});
+```
+
+This also works with the `{ input, output }` schema form. Dependencies are
+resolved after input validation, and injected dependencies receive the current
+invocation context, including through nested utilities. Utilities called as
+service dependencies receive it automatically; direct calls may provide it as
+an optional second argument, `lookup(input, context)`.
+
 ## Middleware and context
 
 Create a context from a Valibot object schema. `set` validates and transforms
 each value using its field schema; invalid values throw a Valibot error. `get`
-returns the transformed value or `undefined` if it has not been set. Each
+returns the transformed value or `undefined` if it has not been set; `require`
+returns a non-null value or throws if it is missing or null. Each
 context instance holds its own values; create one per request when isolation is
 needed.
 
@@ -124,6 +153,34 @@ called separately for each layer or tool invocation. `createCLI` also accepts a
 context factory, called without arguments for each command. Direct layer calls
 must pass their context as the second argument. Factories may be asynchronous.
 Services without middleware continue to work without a context factory.
+The server parses layer input from a clone when a context factory is present,
+so the factory can also read the original request body.
+
+Middleware can register cleanup with `defer(function () { ... })`. Cleanups run
+in reverse order after the layer completes, including on validation errors,
+middleware errors, and thrown exceptions. This makes middleware suitable for
+request-scoped resources such as database connections.
+
+Use `inject` for a repository, utility, or nested service that needs a typed
+request context at construction time. A context schema or factory provides the
+type; the entrypoint supplies the actual context. The callback runs after middleware,
+once for each layer invocation that resolves the dependency:
+
+```ts
+const repository = inject({ context: contextSchema })(function ({ context }) {
+  const db = context.require("db");
+  return createRepository({ table, db })(function ({ query, result }) {
+    return {};
+  });
+});
+```
+
+Register the injected value in a service's `repositories`, `utilities`, or
+`services` dependencies. The layer receives the resolved value. To use an
+injected value directly, call it with a context first: `repository(context)`.
+The `db` argument to `createRepository` is inferred from the context value.
+Nested services also receive the invocation context when called as dependencies.
+Use a fresh context for every concurrent request.
 
 Run `bun run exampleMiddlewareServer.ts` from this directory for a complete
 server example. It configures middleware on the service and creates a fresh

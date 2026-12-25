@@ -8,9 +8,14 @@ export { createService, Service } from "./src/service";
 export { createUtility, Utility } from "./src/utility";
 export { result, type Result } from "./src/result";
 export { exposedResult, type ExposedResult } from "./src/exposedResult";
-export { createRepository, Repository } from "./src/repository";
+export {
+  createRepository,
+  createRepositorySchemas,
+  Repository,
+} from "./src/repository";
 export { createLoggers, type LogLevel } from "./src/loggers";
 export { createContext, type Context } from "./src/context";
+export { inject, type Injected } from "./src/inject";
 export { createMiddleware } from "./src/middleware";
 export {
   middlewareResult,
