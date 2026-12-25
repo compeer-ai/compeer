@@ -1,5 +1,43 @@
 # @compeer-ai/introspect-system
 
+## Local Docker deployment
+
+From the repository root, start the server and a persistent libSQL sidecar:
+
+```sh
+docker compose -f systems/introspect/compose.yaml up --build -d
+```
+
+Create and migrate a database for each tenant before sending requests. For
+example, to provision the `local` tenant:
+
+```sh
+curl -X POST http://localhost:9090/v1/namespaces/local/create
+docker compose -f systems/introspect/compose.yaml exec -e TURSO_DATABASE_URL=http://db:8080/dev/local/ server bun run db:migrate
+curl http://localhost:3000/topology
+```
+
+Pass `X-Tenant-Id: local` to service endpoints. Data persists in the
+`libsql-data` Docker volume. The sidecar is unauthenticated and intended for
+local development only. Keep the trailing slash in path-based database URLs so
+the libSQL client retains the tenant namespace when constructing requests.
+
+## Cloudflare Workers deployment
+
+Authenticate with Wrangler and configure the database URL template and token as
+Worker secrets, then deploy from this directory:
+
+```sh
+bunx wrangler login
+bunx wrangler secret put TURSO_DATABASE_URL
+bunx wrangler secret put TURSO_AUTH_TOKEN
+bun run deploy
+```
+
+The Worker uses the libSQL HTTP client and Node.js compatibility for existing
+dependencies and environment variable access. Provision and migrate each
+tenant database separately before using it.
+
 ## Tenant database connections
 
 Set `TURSO_DATABASE_URL` to a libSQL connection URL template containing
