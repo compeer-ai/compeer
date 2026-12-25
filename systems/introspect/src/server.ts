@@ -1,5 +1,20 @@
-import { createServer } from "@compeer-ai/framework";
+import { createContext, createServer } from "@compeer-ai/framework";
+import * as v from "valibot";
 import { ciRunService } from "@/services/ciRunService";
 import { introspectionService } from "@/services/introspectionService";
+import { tenantContextSchema } from "@/schemas/tenantContextSchema";
+import { tenantIdSchema } from "@/utilities/database";
 
-export const server = createServer({ ciRunService, introspectionService });
+export const server = createServer(
+  { ciRunService, introspectionService },
+  {
+    context: function (request) {
+      const context = createContext(tenantContextSchema);
+      const tenantId = request.headers.get("x-tenant-id");
+      if (tenantId && v.safeParse(tenantIdSchema, tenantId).success) {
+        context.set("tenantId", tenantId);
+      }
+      return context;
+    },
+  },
+);
