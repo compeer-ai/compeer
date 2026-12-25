@@ -128,11 +128,12 @@ export function createRepository<
   function query<S extends Schema>(schema: S) {
     function defineQuery<R extends Result<unknown, unknown>>(
       execute: (
-        args: v.InferOutput<S> & {
+        context: {
           db: D;
           table: T;
           loggers: L;
         },
+        input: v.InferOutput<S>,
       ) => R | Promise<R>,
     ) {
       async function executeQuery(
@@ -144,11 +145,12 @@ export function createRepository<
         }
 
         return execute(
-          Object.assign({}, parsed.output, {
+          {
             db,
             table,
             loggers: repositoryLoggers,
-          }),
+          },
+          parsed.output,
         );
       }
       return executeQuery;
