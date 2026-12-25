@@ -17,7 +17,7 @@ export const ciRunRepository = inject({ context: tenantContextSchema })(
             limit: v.pipe(v.number(), v.integer(), v.minValue(1)),
             offset: v.pipe(v.number(), v.integer(), v.minValue(0)),
           }),
-        )(async function ({ db, table, limit, offset }) {
+        )(async function ({ db, table }, { limit, offset }) {
           const rows = await db
             .select()
             .from(table)
@@ -27,7 +27,7 @@ export const ciRunRepository = inject({ context: tenantContextSchema })(
           return result.ok(rows);
         }),
         findById: query(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
-          async function ({ db, table, id }) {
+          async function ({ db, table }, { id }) {
             const rows = await db
               .select()
               .from(table)

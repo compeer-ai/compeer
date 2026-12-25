@@ -41,14 +41,10 @@ export const introspectionRepository = inject({ context: tenantContextSchema })(
       result,
     }) {
       return {
-        createRecord: query(introspectionInsertSchema)(async function ({
-          db,
-          table,
-          id,
-          version,
-          value,
-          timestamp,
-        }) {
+        createRecord: query(introspectionInsertSchema)(async function (
+          { db, table },
+          { id, version, value, timestamp },
+        ) {
           const [row] = await db
             .insert(table)
             .values({ id, version, value, timestamp })
@@ -63,7 +59,7 @@ export const introspectionRepository = inject({ context: tenantContextSchema })(
             limit: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
             offset: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
           }),
-        )(async function ({ db, table, limit, offset }) {
+        )(async function ({ db, table }, { limit, offset }) {
           const rows = await db
             .select()
             .from(table)
@@ -73,7 +69,7 @@ export const introspectionRepository = inject({ context: tenantContextSchema })(
           return result.ok(rows);
         }),
         findById: query(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
-          async function ({ db, table, id }) {
+          async function ({ db, table }, { id }) {
             const [row] = await db
               .select()
               .from(table)
