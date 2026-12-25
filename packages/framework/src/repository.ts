@@ -185,7 +185,5 @@ export function createRepository<
 
     return { ...defaults, ...methods };
   }
-  return defineRepository;
+  return Object.assign(defineRepository, defaults);
 }
-
-export const Repository = createRepository;
