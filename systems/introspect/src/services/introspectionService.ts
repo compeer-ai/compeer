@@ -1,68 +1,48 @@
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import type { JsonValue } from "@/models/jsonValue";
+import { tenantMiddleware } from "@/middleware/tenantMiddleware";
 import { introspectionRepository } from "@/repositories/introspectionRepository";
+import {
+  introspectionInsertSchema,
+  introspectionSelectSchema,
+} from "@/schemas/introspectionSchema";
 import { paginationSchema } from "@/schemas/paginationSchema";
 
-const jsonValue: v.GenericSchema<JsonValue> = v.lazy(function () {
-  return v.union([
-    v.null(),
-    v.boolean(),
-    v.pipe(v.number(), v.finite()),
-    v.string(),
-    v.array(jsonValue),
-    v.record(v.string(), jsonValue),
-  ]);
-});
-const recordSchema = v.object({
-  ...introspectionRepository.selectSchema.entries,
-  value: v.unknown(),
-});
-
-export const introspectionService = createExposedService()(function ({
-  layer,
-  result,
-}) {
+export const introspectionService = createExposedService({
+  middleware: [tenantMiddleware],
+  repositories: { introspectionRepository },
+})(function ({ layer, result }) {
   return {
     create: layer({
-      input: v.object({
-        ...introspectionRepository.insertSchema.entries,
-        id: v.optional(v.pipe(v.string(), v.minLength(1))),
-        version: v.literal(1),
-        value: v.nonNullable(jsonValue),
-        timestamp: v.optional(v.date()),
-      }),
-      output: v.object({ value: v.unknown() }),
-    })(async function ({ id, version, value, timestamp }) {
-      return result.ok({
-        value: await introspectionRepository.create({
-          id,
-          version,
-          value,
-          timestamp,
-        }),
-      });
+      input: introspectionInsertSchema,
+      output: v.object({ row: introspectionSelectSchema }),
+    })(async function (input, { repositories }) {
+      const [row, error] = introspectionService;
+      await repositories.introspectionRepository.createRecord(input);
+      if (error !== null) {
+        return result.internalServerError(error);
+      }
+      return result.ok({ row });
     }),
     readAll: layer({
       input: paginationSchema,
-      output: v.object({ rows: v.array(recordSchema) }),
-    })(async function ({ limit, offset }) {
-      const [rows, error] = await introspectionRepository.readPage({
-        limit,
-        offset,
-      });
-      if (error !== null) {
-        return result.internalServerError(error);
+      output: v.object({ rows: v.array(introspectionSelectSchema) }),
+    })(async function (input, { repositories }) {
+      const [rows, queryError] =
+        await repositories.introspectionRepository.readPage(input);
+      if (queryError !== null) {
+        return result.internalServerError(queryError);
       }
       return result.ok({ rows });
     }),
     readById: layer({
       input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      output: v.object({ row: v.nullable(recordSchema) }),
-    })(async function ({ id }) {
-      const [row, error] = await introspectionRepository.findById({ id });
-      if (error !== null) {
-        return result.internalServerError(error);
+      output: v.object({ row: v.nullable(introspectionSelectSchema) }),
+    })(async function (input, { repositories }) {
+      const [row, queryError] =
+        await repositories.introspectionRepository.findById(input);
+      if (queryError !== null) {
+        return result.internalServerError(queryError);
       }
       return result.ok({ row: row ?? null });
     }),

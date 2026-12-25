@@ -45,6 +45,10 @@ export type Context<T extends ObjectSchema> = {
   get<K extends keyof v.InferOutput<T> & string>(
     key: K,
   ): v.InferOutput<T>[K] | undefined;
+  require<K extends keyof v.InferOutput<T> & string>(
+    key: K,
+  ): NonNullable<v.InferOutput<T>[K]>;
+  delete<K extends keyof v.InferInput<T> & string>(key: K): void;
 };
 
 export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
@@ -76,5 +80,25 @@ export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
     return values.get(key) as v.InferOutput<T>[K] | undefined;
   }
 
-  return { [contextSchema]: schema, set, get };
+  function remove<K extends keyof v.InferInput<T> & string>(key: K): void {
+    values.delete(key);
+  }
+
+  function _require<K extends keyof v.InferOutput<T> & string>(
+    key: K,
+  ): NonNullable<v.InferOutput<T>[K]> {
+    const value = get(key);
+    if (value === undefined || value === null) {
+      throw new Error(`Context value "${key}" is missing`);
+    }
+    return value as NonNullable<v.InferOutput<T>[K]>;
+  }
+
+  return {
+    [contextSchema]: schema,
+    set,
+    get,
+    require: _require,
+    delete: remove,
+  };
 }

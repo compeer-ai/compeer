@@ -8,28 +8,44 @@ import {
   type MiddlewareFactory,
 } from "./middleware";
 import { result, type Result } from "./result";
+import {
+  bindDependencies,
+  bindRepositories,
+  bindService,
+  type BoundDependencies,
+  type BoundRepositories,
+  type BoundServiceMarker,
+} from "./dependencies";
+import { cleanup } from "./cleanup";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
 export function createService<
-  U extends Record<string, Utility> = Record<string, never>,
+  U extends Record<string, Utility | ((context: never) => Utility)> = Record<
+    string,
+    never
+  >,
   Repositories extends Record<string, unknown> = Record<string, never>,
   Loggers extends Record<string, unknown> = Record<string, never>,
+  Services extends Record<string, unknown> = Record<string, never>,
   M extends readonly MiddlewareFactory[] = [],
 >({
   utilities,
   repositories,
   loggers,
+  services,
   middleware,
 }: {
   utilities?: U;
   repositories?: Repositories;
   loggers?: Loggers;
+  services?: Services;
   middleware?: M;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
   const serviceLoggers = loggers ?? ({} as Loggers);
+  const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
 
   function layer<T extends ObjectSchema>({ input: inputSchema }: { input: T }) {
@@ -37,8 +53,9 @@ export function createService<
       execute: (
         input: v.InferOutput<T>,
         dependencies: {
-          utilities: U;
-          repositories: typeof serviceRepositories;
+          utilities: BoundDependencies<U>;
+          repositories: BoundRepositories<Repositories>;
+          services: BoundDependencies<Services>;
           loggers: Loggers;
           context: MiddlewareContext<M>;
         },
@@ -49,23 +66,27 @@ export function createService<
         ...args: MiddlewareArguments<M>
       ): Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>> {
         const [context] = args;
-        const middlewareResult = await executeMiddleware(
-          serviceMiddleware,
-          context,
-        );
-        const [, middlewareError] = middlewareResult;
-        if (middlewareError !== null) {
-          return middlewareResult as Result<never, MiddlewareError<M>>;
-        }
-        const parsed = v.safeParse(inputSchema, input);
-        if (!parsed.success) {
-          return result.error(parsed.issues);
-        }
-        return execute(parsed.output, {
-          utilities: serviceUtilities,
-          repositories: serviceRepositories,
-          loggers: serviceLoggers,
-          context: context as MiddlewareContext<M>,
+        return cleanup(async function (defer) {
+          const middlewareResult = await executeMiddleware(
+            serviceMiddleware,
+            context,
+            defer,
+          );
+          const [, middlewareError] = middlewareResult;
+          if (middlewareError !== null) {
+            return middlewareResult as Result<never, MiddlewareError<M>>;
+          }
+          const parsed = v.safeParse(inputSchema, input);
+          if (!parsed.success) {
+            return result.error(parsed.issues);
+          }
+          return execute(parsed.output, {
+            utilities: bindDependencies(serviceUtilities, context),
+            repositories: bindRepositories(serviceRepositories, context),
+            services: bindDependencies(serviceServices, context),
+            loggers: serviceLoggers,
+            context: context as MiddlewareContext<M>,
+          });
         });
       }
       return executeLayer;
@@ -82,15 +103,15 @@ export function createService<
       repositories: Repositories;
       loggers: Loggers;
     }) => H,
-  ): H {
-    return {
+  ): H & BoundServiceMarker {
+    return bindService({
       ...defineLayers({
         layer,
         result,
         repositories: serviceRepositories,
         loggers: serviceLoggers,
       }),
-    };
+    });
   }
   return defineService;
 }
