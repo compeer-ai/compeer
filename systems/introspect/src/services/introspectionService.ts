@@ -17,8 +17,8 @@ export const introspectionService = createExposedService({
       input: introspectionInsertSchema,
       output: v.object({ row: introspectionSelectSchema }),
     })(async function (input, { repositories }) {
-      const [row, error] = introspectionService;
-      await repositories.introspectionRepository.createRecord(input);
+      const [row, error] =
+        await repositories.introspectionRepository.createRecord(input);
       if (error !== null) {
         return result.internalServerError(error);
       }

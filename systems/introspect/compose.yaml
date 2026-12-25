@@ -1,0 +1,27 @@
+services:
+  server:
+    build:
+      context: ../..
+      dockerfile: systems/introspect/Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      TURSO_DATABASE_URL: "http://db:8080/dev/{tenantId}/"
+      TURSO_AUTH_TOKEN: ""
+    depends_on:
+      - db
+
+  db:
+    image: ghcr.io/tursodatabase/libsql-server:latest
+    command: ["/bin/sqld", "--enable-namespaces"]
+    environment:
+      SQLD_NODE: primary
+      SQLD_ADMIN_LISTEN_ADDR: "0.0.0.0:9090"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - libsql-data:/var/lib/sqld
+
+volumes:
+  libsql-data:

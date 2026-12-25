@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+.git
+.hermes
+.env
+.env.*
+**/.env
+**/.env.*
+**/.wrangler
+**/*.db
+**/*.sqlite3
