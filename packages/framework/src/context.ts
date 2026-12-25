@@ -84,7 +84,7 @@ export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
     values.delete(key);
   }
 
-  function requireValue<K extends keyof v.InferOutput<T> & string>(
+  function _require<K extends keyof v.InferOutput<T> & string>(
     key: K,
   ): NonNullable<v.InferOutput<T>[K]> {
     const value = get(key);
@@ -98,7 +98,7 @@ export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
     [contextSchema]: schema,
     set,
     get,
-    require: requireValue,
+    require: _require,
     delete: remove,
   };
 }
