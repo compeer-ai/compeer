@@ -2,7 +2,7 @@ import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { tenantMiddleware } from "@/middleware/tenantMiddleware";
 import { instanceRepository } from "@/repositories/instanceRepository";
-import { instanceInsertSchema, instanceSelectSchema } from "@/schemas/instanceSchema";
+import { instanceInsertSchema } from "@/schemas/instanceSchema";
 
 export const instanceService = createExposedService({
   middleware: [tenantMiddleware],
@@ -11,13 +11,10 @@ export const instanceService = createExposedService({
   return {
     create: layer({
       input: instanceInsertSchema,
-      output: v.object({ row: instanceSelectSchema }),
+      output: v.object({ value: v.unknown() }),
     })(async function (input, { repositories }) {
-      const [row, error] = await repositories.instanceRepository.createRecord(input);
-      if (error !== null) {
-        return result.internalServerError(error);
-      }
-      return result.ok({ row });
+      const value = await repositories.instanceRepository.create(input);
+      return result.ok({ value });
     }),
   };
 });
