@@ -2,13 +2,9 @@ import { createUtility } from "@compeer-ai/framework";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import * as v from "valibot";
+import { tenantIdSchema } from "@/schemas/tenantIdSchema";
 import { environmentVariablesService } from "@/services/environmentVariablesService";
 import * as schema from "@/utilities/tables";
-
-export const tenantIdSchema = v.pipe(
-  v.string(),
-  v.regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/),
-);
 
 export const database = createUtility(v.object({ tenantId: tenantIdSchema }), {
   services: { environmentVariablesService },

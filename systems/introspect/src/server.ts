@@ -3,7 +3,7 @@ import * as v from "valibot";
 import { ciRunService } from "@/services/ciRunService";
 import { introspectionService } from "@/services/introspectionService";
 import { tenantContextSchema } from "@/schemas/tenantContextSchema";
-import { tenantIdSchema } from "@/utilities/database";
+import { tenantIdSchema } from "@/schemas/tenantIdSchema";
 
 export const server = createServer(
   { ciRunService, introspectionService },

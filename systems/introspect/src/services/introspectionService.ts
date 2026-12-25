@@ -1,11 +1,11 @@
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { tenantMiddleware } from "@/middleware/tenantMiddleware";
+import { introspectionRepository } from "@/repositories/introspectionRepository";
 import {
   introspectionInsertSchema,
-  introspectionRepository,
   introspectionSelectSchema,
-} from "@/repositories/introspectionRepository";
+} from "@/schemas/introspectionSchema";
 import { paginationSchema } from "@/schemas/paginationSchema";
 
 export const introspectionService = createExposedService({
