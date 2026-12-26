@@ -7,139 +7,176 @@ import { environmentVariablesService } from "@/services/environmentVariablesServ
 import { database } from "@/utilities/database";
 import { tenant } from "@/utilities/tables";
 
+const onboardInput = v.object({
+  name: v.pipe(v.string(), v.trim(), v.minLength(1)),
+});
+const onboardOutput = v.object({
+  id: v.pipe(v.string(), v.uuid()),
+  name: v.string(),
+});
+const offboardInput = v.object({ id: v.pipe(v.string(), v.uuid()) });
+const offboardOutput = v.object({ deleted: v.boolean() });
+
 export const multitenancyExposedService = createExposedService({
   utilities: { database },
   services: { libsqlAdminClient, environmentVariablesService },
 })(function ({ layer, result }) {
   return {
-    onboard: layer({
-      input: v.object({ name: v.pipe(v.string(), v.trim(), v.minLength(1)) }),
-      output: v.object({ id: v.pipe(v.string(), v.uuid()), name: v.string() }),
-    })(async function ({ name }, { utilities, services }) {
-      const [db, error] = await utilities.database({ tenantId: "internal" });
-      if (error !== null) {
-        return result.internalServerError(error);
-      }
-      try {
-        const id = crypto.randomUUID();
-        let removeDatabase: () => Promise<void>;
-        if (services.libsqlAdminClient) {
-          const [, createError] =
-            await services.libsqlAdminClient.createNamespace(id)({});
-          if (createError !== null) {
-            return result.internalServerError(createError);
-          }
-          removeDatabase = async function () {
-            const [, deleteError] =
-              await services.libsqlAdminClient!.deleteNamespace(id)();
-            if (deleteError !== null) {
-              throw new Error(JSON.stringify(deleteError));
-            }
-          };
-        } else {
-          const [org, orgError] =
-            await services.environmentVariablesService.retrieve({
-              key: "TURSO_ORG_NAME",
-            });
-          if (orgError !== null || !org) {
-            return result.internalServerError(
-              orgError ?? "TURSO_ORG_NAME must be set",
-            );
-          }
-          const [token, tokenError] =
-            await services.environmentVariablesService.retrieve({
-              key: "TURSO_API_TOKEN",
-            });
-          if (tokenError !== null || !token) {
-            return result.internalServerError(
-              tokenError ?? "TURSO_API_TOKEN must be set",
-            );
-          }
-          const client = createClient({ org, token });
-          await client.databases.create(id, { group: "default" });
-          removeDatabase = async function () {
-            await client.databases.delete(id);
-          };
+    onboardSelfHosted: layer({ input: onboardInput, output: onboardOutput })(
+      async function ({ name }, { utilities, services }) {
+        if (!services.libsqlAdminClient) {
+          return result.internalServerError(
+            'Context value "libsqlAdminUrl" is missing',
+          );
+        }
+        const admin = services.libsqlAdminClient;
+        const [db, error] = await utilities.database({ tenantId: "internal" });
+        if (error !== null) {
+          return result.internalServerError(error);
         }
         try {
-          await db.insert(tenant).values({ id, name });
-        } catch (insertError) {
-          try {
-            await removeDatabase();
-          } catch (cleanupError) {
-            return result.internalServerError(
-              `Tenant registration failed: ${String(insertError)}; database cleanup failed: ${String(cleanupError)}`,
-            );
+          const id = crypto.randomUUID();
+          await db.transaction(async function (tx) {
+            await tx.insert(tenant).values({ id, name });
+            const [, createError] = await admin.createNamespace(id)({});
+            if (createError !== null) {
+              throw new Error(JSON.stringify(createError));
+            }
+          });
+          return result.ok({ id, name });
+        } catch (error) {
+          return result.internalServerError(
+            error instanceof Error ? error.message : String(error),
+          );
+        } finally {
+          db.$client.close();
+        }
+      },
+    ),
+    onboardCloud: layer({ input: onboardInput, output: onboardOutput })(
+      async function ({ name }, { utilities, services }) {
+        const [org, orgError] =
+          await services.environmentVariablesService.retrieve({
+            key: "TURSO_ORG_NAME",
+          });
+        if (orgError !== null || !org) {
+          return result.internalServerError(
+            orgError ?? "TURSO_ORG_NAME must be set",
+          );
+        }
+        const [token, tokenError] =
+          await services.environmentVariablesService.retrieve({
+            key: "TURSO_API_TOKEN",
+          });
+        if (tokenError !== null || !token) {
+          return result.internalServerError(
+            tokenError ?? "TURSO_API_TOKEN must be set",
+          );
+        }
+        const [db, error] = await utilities.database({ tenantId: "internal" });
+        if (error !== null) {
+          return result.internalServerError(error);
+        }
+        try {
+          const id = crypto.randomUUID();
+          await db.transaction(async function (tx) {
+            await tx.insert(tenant).values({ id, name });
+            await createClient({ org, token }).databases.create(id, {
+              group: "default",
+            });
+          });
+          return result.ok({ id, name });
+        } catch (error) {
+          return result.internalServerError(
+            error instanceof Error ? error.message : String(error),
+          );
+        } finally {
+          db.$client.close();
+        }
+      },
+    ),
+    offboardSelfHosted: layer({ input: offboardInput, output: offboardOutput })(
+      async function ({ id }, { utilities, services }) {
+        if (!services.libsqlAdminClient) {
+          return result.internalServerError(
+            'Context value "libsqlAdminUrl" is missing',
+          );
+        }
+        const [db, error] = await utilities.database({ tenantId: "internal" });
+        if (error !== null) {
+          return result.internalServerError(error);
+        }
+        try {
+          const existing = await db
+            .select({ id: tenant.id })
+            .from(tenant)
+            .where(eq(tenant.id, id));
+          if (!existing.length) {
+            return result.notFound("Tenant not found");
           }
-          throw insertError;
-        }
-        return result.ok({ id, name });
-      } catch (error) {
-        return result.internalServerError(
-          error instanceof Error ? error.message : String(error),
-        );
-      } finally {
-        db.$client.close();
-      }
-    }),
-    offboard: layer({
-      input: v.object({ id: v.pipe(v.string(), v.uuid()) }),
-      output: v.object({ deleted: v.boolean() }),
-    })(async function ({ id }, { utilities, services }) {
-      const [db, error] = await utilities.database({ tenantId: "internal" });
-      if (error !== null) {
-        return result.internalServerError(error);
-      }
-      try {
-        const existing = await db
-          .select({ id: tenant.id })
-          .from(tenant)
-          .where(eq(tenant.id, id));
-        if (existing.length === 0) {
-          return result.notFound("Tenant not found");
-        }
-        if (services.libsqlAdminClient) {
           const [, deleteError] =
             await services.libsqlAdminClient.deleteNamespace(id)();
           if (deleteError !== null) {
             return result.internalServerError(deleteError);
           }
-        } else {
-          const [org, orgError] =
-            await services.environmentVariablesService.retrieve({
-              key: "TURSO_ORG_NAME",
-            });
-          if (orgError !== null || !org) {
-            return result.internalServerError(
-              orgError ?? "TURSO_ORG_NAME must be set",
-            );
+          const deleted = await db
+            .delete(tenant)
+            .where(eq(tenant.id, id))
+            .returning({ id: tenant.id });
+          if (!deleted.length) {
+            return result.notFound("Tenant not found");
           }
-          const [token, tokenError] =
-            await services.environmentVariablesService.retrieve({
-              key: "TURSO_API_TOKEN",
-            });
-          if (tokenError !== null || !token) {
-            return result.internalServerError(
-              tokenError ?? "TURSO_API_TOKEN must be set",
-            );
+          return result.ok({ deleted: true });
+        } finally {
+          db.$client.close();
+        }
+      },
+    ),
+    offboardCloud: layer({ input: offboardInput, output: offboardOutput })(
+      async function ({ id }, { utilities, services }) {
+        const [org, orgError] =
+          await services.environmentVariablesService.retrieve({
+            key: "TURSO_ORG_NAME",
+          });
+        if (orgError !== null || !org) {
+          return result.internalServerError(
+            orgError ?? "TURSO_ORG_NAME must be set",
+          );
+        }
+        const [token, tokenError] =
+          await services.environmentVariablesService.retrieve({
+            key: "TURSO_API_TOKEN",
+          });
+        if (tokenError !== null || !token) {
+          return result.internalServerError(
+            tokenError ?? "TURSO_API_TOKEN must be set",
+          );
+        }
+        const [db, error] = await utilities.database({ tenantId: "internal" });
+        if (error !== null) {
+          return result.internalServerError(error);
+        }
+        try {
+          const existing = await db
+            .select({ id: tenant.id })
+            .from(tenant)
+            .where(eq(tenant.id, id));
+          if (!existing.length) {
+            return result.notFound("Tenant not found");
           }
           await createClient({ org, token }).databases.delete(id);
+          const deleted = await db
+            .delete(tenant)
+            .where(eq(tenant.id, id))
+            .returning({ id: tenant.id });
+          if (!deleted.length) {
+            return result.notFound("Tenant not found");
+          }
+          return result.ok({ deleted: true });
+        } finally {
+          db.$client.close();
         }
-        const deleted = await db
-          .delete(tenant)
-          .where(eq(tenant.id, id))
-          .returning({ id: tenant.id });
-        if (deleted.length === 0) {
-          return result.notFound("Tenant not found");
-        }
-        return result.ok({ deleted: true });
-      } catch (error) {
-        return result.internalServerError(
-          error instanceof Error ? error.message : String(error),
-        );
-      } finally {
-        db.$client.close();
-      }
-    }),
+      },
+    ),
   };
 });
