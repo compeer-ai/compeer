@@ -3,41 +3,28 @@ import { externalResult, type ExternalResult } from "./externalResult";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type HeadersInit = NonNullable<ConstructorParameters<typeof Headers>[0]>;
-type ResponseType = `${RequestMimeType}`;
 type RequestOptions = {
   headers?: HeadersInit;
   abortController?: AbortController;
 };
-type RequestDefinition<
-  M extends Method,
-  T extends ResponseType,
-  I extends Schema,
-  O extends Schema,
-> = (M extends Method.HEAD ? { input?: never } : { input: I }) &
-  (T extends "application/json" ? { output: O } : { output?: never });
+type RequestSchema = Schema | null;
+type RequestValue<S extends RequestSchema> = S extends Schema
+  ? v.InferInput<S>
+  : never;
+type ResponseValue<S extends RequestSchema | undefined> = S extends Schema
+  ? v.InferOutput<S>
+  : undefined;
 type RequestFunction<
-  M extends Method,
-  T extends ResponseType,
-  I extends Schema,
-  O extends Schema,
-> = M extends Method.HEAD
+  I extends RequestSchema,
+  O extends RequestSchema | undefined,
+> = I extends null
   ? (
       options?: RequestOptions,
-    ) => Promise<
-      ExternalResult<
-        T extends "text/plain" ? string : v.InferOutput<O>,
-        unknown
-      >
-    >
+    ) => Promise<ExternalResult<ResponseValue<O>, unknown>>
   : (
-      input: v.InferInput<I>,
+      input: RequestValue<I>,
       options?: RequestOptions,
-    ) => Promise<
-      ExternalResult<
-        T extends "text/plain" ? string : v.InferOutput<O>,
-        unknown
-      >
-    >;
+    ) => Promise<ExternalResult<ResponseValue<O>, unknown>>;
 
 export enum RequestMimeType {
   JSON = "application/json",
@@ -56,6 +43,23 @@ enum Method {
 
 const QUERY_VALUE_SCHEMA = v.union([v.string(), v.number(), v.boolean()]);
 const LEADING_SLASHES = /^\/+/;
+
+function schemaMimeType(schema: RequestSchema): RequestMimeType | null {
+  if (schema === null) {
+    return null;
+  }
+  if (schema.type === "string") {
+    return RequestMimeType.TEXT;
+  }
+  if (
+    ["object", "loose_object", "strict_object", "object_with_rest"].includes(
+      schema.type,
+    )
+  ) {
+    return RequestMimeType.JSON;
+  }
+  throw new TypeError(`Unsupported client schema type: ${schema.type}`);
+}
 
 function appendQuery(url: URL, value: unknown) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -80,52 +84,63 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
     base.pathname += "/";
   }
 
-  function buildRequest<M extends Method, T extends ResponseType>(
-    method: M,
-    path: string,
-    responseType: T,
-  ) {
-    function defineRequest<I extends Schema, O extends Schema>(
-      definition: RequestDefinition<M, T, I, O>,
-    ): RequestFunction<M, T, I, O> {
+  function defineMethod<M extends Method>(method: M) {
+    function defineRequest<
+      I extends RequestSchema,
+      O extends RequestSchema | undefined = undefined,
+    >(definition: {
+      path: string;
+      input: M extends Method.HEAD ? null : I;
+      output?: O;
+    }): RequestFunction<M extends Method.HEAD ? null : I, O> {
+      const inputType = schemaMimeType(definition.input);
+      const outputType =
+        definition.output === undefined ||
+        definition.output?.type === "undefined"
+          ? null
+          : schemaMimeType(definition.output);
       async function executeRequest(
-        inputOrOptions?: v.InferInput<I> | RequestOptions,
+        inputOrOptions?: unknown,
         requestOptions?: RequestOptions,
       ): Promise<ExternalResult<unknown, unknown>> {
-        let options = requestOptions;
-        if (method === Method.HEAD) {
-          options = inputOrOptions as RequestOptions | undefined;
-        }
+        const options =
+          definition.input === null
+            ? (inputOrOptions as RequestOptions | undefined)
+            : requestOptions;
         let value: unknown;
-        if (method !== Method.HEAD && definition.input) {
-          const parsedInput = v.safeParse(definition.input, inputOrOptions);
-          if (!parsedInput.success) {
-            return externalResult.error(parsedInput.issues);
+        if (definition.input !== null) {
+          const parsed = v.safeParse(definition.input, inputOrOptions);
+          if (!parsed.success) {
+            return externalResult.error(parsed.issues);
           }
-          value = parsedInput.output;
+          value = parsed.output;
         }
-
         let response: Response;
         try {
-          const url = new URL(path.replace(LEADING_SLASHES, ""), base);
-          if (method === Method.GET) {
+          const url = new URL(
+            definition.path.replace(LEADING_SLASHES, ""),
+            base,
+          );
+          if (method === Method.GET && definition.input !== null) {
             appendQuery(url, value);
           }
-          const hasBody = method !== Method.GET && method !== Method.HEAD;
           const headers = new Headers(options?.headers);
-          if (!headers.has("Accept")) {
-            headers.set("Accept", responseType);
+          if (outputType !== null && !headers.has("Accept")) {
+            headers.set("Accept", outputType);
           }
-          if (!headers.has("Content-Type")) {
-            headers.set("Content-Type", responseType);
+          const hasBody =
+            method !== Method.GET &&
+            method !== Method.HEAD &&
+            inputType !== null;
+          if (hasBody && !headers.has("Content-Type")) {
+            headers.set("Content-Type", inputType);
           }
           let body: string | undefined;
           if (hasBody) {
-            if (responseType === RequestMimeType.TEXT) {
-              body = String(value);
-            } else {
-              body = JSON.stringify(value);
-            }
+            body =
+              inputType === RequestMimeType.TEXT
+                ? String(value)
+                : JSON.stringify(value);
           }
           response = await globalThis.fetch(url, {
             method,
@@ -136,16 +151,24 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         } catch (error) {
           return externalResult.error(error);
         }
-
+        if (!response.ok) {
+          return externalResult.errorWithStatus(response.status)(
+            `Body yielied for a ${response.status} status code`,
+          );
+        }
+        if (definition.output == null) {
+          return externalResult.ok(undefined);
+        }
         let body: unknown;
         try {
-          const hasEmptyBody =
+          if (
+            outputType === null ||
             method === Method.HEAD ||
             response.status === 204 ||
-            response.status === 205;
-          if (hasEmptyBody) {
-            body = responseType === RequestMimeType.TEXT ? "" : undefined;
-          } else if (responseType === RequestMimeType.TEXT) {
+            response.status === 205
+          ) {
+            body = outputType === RequestMimeType.TEXT ? "" : undefined;
+          } else if (outputType === RequestMimeType.TEXT) {
             body = await response.text();
           } else {
             body = await response.json();
@@ -153,38 +176,19 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         } catch (error) {
           return externalResult.errorWithStatus(response.status)(error);
         }
-
-        if (!response.ok) {
-          return externalResult.errorWithStatus(response.status)(
-            `Body yielied for a ${response.status} status code`,
-          );
+        const parsed = v.safeParse(definition.output, body);
+        if (!parsed.success) {
+          return externalResult.errorWithStatus(response.status)(parsed.issues);
         }
-        if (responseType === RequestMimeType.TEXT) {
-          return externalResult.ok(body);
-        }
-        const parsedOutput = v.safeParse(definition.output as O, body);
-        if (!parsedOutput.success) {
-          return externalResult.errorWithStatus(response.status)(
-            parsedOutput.issues,
-          );
-        }
-        return externalResult.ok(parsedOutput.output);
+        return externalResult.ok(parsed.output);
       }
-      return executeRequest as RequestFunction<M, T, I, O>;
+      return executeRequest as RequestFunction<
+        M extends Method.HEAD ? null : I,
+        O
+      >;
     }
     return defineRequest;
   }
-
-  function defineMethod<M extends Method>(method: M) {
-    function defineEndpoint<T extends ResponseType>(
-      path: string,
-      responseType: T,
-    ) {
-      return buildRequest(method, path, responseType);
-    }
-    return defineEndpoint;
-  }
-
   const request = {
     get: defineMethod(Method.GET),
     head: defineMethod(Method.HEAD),
@@ -194,11 +198,9 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
     delete: defineMethod(Method.DELETE),
     options: defineMethod(Method.OPTIONS),
   };
-
-  function defineClient<
+  return function defineClient<
     H extends Record<string, (...args: never[]) => unknown>,
   >(defineRequests: (helpers: { request: typeof request }) => H): H {
     return defineRequests({ request });
-  }
-  return defineClient;
+  };
 }
