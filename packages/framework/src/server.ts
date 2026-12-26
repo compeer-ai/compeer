@@ -6,7 +6,10 @@ import type { EntrypointOptions } from "./context";
 import { layerSchemas, serviceDependencies } from "./exposedService";
 import { result } from "./result";
 import { utilitySchemas } from "./utility";
-import { documentation, type Documented } from "./documentation";
+import {
+  documentation as _documentation,
+  type Documented,
+} from "./documentation";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((
@@ -199,7 +202,7 @@ function buildTopology(services: Record<string, ExposedService>) {
       utilities[name] = {
         input,
         output,
-        documentation: documentedUtility?.[documentation],
+        documentation: documentedUtility?.[_documentation],
       };
     }
     const repositories: Record<string, RepositoryTopology> =
@@ -221,12 +224,12 @@ function buildTopology(services: Record<string, ExposedService>) {
       repositories[name] = {
         methods,
         documentation: (repository as Documented | null | undefined)?.[
-          documentation
+          _documentation
         ],
       };
     }
     const serviceTopology: ServiceTopology = {
-      documentation: service[documentation],
+      documentation: service[_documentation],
       utilities,
       repositories,
       layers: Object.create(null),
@@ -234,7 +237,7 @@ function buildTopology(services: Record<string, ExposedService>) {
     topology.exposedServices[serviceName] = serviceTopology;
     for (const [name, layer] of Object.entries(service)) {
       serviceTopology.layers[name] = {
-        documentation: layer[documentation],
+        documentation: layer[_documentation],
         input: toJsonSchema(layer[layerSchemas].input, {
           target: "draft-2020-12",
           typeMode: "input",
