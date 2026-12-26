@@ -20,6 +20,7 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
+import { documentationKey } from "./documentation";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
@@ -138,8 +139,10 @@ export function createExposedService<
       }
       const layer = executeLayer as typeof executeLayer & {
         [layerSchemas]: { input: I; output: O };
+        [documentationKey]: string | undefined;
       };
       layer[layerSchemas] = { input, output };
+      layer[documentationKey] = layerDocumentation;
       return layer;
     }
     return defineLayer;
@@ -162,12 +165,11 @@ export function createExposedService<
         loggers: serviceLoggers,
         documentation,
       }),
-    } as H & {
-      [serviceDependencies]: { utilities: U; repositories: Repositories };
-    };
-    service[serviceDependencies] = {
-      utilities: serviceUtilities,
-      repositories: serviceRepositories,
+      [documentationKey]: documentation,
+      [serviceDependencies]: {
+        utilities: serviceUtilities,
+        repositories: serviceRepositories,
+      },
     };
     return bindService(service);
   }

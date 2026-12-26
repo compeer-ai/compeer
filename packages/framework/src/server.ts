@@ -6,19 +6,37 @@ import type { EntrypointOptions } from "./context";
 import { layerSchemas, serviceDependencies } from "./exposedService";
 import { result } from "./result";
 import { utilitySchemas } from "./utility";
+import { documentationKey, type Documented } from "./documentation";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((
   input: never,
   context: never,
-) => Promise<ExposedResult<unknown, unknown>>) & {
-  [layerSchemas]: { input: Schema; output: Schema };
-};
-type ExposedService = Record<string, Layer> & {
-  [serviceDependencies]?: {
-    utilities: Record<string, unknown>;
-    repositories: Record<string, unknown>;
+) => Promise<ExposedResult<unknown, unknown>>) &
+  Documented & {
+    [layerSchemas]: { input: Schema; output: Schema };
   };
+type ExposedService = Record<string, Layer> &
+  Documented & {
+    [serviceDependencies]?: {
+      utilities: Record<string, unknown>;
+      repositories: Record<string, unknown>;
+    };
+  };
+type SchemaTopology = {
+  input: unknown;
+  output: unknown;
+  documentation: string | undefined;
+};
+type RepositoryTopology = {
+  methods: string[];
+  documentation: string | undefined;
+};
+type ServiceTopology = {
+  documentation: string | undefined;
+  utilities: Record<string, SchemaTopology>;
+  repositories: Record<string, RepositoryTopology>;
+  layers: Record<string, SchemaTopology>;
 };
 
 const HttpMethod = {
@@ -147,26 +165,22 @@ function buildOpenApi(services: Record<string, ExposedService>) {
 }
 
 function buildTopology(services: Record<string, ExposedService>) {
-  const topology: {
-    exposedServices: Record<
-      string,
-      {
-        utilities: Record<string, { input: unknown; output: unknown }>;
-        repositories: Record<string, { methods: string[] }>;
-        layers: Record<string, { input: unknown; output: unknown }>;
-      }
-    >;
-  } = { exposedServices: Object.create(null) };
+  const topology: { exposedServices: Record<string, ServiceTopology> } = {
+    exposedServices: Object.create(null),
+  };
   for (const [serviceName, service] of Object.entries(services)) {
     const dependencies = service[serviceDependencies];
-    const utilities: Record<string, { input: unknown; output: unknown }> =
-      Object.create(null);
+    const utilities: Record<string, SchemaTopology> = Object.create(null);
     for (const [name, utility] of Object.entries(
       dependencies?.utilities ?? {},
     )) {
-      const metadata = (
-        utility as { [utilitySchemas]?: { input: Schema; output?: Schema } }
-      )?.[utilitySchemas];
+      const documentedUtility = utility as
+        | (Documented & {
+            [utilitySchemas]?: { input: Schema; output?: Schema };
+          })
+        | null
+        | undefined;
+      const metadata = documentedUtility?.[utilitySchemas];
       function convertUtilitySchema(
         schema: Schema | undefined,
         typeMode: "input" | "output",
@@ -182,9 +196,13 @@ function buildTopology(services: Record<string, ExposedService>) {
       }
       const input = convertUtilitySchema(metadata?.input, "input");
       const output = convertUtilitySchema(metadata?.output, "output");
-      utilities[name] = { input, output };
+      utilities[name] = {
+        input,
+        output,
+        documentation: documentedUtility?.[documentationKey],
+      };
     }
-    const repositories: Record<string, { methods: string[] }> =
+    const repositories: Record<string, RepositoryTopology> =
       Object.create(null);
     for (const [name, repository] of Object.entries(
       dependencies?.repositories ?? {},
@@ -200,19 +218,23 @@ function buildTopology(services: Record<string, ExposedService>) {
           );
         });
       }
-      repositories[name] = { methods };
+      repositories[name] = {
+        methods,
+        documentation: (repository as Documented | null | undefined)?.[
+          documentationKey
+        ],
+      };
     }
-    const serviceTopology = {
+    const serviceTopology: ServiceTopology = {
+      documentation: service[documentationKey],
       utilities,
       repositories,
-      layers: Object.create(null) as Record<
-        string,
-        { input: unknown; output: unknown }
-      >,
+      layers: Object.create(null),
     };
     topology.exposedServices[serviceName] = serviceTopology;
     for (const [name, layer] of Object.entries(service)) {
       serviceTopology.layers[name] = {
+        documentation: layer[documentationKey],
         input: toJsonSchema(layer[layerSchemas].input, {
           target: "draft-2020-12",
           typeMode: "input",

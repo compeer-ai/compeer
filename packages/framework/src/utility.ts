@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { result, type Result } from "./result";
+import { documentationKey } from "./documentation";
 import {
   bindContext,
   bindDependencies,
@@ -102,6 +103,7 @@ export function createUtility<
   const utilities = options?.utilities ?? ({} as U);
   const repositories = options?.repositories ?? ({} as Repositories);
   const services = options?.services ?? ({} as Services);
+  const documentation = options?.documentation;
 
   function defineUtility<R extends Result<unknown, unknown>>(
     handler: (
@@ -124,7 +126,7 @@ export function createUtility<
         utilities: bindDependencies(utilities, context),
         repositories: bindRepositories(repositories, context),
         services: bindDependencies(services, context),
-        documentation: options?.documentation,
+        documentation,
       });
       if (handled[1] !== null || !output) {
         return handled;
@@ -138,8 +140,10 @@ export function createUtility<
 
     const utility = executeUtility as typeof executeUtility & {
       [utilitySchemas]: { input: I; output: Schema | undefined };
+      [documentationKey]: string | undefined;
     };
     utility[utilitySchemas] = { input, output };
+    utility[documentationKey] = documentation;
     Object.defineProperty(utility, bindContext, {
       value: function (context: unknown) {
         return function (value: v.InferInput<I>) {
