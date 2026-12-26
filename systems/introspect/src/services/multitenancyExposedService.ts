@@ -29,21 +29,27 @@ export const multitenancyExposedService = createExposedService({
             'Context value "libsqlAdminUrl" is missing',
           );
         }
-        const admin = services.libsqlAdminClient;
         const [db, error] = await utilities.database({ tenantId: "internal" });
         if (error !== null) {
           return result.internalServerError(error);
         }
         try {
-          const id = crypto.randomUUID();
-          await db.transaction(async function (tx) {
-            await tx.insert(tenant).values({ id, name });
-            const [, createError] = await admin.createNamespace(id)({});
+          const record = await db.transaction(async function (tx) {
+            const [record] = await tx
+              .insert(tenant)
+              .values({ name })
+              .returning();
+            if (!services.libsqlAdminClient) {
+              throw new Error('Context value "libsqlAdminUrl" is missing');
+            }
+            const [, createError] =
+              await services.libsqlAdminClient.createNamespace(record.id)({});
             if (createError !== null) {
               throw new Error(JSON.stringify(createError));
             }
+            return record;
           });
-          return result.ok({ id, name });
+          return result.ok(record);
         } catch (error) {
           return result.internalServerError(
             error instanceof Error ? error.message : String(error),
@@ -78,14 +84,18 @@ export const multitenancyExposedService = createExposedService({
           return result.internalServerError(error);
         }
         try {
-          const id = crypto.randomUUID();
-          await db.transaction(async function (tx) {
-            await tx.insert(tenant).values({ id, name });
-            await createClient({ org, token }).databases.create(id, {
+          const record = await db.transaction(async function (tx) {
+            const [record] = await tx
+              .insert(tenant)
+              .values({ name })
+              .returning();
+            const { databases } = createClient({ org, token });
+            await databases.create(record.id, {
               group: "default",
             });
+            return record;
           });
-          return result.ok({ id, name });
+          return result.ok(record);
         } catch (error) {
           return result.internalServerError(
             error instanceof Error ? error.message : String(error),
@@ -164,11 +174,17 @@ export const multitenancyExposedService = createExposedService({
           if (!existing.length) {
             return result.notFound("Tenant not found");
           }
-          await createClient({ org, token }).databases.delete(id);
-          const deleted = await db
-            .delete(tenant)
-            .where(eq(tenant.id, id))
-            .returning({ id: tenant.id });
+          const { databases } = createClient({ org, token });
+          const deleted = await db.transaction(async function (tx) {
+            const [, rows] = await Promise.all([
+              databases.delete(id),
+              tx
+                .delete(tenant)
+                .where(eq(tenant.id, id))
+                .returning({ id: tenant.id }),
+            ]);
+            return rows;
+          });
           if (!deleted.length) {
             return result.notFound("Tenant not found");
           }
