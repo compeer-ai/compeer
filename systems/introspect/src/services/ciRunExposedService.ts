@@ -1,35 +1,39 @@
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { tenantMiddleware } from "@/middlewares/tenantMiddleware";
-import { introspectionRepository } from "@/repositories/introspectionRepository";
-import {
-  introspectionInsertSchema,
-  introspectionSelectSchema,
-} from "@/schemas/introspectionSchema";
+import { ciRunRepository } from "@/repositories/ciRunRepository";
 import { paginationSchema } from "@/schemas/paginationSchema";
 
-export const introspectionService = createExposedService({
+const recordSchema = v.object({
+  id: v.string(),
+  url: v.string(),
+  sourceSystem: v.picklist(["GITHUB", "GITLAB", "BITBUCKET"]),
+  timestamp: v.date(),
+});
+
+export const ciRunExposedService = createExposedService({
   middleware: [tenantMiddleware],
-  repositories: { introspectionRepository },
+  repositories: { ciRunRepository },
 })(function ({ layer, result }) {
   return {
     create: layer({
-      input: introspectionInsertSchema,
-      output: v.object({ row: introspectionSelectSchema }),
+      input: v.object({
+        id: v.optional(v.pipe(v.string(), v.minLength(1))),
+        url: v.pipe(v.string(), v.minLength(1)),
+        sourceSystem: recordSchema.entries.sourceSystem,
+        timestamp: v.optional(v.date()),
+      }),
+      output: v.object({ value: v.unknown() }),
     })(async function (input, { repositories }) {
-      const [row, error] =
-        await repositories.introspectionRepository.createRecord(input);
-      if (error !== null) {
-        return result.internalServerError(error);
-      }
-      return result.ok({ row });
+      const value = await repositories.ciRunRepository.create(input);
+      return result.ok({ value });
     }),
     readAll: layer({
       input: paginationSchema,
-      output: v.object({ rows: v.array(introspectionSelectSchema) }),
+      output: v.object({ rows: v.array(recordSchema) }),
     })(async function (input, { repositories }) {
       const [rows, queryError] =
-        await repositories.introspectionRepository.readPage(input);
+        await repositories.ciRunRepository.readPage(input);
       if (queryError !== null) {
         return result.internalServerError(queryError);
       }
@@ -37,10 +41,10 @@ export const introspectionService = createExposedService({
     }),
     readById: layer({
       input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      output: v.object({ row: v.nullable(introspectionSelectSchema) }),
+      output: v.object({ row: v.nullable(recordSchema) }),
     })(async function (input, { repositories }) {
       const [row, queryError] =
-        await repositories.introspectionRepository.findById(input);
+        await repositories.ciRunRepository.findById(input);
       if (queryError !== null) {
         return result.internalServerError(queryError);
       }

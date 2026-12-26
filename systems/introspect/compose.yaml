@@ -8,7 +8,6 @@ services:
     environment:
       TURSO_DATABASE_URL: "http://db:8080/dev/{tenantId}/"
       TURSO_AUTH_TOKEN: ""
-      LIBSQL_ADMIN_URL: "http://db:9090"
     depends_on:
       - db
 
