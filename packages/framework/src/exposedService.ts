@@ -3,11 +3,13 @@ import { exposedResult, type ExposedResult } from "./exposedResult";
 import type { ObjectSchema } from "./objectSchema";
 import {
   executeMiddleware,
-  type MiddlewareArguments,
-  type MiddlewareContext,
   type MiddlewareError,
   type MiddlewareFactory,
 } from "./middleware";
+import type {
+  InferredServiceContext,
+  ServiceContextArguments,
+} from "./context";
 import type { Result } from "./result";
 import {
   bindDependencies,
@@ -68,13 +70,13 @@ export function createExposedService<
           repositories: BoundRepositories<Repositories>;
           services: BoundDependencies<Services>;
           loggers: Loggers;
-          context: MiddlewareContext<M>;
+          context: InferredServiceContext<M, U, Repositories, Services>;
         },
       ) => R | Promise<R>,
     ) {
       async function executeLayer(
         value: v.InferInput<I>,
-        ...args: MiddlewareArguments<M>
+        ...args: ServiceContextArguments<M, U, Repositories, Services>
       ): Promise<
         ExposedResult<
           v.InferOutput<O>,
@@ -107,7 +109,12 @@ export function createExposedService<
             repositories: bindRepositories(serviceRepositories, context),
             services: bindDependencies(serviceServices, context),
             loggers: serviceLoggers,
-            context: context as MiddlewareContext<M>,
+            context: context as InferredServiceContext<
+              M,
+              U,
+              Repositories,
+              Services
+            >,
           });
           const [outputValue, error] = result;
           if (error !== null) {

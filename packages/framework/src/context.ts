@@ -1,5 +1,8 @@
 import * as v from "valibot";
 import type { ObjectSchema } from "./objectSchema";
+import type { Injected } from "./inject";
+import type { BoundServiceMarker } from "./dependencies";
+import type { MiddlewareFactory } from "./middleware";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 const contextSchema = Symbol("contextSchema");
@@ -24,6 +27,44 @@ type UnionToIntersection<U> = (
   ? I
   : never;
 
+type DependencyContext<T> =
+  T extends Injected<infer C, infer R>
+    ? C | (R extends BoundServiceMarker ? ServiceContext<R> : never)
+    : T extends BoundServiceMarker
+      ? ServiceContext<T>
+      : never;
+
+type DependencyContexts<T> = {
+  [K in keyof T]: DependencyContext<T[K]>;
+}[keyof T];
+
+export type ServiceContextUnion<
+  M extends readonly MiddlewareFactory[],
+  U,
+  R,
+  S,
+> =
+  | Parameters<M[number]>[0]
+  | DependencyContexts<U>
+  | DependencyContexts<R>
+  | DependencyContexts<S>;
+
+export type ServiceContextArguments<
+  M extends readonly MiddlewareFactory[],
+  U,
+  R,
+  S,
+> = [ServiceContextUnion<M, U, R, S>] extends [never]
+  ? [context?: unknown]
+  : [context: UnionToIntersection<ServiceContextUnion<M, U, R, S>>];
+
+export type InferredServiceContext<
+  M extends readonly MiddlewareFactory[],
+  U,
+  R,
+  S,
+> = UnionToIntersection<ServiceContextUnion<M, U, R, S>>;
+
 type RequiredContext<S> = UnionToIntersection<ContextUnion<S>>;
 
 export type EntrypointOptions<S, Source> = [ContextUnion<S>] extends [never]
@@ -36,19 +77,18 @@ export type EntrypointOptions<S, Source> = [ContextUnion<S>] extends [never]
       },
     ];
 
-export type Context<T extends ObjectSchema> = {
-  readonly [contextSchema]: T;
-  set<K extends keyof v.InferInput<T> & string>(
-    key: K,
-    value: v.InferInput<T>[K],
-  ): void;
-  get<K extends keyof v.InferOutput<T> & string>(
-    key: K,
-  ): v.InferOutput<T>[K] | undefined;
-  require<K extends keyof v.InferOutput<T> & string>(
-    key: K,
-  ): NonNullable<v.InferOutput<T>[K]>;
-  delete<K extends keyof v.InferInput<T> & string>(key: K): void;
+type ContextFields<I, O> = {
+  set<K extends keyof I & string>(key: K, value: I[K]): void;
+  get<K extends keyof O & string>(key: K): O[K] | undefined;
+  require<K extends keyof O & string>(key: K): NonNullable<O[K]>;
+  delete<K extends keyof I & string>(key: K): void;
+};
+
+export type Context<T extends ObjectSchema> = ContextFields<
+  v.InferInput<T>,
+  v.InferOutput<T>
+> & {
+  readonly [contextSchema]: T extends { readonly entries: infer E } ? E : never;
 };
 
 export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
@@ -95,7 +135,7 @@ export function createContext<T extends ObjectSchema>(schema: T): Context<T> {
   }
 
   return {
-    [contextSchema]: schema,
+    [contextSchema]: objectSchema.entries as Context<T>[typeof contextSchema],
     set,
     get,
     require: _require,
