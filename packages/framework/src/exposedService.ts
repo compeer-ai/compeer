@@ -42,12 +42,14 @@ export function createExposedService<
   loggers,
   services,
   middleware,
+  documentation,
 }: {
   utilities?: U;
   repositories?: Repositories;
   loggers?: Loggers;
   services?: Services;
   middleware?: M;
+  documentation?: string;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
@@ -58,9 +60,11 @@ export function createExposedService<
   function layer<I extends ObjectSchema, O extends ObjectSchema>({
     input,
     output,
+    documentation: layerDocumentation = documentation,
   }: {
     input: I;
     output: O;
+    documentation?: string;
   }) {
     function defineLayer<R extends ExposedResult<v.InferInput<O>, unknown>>(
       execute: (
@@ -70,6 +74,7 @@ export function createExposedService<
           repositories: BoundRepositories<Repositories>;
           services: BoundDependencies<Services>;
           loggers: Loggers;
+          documentation: string | undefined;
           context: InferredServiceContext<M, U, Repositories, Services>;
         },
       ) => R | Promise<R>,
@@ -109,6 +114,7 @@ export function createExposedService<
             repositories: bindRepositories(serviceRepositories, context),
             services: bindDependencies(serviceServices, context),
             loggers: serviceLoggers,
+            documentation: layerDocumentation,
             context: context as InferredServiceContext<
               M,
               U,
@@ -146,6 +152,7 @@ export function createExposedService<
       layer: typeof layer;
       result: typeof exposedResult;
       loggers: Loggers;
+      documentation: string | undefined;
     }) => H,
   ): H & BoundServiceMarker {
     const service = {
@@ -153,6 +160,7 @@ export function createExposedService<
         layer,
         result: exposedResult,
         loggers: serviceLoggers,
+        documentation,
       }),
     } as H & {
       [serviceDependencies]: { utilities: U; repositories: Repositories };

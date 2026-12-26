@@ -1,3 +1,5 @@
+/// <reference path="./markdown.d.ts" />
+
 export { createExposedService } from "./src/exposedService";
 export { createClient, RequestMimeType } from "./src/client";
 export { externalResult, type ExternalResult } from "./src/externalResult";

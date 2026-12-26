@@ -21,6 +21,7 @@ type UtilityOptions<
   utilities?: U;
   repositories?: Repositories;
   services?: Services;
+  documentation?: string;
 };
 type UtilityHelpers<
   L extends Record<string, unknown>,
@@ -33,6 +34,7 @@ type UtilityHelpers<
   utilities: BoundDependencies<U>;
   repositories: BoundRepositories<Repositories>;
   services: BoundDependencies<Services>;
+  documentation: string | undefined;
 };
 
 export const utilitySchemas = Symbol("utilitySchemas");
@@ -122,6 +124,7 @@ export function createUtility<
         utilities: bindDependencies(utilities, context),
         repositories: bindRepositories(repositories, context),
         services: bindDependencies(services, context),
+        documentation: options?.documentation,
       });
       if (handled[1] !== null || !output) {
         return handled;

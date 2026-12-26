@@ -37,12 +37,14 @@ export function createService<
   loggers,
   services,
   middleware,
+  documentation,
 }: {
   utilities?: U;
   repositories?: Repositories;
   loggers?: Loggers;
   services?: Services;
   middleware?: M;
+  documentation?: string;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
@@ -50,7 +52,13 @@ export function createService<
   const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
 
-  function layer<T extends ObjectSchema>({ input: inputSchema }: { input: T }) {
+  function layer<T extends ObjectSchema>({
+    input: inputSchema,
+    documentation: layerDocumentation = documentation,
+  }: {
+    input: T;
+    documentation?: string;
+  }) {
     function defineLayer<R extends Result<unknown, unknown>>(
       execute: (
         input: v.InferOutput<T>,
@@ -59,6 +67,7 @@ export function createService<
           repositories: BoundRepositories<Repositories>;
           services: BoundDependencies<Services>;
           loggers: Loggers;
+          documentation: string | undefined;
           context: InferredServiceContext<M, U, Repositories, Services>;
         },
       ) => R | Promise<R>,
@@ -87,6 +96,7 @@ export function createService<
             repositories: bindRepositories(serviceRepositories, context),
             services: bindDependencies(serviceServices, context),
             loggers: serviceLoggers,
+            documentation: layerDocumentation,
             context: context as InferredServiceContext<
               M,
               U,
@@ -109,6 +119,7 @@ export function createService<
       result: typeof result;
       repositories: Repositories;
       loggers: Loggers;
+      documentation: string | undefined;
     }) => H,
   ): H & BoundServiceMarker {
     return bindService({
@@ -117,6 +128,7 @@ export function createService<
         result,
         repositories: serviceRepositories,
         loggers: serviceLoggers,
+        documentation,
       }),
     });
   }
