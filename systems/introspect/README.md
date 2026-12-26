@@ -4,12 +4,15 @@
 
 Provision and migrate an internal database at the URL obtained by replacing
 `{tenantId}` with `internal` in `TURSO_DATABASE_URL`. It stores tenant
-configuration in its `multitenancy` table. Create a tenant with
+configuration in its `tenant` table. Create a tenant with
 `POST /multitenancyExposedService/onboard` and JSON `{"name":"Example"}`;
 the response contains its UUID and name. Remove its configuration with
 `POST /multitenancyExposedService/offboard` and JSON `{"id":"<uuid>"}`.
-These operations do not provision or delete tenant databases. Provision and
-migrate those separately before using the tenant's other services.
+These operations create and delete the corresponding database: when
+`LIBSQL_ADMIN_URL` is set, they use its self-hosted libSQL namespace API;
+otherwise they use Turso with `TURSO_ORG_NAME` and `TURSO_API_TOKEN` (and an
+existing `default` group). Run the tenant migrations separately before using
+the tenant's other services.
 
 ## Local Docker deployment
 

@@ -21,6 +21,10 @@ export const server = createServer(
       if (tenantId && v.safeParse(tenantIdSchema, tenantId).success) {
         context.set("tenantId", tenantId);
       }
+      const adminUrl = process.env.LIBSQL_ADMIN_URL;
+      if (adminUrl) {
+        context.set("libsqlAdminUrl", adminUrl);
+      }
       return context;
     },
   },

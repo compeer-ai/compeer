@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-export const multitenancy = sqliteTable("multitenancy", {
+export const tenant = sqliteTable("tenant", {
   id: text("id")
     .primaryKey()
     .$defaultFn(function () {

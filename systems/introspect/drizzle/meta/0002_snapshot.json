@@ -120,8 +120,8 @@
         }
       }
     },
-    "multitenancy": {
-      "name": "multitenancy",
+    "tenant": {
+      "name": "tenant",
       "columns": {
         "id": {
           "name": "id",
