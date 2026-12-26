@@ -1,7 +1,6 @@
 import * as v from "valibot";
 import { result, type Result } from "./result";
-// todo: `as _documentation
-import { documentation as documentationKey } from "./documentation";
+import { documentation as _documentation } from "./documentation";
 import {
   bindContext,
   bindDependencies,
@@ -141,10 +140,10 @@ export function createUtility<
 
     const utility = executeUtility as typeof executeUtility & {
       [utilitySchemas]: { input: I; output: Schema | undefined };
-      [documentationKey]: string | undefined;
+      [_documentation]: string | undefined;
     };
     utility[utilitySchemas] = { input, output };
-    utility[documentationKey] = documentation;
+    utility[_documentation] = documentation;
     Object.defineProperty(utility, bindContext, {
       value: function (context: unknown) {
         return function (value: v.InferInput<I>) {

@@ -6,8 +6,7 @@ import {
 } from "drizzle-valibot";
 import * as v from "valibot";
 import { result, type Result } from "./result";
-// todo: as _documentation
-import { documentation as documentationKey } from "./documentation";
+import { documentation as _documentation } from "./documentation";
 
 type UpdateValues<T extends Table> = {
   [K in keyof T["$inferInsert"]]?: T["$inferInsert"][K] | SQL;
@@ -130,7 +129,7 @@ export function createRepository<
 
   const defaults = {
     ...createRepositorySchemas(table),
-    [documentationKey]: documentation,
+    [_documentation]: documentation,
     create,
     read,
     readByPredicate,
