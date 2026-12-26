@@ -1,5 +1,21 @@
 # @compeer-ai/introspect-system
 
+## Tenant onboarding
+
+Provision and migrate an internal database at the URL obtained by replacing
+`{tenantId}` with `internal` in `TURSO_DATABASE_URL`. It stores tenant
+configuration in its `tenant` table. Create a tenant by sending JSON
+`{"name":"Example"}` to `POST /multitenancyExposedService/onboardCloud` for
+Turso or `POST /multitenancyExposedService/onboardSelfHosted` for libSQL. The
+response contains its UUID and name. Remove the tenant and its database with
+`POST /multitenancyExposedService/offboardCloud` or
+`POST /multitenancyExposedService/offboardSelfHosted`, respectively, using
+JSON `{"id":"<uuid>"}`.
+
+Set `TURSO_ORG_NAME` and `TURSO_API_TOKEN` for the cloud layers (which use an
+existing `default` group), or `LIBSQL_ADMIN_URL` for the self-hosted layers.
+Run the tenant migrations separately before using the tenant's other services.
+
 ## Local Docker deployment
 
 From the repository root, start the server and a persistent libSQL sidecar:
@@ -14,6 +30,8 @@ example, to provision the `local` tenant:
 ```sh
 curl -X POST http://localhost:9090/v1/namespaces/local/create
 docker compose -f systems/introspect/compose.yaml exec -e TURSO_DATABASE_URL=http://db:8080/dev/local/ server bun run db:migrate
+curl -X POST http://localhost:9090/v1/namespaces/internal/create
+docker compose -f systems/introspect/compose.yaml exec -e TURSO_DATABASE_URL=http://db:8080/dev/internal/ server bun run db:migrate
 curl http://localhost:3000/topology
 ```
 
@@ -57,12 +75,3 @@ at a trusted boundary before accepting requests.
 Provisioning and migrating tenant databases are separate operations. For
 `db:migrate`, set `TURSO_DATABASE_URL` to the actual URL of the tenant database
 being migrated rather than the server's URL template.
-
-The exposed `multitenancyService` provides two provisioning endpoints. Set
-`TURSO_ORG_NAME` and `TURSO_API_TOKEN` for `POST /multitenancyService/createTursoDatabase`,
-which accepts `{"name":"tenant-123","group":"default"}`; `group` is optional
-and defaults to `default`, which must already exist. For self-hosted sqld, set
-`LIBSQL_ADMIN_URL` to its admin endpoint (for example `http://db:9090`) and use
-`POST /multitenancyService/createSelfHostedDatabase` with
-`{"name":"tenant-123"}` and an optional `dumpUrl` field. Names use the tenant
-ID rules above. Provisioning does not run database migrations.

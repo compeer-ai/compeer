@@ -1,19 +1,32 @@
 import { sql } from "drizzle-orm";
 import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+export const tenant = sqliteTable("tenant", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(function () {
+      return crypto.randomUUID();
+    }),
+  name: text("name").notNull(),
+});
+
 export const instances = sqliteTable("instances", {
-  id: text("id").primaryKey().$defaultFn(function () {
-    return crypto.randomUUID();
-  }),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(function () {
+      return crypto.randomUUID();
+    }),
   name: text("name").notNull(),
 });
 
 export const introspections = sqliteTable(
   "introspections",
   {
-    id: text("id").primaryKey().$defaultFn(function () {
-      return crypto.randomUUID();
-    }),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(function () {
+        return crypto.randomUUID();
+      }),
     version: integer("version").$type<1>().notNull(),
     value: text("value", { mode: "json" }).$type<unknown>().notNull(),
     timestamp: integer("timestamp", { mode: "timestamp_ms" })
@@ -31,9 +44,11 @@ export const introspections = sqliteTable(
 export const ciRuns = sqliteTable(
   "ci_runs",
   {
-    id: text("id").primaryKey().$defaultFn(function () {
-      return crypto.randomUUID();
-    }),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(function () {
+        return crypto.randomUUID();
+      }),
     url: text("url").notNull(),
     sourceSystem: text("source_system", {
       enum: ["GITHUB", "GITLAB", "BITBUCKET"],

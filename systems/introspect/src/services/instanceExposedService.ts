@@ -4,7 +4,7 @@ import { tenantMiddleware } from "@/middlewares/tenantMiddleware";
 import { instanceRepository } from "@/repositories/instanceRepository";
 import { instanceInsertSchema } from "@/schemas/instanceSchema";
 
-export const instanceService = createExposedService({
+export const instanceExposedService = createExposedService({
   middleware: [tenantMiddleware],
   repositories: { instanceRepository },
 })(function ({ layer, result }) {

@@ -16,6 +16,12 @@ export const libsqlAdminClient = inject({ context: libsqlAdminContextSchema })(
             input: v.object({ dump_url: v.optional(v.string()) }),
           });
         },
+        deleteNamespace: function (name: string) {
+          return request.delete({
+            path: `v1/namespaces/${encodeURIComponent(name)}`,
+            input: null,
+          });
+        },
       };
     });
   },
