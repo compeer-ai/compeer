@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { result, type Result } from "./result";
-import { documentationKey } from "./documentation";
+// todo: `as _documentation
+import { documentation as documentationKey } from "./documentation";
 import {
   bindContext,
   bindDependencies,

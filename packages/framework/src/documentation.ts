@@ -1,5 +1,5 @@
-export const documentationKey = Symbol("documentation");
+export const documentation = Symbol("documentation");
 
 export type Documented = {
-  [documentationKey]?: string | undefined;
+  [documentation]?: string | undefined;
 };
