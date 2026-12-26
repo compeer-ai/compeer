@@ -6,6 +6,8 @@ import {
 } from "drizzle-valibot";
 import * as v from "valibot";
 import { result, type Result } from "./result";
+// todo: as _documentation
+import { documentation as documentationKey } from "./documentation";
 
 type UpdateValues<T extends Table> = {
   [K in keyof T["$inferInsert"]]?: T["$inferInsert"][K] | SQL;
@@ -51,7 +53,17 @@ export function createRepository<
   T extends Table,
   D extends Database<NoInfer<T>>,
   L extends Record<string, unknown> = Record<string, never>,
->({ db, table, loggers }: { db: D; table: T; loggers?: L }) {
+>({
+  db,
+  table,
+  loggers,
+  documentation,
+}: {
+  db: D;
+  table: T;
+  loggers?: L;
+  documentation?: string;
+}) {
   const repositoryLoggers = loggers ?? ({} as L);
   type InsertResult = NativeResult<
     ReturnType<ReturnType<D["insert"]>["values"]>
@@ -118,6 +130,7 @@ export function createRepository<
 
   const defaults = {
     ...createRepositorySchemas(table),
+    [documentationKey]: documentation,
     create,
     read,
     readByPredicate,
@@ -132,6 +145,7 @@ export function createRepository<
           db: D;
           table: T;
           loggers: L;
+          documentation: string | undefined;
         },
         input: v.InferOutput<S>,
       ) => R | Promise<R>,
@@ -149,6 +163,7 @@ export function createRepository<
             db,
             table,
             loggers: repositoryLoggers,
+            documentation,
           },
           parsed.output,
         );
@@ -165,6 +180,7 @@ export function createRepository<
       query: typeof query;
       result: typeof result;
       loggers: L;
+      documentation: string | undefined;
     }) => C & Record<Extract<keyof C, keyof typeof defaults>, never>,
   ) {
     const methods = defineQueries({
@@ -173,6 +189,7 @@ export function createRepository<
       query,
       result,
       loggers: repositoryLoggers,
+      documentation,
     });
 
     for (const name of Object.keys(methods)) {

@@ -20,6 +20,7 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
+import { documentation as _documentation } from "./documentation";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
@@ -42,12 +43,14 @@ export function createExposedService<
   loggers,
   services,
   middleware,
+  documentation,
 }: {
   utilities?: U;
   repositories?: Repositories;
   loggers?: Loggers;
   services?: Services;
   middleware?: M;
+  documentation?: string;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
@@ -58,9 +61,11 @@ export function createExposedService<
   function layer<I extends ObjectSchema, O extends ObjectSchema>({
     input,
     output,
+    documentation: layerDocumentation = documentation,
   }: {
     input: I;
     output: O;
+    documentation?: string;
   }) {
     function defineLayer<R extends ExposedResult<v.InferInput<O>, unknown>>(
       execute: (
@@ -70,6 +75,7 @@ export function createExposedService<
           repositories: BoundRepositories<Repositories>;
           services: BoundDependencies<Services>;
           loggers: Loggers;
+          documentation: string | undefined;
           context: InferredServiceContext<M, U, Repositories, Services>;
         },
       ) => R | Promise<R>,
@@ -109,6 +115,7 @@ export function createExposedService<
             repositories: bindRepositories(serviceRepositories, context),
             services: bindDependencies(serviceServices, context),
             loggers: serviceLoggers,
+            documentation: layerDocumentation,
             context: context as InferredServiceContext<
               M,
               U,
@@ -132,8 +139,10 @@ export function createExposedService<
       }
       const layer = executeLayer as typeof executeLayer & {
         [layerSchemas]: { input: I; output: O };
+        [_documentation]: string | undefined;
       };
       layer[layerSchemas] = { input, output };
+      layer[_documentation] = layerDocumentation;
       return layer;
     }
     return defineLayer;
@@ -146,6 +155,7 @@ export function createExposedService<
       layer: typeof layer;
       result: typeof exposedResult;
       loggers: Loggers;
+      documentation: string | undefined;
     }) => H,
   ): H & BoundServiceMarker {
     const service = {
@@ -153,13 +163,13 @@ export function createExposedService<
         layer,
         result: exposedResult,
         loggers: serviceLoggers,
+        documentation,
       }),
-    } as H & {
-      [serviceDependencies]: { utilities: U; repositories: Repositories };
-    };
-    service[serviceDependencies] = {
-      utilities: serviceUtilities,
-      repositories: serviceRepositories,
+      [_documentation]: documentation,
+      [serviceDependencies]: {
+        utilities: serviceUtilities,
+        repositories: serviceRepositories,
+      },
     };
     return bindService(service);
   }
