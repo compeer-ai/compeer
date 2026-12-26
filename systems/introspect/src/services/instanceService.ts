@@ -1,6 +1,6 @@
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import { tenantMiddleware } from "@/middleware/tenantMiddleware";
+import { tenantMiddleware } from "@/middlewares/tenantMiddleware";
 import { instanceRepository } from "@/repositories/instanceRepository";
 import { instanceInsertSchema } from "@/schemas/instanceSchema";
 

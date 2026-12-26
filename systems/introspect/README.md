@@ -57,3 +57,12 @@ at a trusted boundary before accepting requests.
 Provisioning and migrating tenant databases are separate operations. For
 `db:migrate`, set `TURSO_DATABASE_URL` to the actual URL of the tenant database
 being migrated rather than the server's URL template.
+
+The exposed `multitenancyService` provides two provisioning endpoints. Set
+`TURSO_ORG_NAME` and `TURSO_API_TOKEN` for `POST /multitenancyService/createTursoDatabase`,
+which accepts `{"name":"tenant-123","group":"default"}`; `group` is optional
+and defaults to `default`, which must already exist. For self-hosted sqld, set
+`LIBSQL_ADMIN_URL` to its admin endpoint (for example `http://db:9090`) and use
+`POST /multitenancyService/createSelfHostedDatabase` with
+`{"name":"tenant-123"}` and an optional `dumpUrl` field. Names use the tenant
+ID rules above. Provisioning does not run database migrations.

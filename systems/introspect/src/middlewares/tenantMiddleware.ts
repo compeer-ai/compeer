@@ -1,8 +1,8 @@
 import { createMiddleware, inject } from "@compeer-ai/framework";
-import { tenantContextSchema } from "@/schemas/tenantContextSchema";
+import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { database } from "@/utilities/database";
 
-export const tenantMiddleware = inject({ context: tenantContextSchema })(
+export const tenantMiddleware = inject({ context: serverContextSchema })(
   function ({ context }) {
     return createMiddleware({ context })(async function ({
       context,

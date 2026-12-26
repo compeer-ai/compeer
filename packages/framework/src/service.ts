@@ -2,11 +2,13 @@ import * as v from "valibot";
 import type { ObjectSchema } from "./objectSchema";
 import {
   executeMiddleware,
-  type MiddlewareArguments,
-  type MiddlewareContext,
   type MiddlewareError,
   type MiddlewareFactory,
 } from "./middleware";
+import type {
+  InferredServiceContext,
+  ServiceContextArguments,
+} from "./context";
 import { result, type Result } from "./result";
 import {
   bindDependencies,
@@ -57,13 +59,13 @@ export function createService<
           repositories: BoundRepositories<Repositories>;
           services: BoundDependencies<Services>;
           loggers: Loggers;
-          context: MiddlewareContext<M>;
+          context: InferredServiceContext<M, U, Repositories, Services>;
         },
       ) => R | Promise<R>,
     ) {
       async function executeLayer(
         input: v.InferInput<T>,
-        ...args: MiddlewareArguments<M>
+        ...args: ServiceContextArguments<M, U, Repositories, Services>
       ): Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>> {
         const [context] = args;
         return cleanup(async function (defer) {
@@ -85,7 +87,12 @@ export function createService<
             repositories: bindRepositories(serviceRepositories, context),
             services: bindDependencies(serviceServices, context),
             loggers: serviceLoggers,
-            context: context as MiddlewareContext<M>,
+            context: context as InferredServiceContext<
+              M,
+              U,
+              Repositories,
+              Services
+            >,
           });
         });
       }
