@@ -103,10 +103,10 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         inputOrOptions?: unknown,
         requestOptions?: RequestOptions,
       ): Promise<ExternalResult<unknown, unknown>> {
-        const options =
-          definition.input === null
-            ? (inputOrOptions as RequestOptions | undefined)
-            : requestOptions;
+        let options = requestOptions;
+        if (definition.input === null) {
+          options = inputOrOptions as RequestOptions | undefined;
+        }
         let value: unknown;
         if (definition.input !== null) {
           const parsed = v.safeParse(definition.input, inputOrOptions);
@@ -137,10 +137,11 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
           }
           let body: string | undefined;
           if (hasBody) {
-            body =
-              inputType === RequestMimeType.TEXT
-                ? String(value)
-                : JSON.stringify(value);
+            if (inputType === RequestMimeType.TEXT) {
+              body = String(value);
+            } else {
+              body = JSON.stringify(value);
+            }
           }
           response = await globalThis.fetch(url, {
             method,
