@@ -30,10 +30,10 @@ test("rejects invalid input and handles unavailable storage", async function () 
     },
   };
   async function submit(body: unknown) {
-    return server.fetchWithStorage(new Request("http://localhost/introspectionExposedService/create", {
+    return worker.fetch(new Request("http://localhost/introspectionExposedService/create", {
       method: "POST",
       body: JSON.stringify(body),
-    }), storage);
+    }), { INTROSPECTIONS: storage });
   }
   expect((await submit({ exposedServices: { invalid: {} } })).status).toBe(400);
   expect((await submit({ exposedServices: {} })).status).toBe(500);
