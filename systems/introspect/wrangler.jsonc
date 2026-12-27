@@ -3,5 +3,8 @@
   "name": "compeer-introspect",
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"]
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "kv_namespaces": [
+    { "binding": "INTROSPECTIONS", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ]
 }
