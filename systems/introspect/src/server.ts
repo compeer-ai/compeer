@@ -3,7 +3,7 @@ import { introspectionStorageSchema } from "@/schemas/introspectionStorageSchema
 import type { IntrospectionStorage } from "@/models/introspectionStorage";
 import { introspectionExposedService } from "@/services/introspectionExposedService";
 
-export function createIntrospectServer(storage?: IntrospectionStorage) {
+function createIntrospectServer(storage?: IntrospectionStorage) {
   return createServer({ introspectionExposedService }, {
     context: function () {
       const context = createContext(introspectionStorageSchema);
@@ -15,4 +15,9 @@ export function createIntrospectServer(storage?: IntrospectionStorage) {
   });
 }
 
-export const server = createIntrospectServer();
+export const server = {
+  ...createIntrospectServer(),
+  fetchWithStorage: function (request: Request, storage: IntrospectionStorage) {
+    return createIntrospectServer(storage).fetch(request);
+  },
+};
