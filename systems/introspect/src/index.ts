@@ -1,3 +1,7 @@
-import { server } from "@/server";
+import worker from "@/worker";
 
-Bun.serve(server);
+Bun.serve({
+  fetch: function (request) {
+    return worker.fetch(request);
+  },
+});

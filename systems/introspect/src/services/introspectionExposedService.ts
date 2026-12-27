@@ -1,50 +1,26 @@
+import { randomUUID } from "node:crypto";
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
-import { tenantMiddleware } from "@/middlewares/tenantMiddleware";
-import { introspectionRepository } from "@/repositories/introspectionRepository";
-import {
-  introspectionInsertSchema,
-  introspectionSelectSchema,
-} from "@/schemas/introspectionSchema";
-import { paginationSchema } from "@/schemas/paginationSchema";
+import { topologySchema } from "@/schemas/topologySchema";
+import { keyValueService } from "@/services/keyValueService";
 
 export const introspectionExposedService = createExposedService({
-  middleware: [tenantMiddleware],
-  repositories: { introspectionRepository },
+  services: { keyValueService },
 })(function ({ layer, result }) {
   return {
     create: layer({
-      input: introspectionInsertSchema,
-      output: v.object({ row: introspectionSelectSchema }),
-    })(async function (input, { repositories }) {
-      const [row, error] =
-        await repositories.introspectionRepository.createRecord(input);
+      input: topologySchema,
+      output: v.object({ id: v.string() }),
+    })(async function (topology, { services }) {
+      const id = randomUUID();
+      const [, error] = await services.keyValueService.put({
+        key: id,
+        value: JSON.stringify(topology),
+      });
       if (error !== null) {
         return result.internalServerError(error);
       }
-      return result.ok({ row });
-    }),
-    readAll: layer({
-      input: paginationSchema,
-      output: v.object({ rows: v.array(introspectionSelectSchema) }),
-    })(async function (input, { repositories }) {
-      const [rows, queryError] =
-        await repositories.introspectionRepository.readPage(input);
-      if (queryError !== null) {
-        return result.internalServerError(queryError);
-      }
-      return result.ok({ rows });
-    }),
-    readById: layer({
-      input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      output: v.object({ row: v.nullable(introspectionSelectSchema) }),
-    })(async function (input, { repositories }) {
-      const [row, queryError] =
-        await repositories.introspectionRepository.findById(input);
-      if (queryError !== null) {
-        return result.internalServerError(queryError);
-      }
-      return result.ok({ row: row ?? null });
+      return result.ok({ id });
     }),
   };
 });
