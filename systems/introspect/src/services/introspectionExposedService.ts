@@ -1,50 +1,35 @@
-import { createExposedService } from "@compeer-ai/framework";
+import { randomUUID } from "node:crypto";
+import { createExposedService, createMiddleware, inject } from "@compeer-ai/framework";
 import * as v from "valibot";
-import { tenantMiddleware } from "@/middlewares/tenantMiddleware";
-import { introspectionRepository } from "@/repositories/introspectionRepository";
-import {
-  introspectionInsertSchema,
-  introspectionSelectSchema,
-} from "@/schemas/introspectionSchema";
-import { paginationSchema } from "@/schemas/paginationSchema";
+import { introspectionStorageSchema } from "@/schemas/introspectionStorageSchema";
+import { topologySchema } from "@/schemas/topologySchema";
+
+const storageMiddleware = inject({ context: introspectionStorageSchema })(
+  function ({ context }) {
+    return createMiddleware({ context })(function ({ context, middlewareResult, next }) {
+      if (!context.get("introspectionStorage")) {
+        return middlewareResult.internalServerError("Introspection storage is not configured");
+      }
+      next();
+    });
+  },
+);
 
 export const introspectionExposedService = createExposedService({
-  middleware: [tenantMiddleware],
-  repositories: { introspectionRepository },
+  middleware: [storageMiddleware],
 })(function ({ layer, result }) {
   return {
     create: layer({
-      input: introspectionInsertSchema,
-      output: v.object({ row: introspectionSelectSchema }),
-    })(async function (input, { repositories }) {
-      const [row, error] =
-        await repositories.introspectionRepository.createRecord(input);
-      if (error !== null) {
-        return result.internalServerError(error);
+      input: topologySchema,
+      output: v.object({ id: v.string() }),
+    })(async function (topology, { context }) {
+      const id = randomUUID();
+      try {
+        await context.require("introspectionStorage").put(id, JSON.stringify(topology));
+        return result.ok({ id });
+      } catch {
+        return result.internalServerError("Unable to store introspection");
       }
-      return result.ok({ row });
-    }),
-    readAll: layer({
-      input: paginationSchema,
-      output: v.object({ rows: v.array(introspectionSelectSchema) }),
-    })(async function (input, { repositories }) {
-      const [rows, queryError] =
-        await repositories.introspectionRepository.readPage(input);
-      if (queryError !== null) {
-        return result.internalServerError(queryError);
-      }
-      return result.ok({ rows });
-    }),
-    readById: layer({
-      input: v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      output: v.object({ row: v.nullable(introspectionSelectSchema) }),
-    })(async function (input, { repositories }) {
-      const [row, queryError] =
-        await repositories.introspectionRepository.findById(input);
-      if (queryError !== null) {
-        return result.internalServerError(queryError);
-      }
-      return result.ok({ row: row ?? null });
     }),
   };
 });

@@ -6,26 +6,36 @@ import { introspectionExposedService } from "@/services/introspectionExposedServ
 import { multitenancyExposedService } from "@/services/multitenancyExposedService";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { tenantIdSchema } from "@/schemas/tenantIdSchema";
+import type { IntrospectionStorage } from "@/schemas/introspectionStorageSchema";
 
-export const server = createServer(
-  {
-    ciRunExposedService,
-    instanceExposedService,
-    introspectionExposedService,
-    multitenancyExposedService,
-  },
-  {
-    context: function (request) {
-      const context = createContext(serverContextSchema);
-      const tenantId = request.headers.get("x-tenant-id");
-      if (tenantId && v.safeParse(tenantIdSchema, tenantId).success) {
-        context.set("tenantId", tenantId);
-      }
-      const adminUrl = process.env.LIBSQL_ADMIN_URL;
-      if (adminUrl) {
-        context.set("libsqlAdminUrl", adminUrl);
-      }
-      return context;
+export function createIntrospectServer(
+  introspectionStorage?: IntrospectionStorage,
+) {
+  return createServer(
+    {
+      ciRunExposedService,
+      instanceExposedService,
+      introspectionExposedService,
+      multitenancyExposedService,
     },
-  },
-);
+    {
+      context: function (request) {
+        const context = createContext(serverContextSchema);
+        if (introspectionStorage) {
+          context.set("introspectionStorage", introspectionStorage);
+        }
+        const tenantId = request.headers.get("x-tenant-id");
+        if (tenantId && v.safeParse(tenantIdSchema, tenantId).success) {
+          context.set("tenantId", tenantId);
+        }
+        const adminUrl = process.env.LIBSQL_ADMIN_URL;
+        if (adminUrl) {
+          context.set("libsqlAdminUrl", adminUrl);
+        }
+        return context;
+      },
+    },
+  );
+}
+
+export const server = createIntrospectServer();

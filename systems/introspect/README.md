@@ -42,6 +42,13 @@ the libSQL client retains the tenant namespace when constructing requests.
 
 ## Cloudflare Workers deployment
 
+Create a Workers KV namespace with `bunx wrangler kv namespace create INTROSPECTIONS`
+and replace `REPLACE_WITH_KV_NAMESPACE_ID` in `wrangler.jsonc` with its ID.
+The `INTROSPECTIONS` binding stores the JSON topology submitted to
+`POST /introspectionExposedService/create`, keyed by the UUID returned as
+`{"id":"..."}`. The endpoint does not require a tenant header. The standalone
+Bun server has no KV binding and returns an error for this endpoint.
+
 Authenticate with Wrangler and configure the database URL template and token as
 Worker secrets, then deploy from this directory:
 
