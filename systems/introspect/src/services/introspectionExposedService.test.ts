@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { server } from "@/server";
 import worker from "@/worker";
 
 test("stores a framework topology in the Worker's KV binding", async function () {
@@ -9,7 +8,7 @@ test("stores a framework topology in the Worker's KV binding", async function ()
       values.set(key, value);
     },
   };
-  const topology = await (await server.fetch(new Request("http://localhost/topology"))).json();
+  const topology = await (await worker.fetch(new Request("http://localhost/topology"))).json();
   const response = await worker.fetch(
     new Request("http://localhost/introspectionExposedService/create", {
       method: "POST",
@@ -37,4 +36,10 @@ test("rejects invalid input and handles unavailable storage", async function () 
   }
   expect((await submit({ exposedServices: { invalid: {} } })).status).toBe(400);
   expect((await submit({ exposedServices: {} })).status).toBe(500);
+  const missing = await worker.fetch(new Request("http://localhost/introspectionExposedService/create", {
+    method: "POST",
+    body: JSON.stringify({ exposedServices: {} }),
+  }));
+  expect(missing.status).toBe(500);
+  expect(await missing.json()).toEqual({ error: "Introspection storage is not configured" });
 });
