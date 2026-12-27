@@ -1,5 +1,5 @@
 import { createIntrospectServer } from "@/server";
-import type { IntrospectionStorage } from "@/schemas/introspectionStorageSchema";
+import type { IntrospectionStorage } from "@/models/introspectionStorage";
 
 export default {
   fetch: function (request: Request, env: { INTROSPECTIONS: IntrospectionStorage }) {

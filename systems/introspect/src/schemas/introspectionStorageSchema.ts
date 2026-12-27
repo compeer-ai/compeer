@@ -1,8 +1,5 @@
 import * as v from "valibot";
-
-export type IntrospectionStorage = {
-  put(key: string, value: string): Promise<void>;
-};
+import type { IntrospectionStorage } from "@/models/introspectionStorage";
 
 export const introspectionStorageSchema = v.object({
   introspectionStorage: v.custom<IntrospectionStorage>(function (value) {

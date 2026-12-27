@@ -1,6 +1,6 @@
 import { createContext, createServer } from "@compeer-ai/framework";
 import { introspectionStorageSchema } from "@/schemas/introspectionStorageSchema";
-import type { IntrospectionStorage } from "@/schemas/introspectionStorageSchema";
+import type { IntrospectionStorage } from "@/models/introspectionStorage";
 import { introspectionExposedService } from "@/services/introspectionExposedService";
 
 export function createIntrospectServer(storage?: IntrospectionStorage) {
