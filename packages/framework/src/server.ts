@@ -308,6 +308,9 @@ export function createServer<S extends Record<string, ExposedService>>(
     methods.set(method, handler);
   }
 
+  registerEndpoint("/_alive", HttpMethod.GET, function () {
+    return new Response(null, { status: 200 });
+  });
   registerEndpoint("/openapi.json", HttpMethod.GET, () =>
     Response.json(openapi),
   );
