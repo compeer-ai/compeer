@@ -1,16 +1,12 @@
-import { createContext, createServer } from "@compeer-ai/framework";
-import { introspectionStorageSchema } from "@/schemas/introspectionStorageSchema";
+import { createServer } from "@compeer-ai/framework";
+import { createIntrospectionContext } from "@/context/introspectionContext";
 import type { IntrospectionStorage } from "@/models/introspectionStorage";
 import { introspectionExposedService } from "@/services/introspectionExposedService";
 
 export function createIntrospectServer(storage?: IntrospectionStorage) {
   return createServer({ introspectionExposedService }, {
     context: function () {
-      const context = createContext(introspectionStorageSchema);
-      if (storage) {
-        context.set("introspectionStorage", storage);
-      }
-      return context;
+      return createIntrospectionContext(storage);
     },
   });
 }
