@@ -1,6 +1,6 @@
 import { Aside, Button, Spaced } from "@compeer-ai/ui";
-import { A, useParams } from "@solidjs/router";
-import { BookOpen, Box as BoxIcon, DiagramFlowVertical, FlaskConical, GraphStar, Layers2, TextSearch } from "lucide-solid";
+import { useParams } from "@solidjs/router";
+import { BookOpen, Box as BoxIcon, DiagramFlowVertical, FlaskConical, GraphStar, Layers2, TextSearch } from "@lucide/solid";
 import { For } from "solid-js";
 import { paths } from "../utilities/paths";
 
@@ -28,13 +28,12 @@ export function ServiceSidebar(props: { variant: ServiceView }) {
         <For each={items()}>
           {(item) => (
             <Button.Tight
-              as={A}
+              as="a"
               href={`${basePath()}/${item.view}`}
               aria-label={item.label}
               title={item.label}
               aria-current={props.variant === item.view ? "page" : undefined}
-              class="hover:bg-gray-300/10"
-              classList={{ "bg-gray-300/10": props.variant === item.view }}
+              class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === item.view }]}
             >
               <item.icon size={18} />
             </Button.Tight>

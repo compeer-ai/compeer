@@ -102,8 +102,11 @@
 @utility compeer-heading-large {
   @apply text-xl;
 }
-@utility compeer-text-small {
+@utility compeer-text-base {
   @apply text-base;
+}
+@utility compeer-text-small {
+  @apply text-sm;
 }
 @utility compeer-text-medium {
   @apply text-lg;

@@ -1,5 +1,5 @@
 import { Heading } from "@compeer-ai/ui";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 export function SecondaryHeader(props: { children: JSX.Element }) {
   return (

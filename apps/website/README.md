@@ -1,32 +1,12 @@
-# SolidStart
+# Website
 
-Everything you need to build a Solid project, powered by [`solid-start`](https://start.solidjs.com);
+The website uses Solid 2 start mode and file-based routing.
 
-## Creating a project
+From this directory, run `bun run dev` to start the development server and
+`bun run build` to build the site. The build prerenders the homepage and every
+documentation and guide route into `dist/client`; deploy that directory to a
+static host. Run `bun run preview` to preview the production build locally.
 
-```bash
-# create a new project in the current directory
-npm init solid@latest
-
-# create a new project in my-app
-npm init solid@latest my-app
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-Solid apps are built with Nitro _presets_, which optimise your project for deployment to different environments.
-
-By default, `npm run build` will generate a Node app under `.output` that you can run with `npm start`. To use a different preset, set it on the `nitro()` plugin in your `vite.config.ts`.
-
-## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
+Documentation and guides live in `docs/` and `guides/`, grouped by product.
+Each Markdown file requires `name` and `description` frontmatter. Its name is
+converted into the page's URL slug during the build.

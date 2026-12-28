@@ -1,5 +1,5 @@
 import { Box } from "@compeer-ai/ui";
-import { Check, X } from "lucide-solid";
+import { Check, X } from "@lucide/solid";
 import { Show } from "solid-js";
 
 export type LogStatus = "success" | "failed";

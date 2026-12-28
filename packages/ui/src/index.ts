@@ -1,5 +1,6 @@
 export { Accordion } from "./components/Accordion";
 export { Animated } from "./components/Animated";
+export { Article } from "./components/Article";
 export { Aside } from "./components/Aside";
 export { Border } from "./components/Border";
 export { Box } from "./components/Box";

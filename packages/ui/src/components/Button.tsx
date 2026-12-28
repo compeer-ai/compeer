@@ -1,17 +1,18 @@
-import { splitProps } from "solid-js";
-import { Dynamic } from "solid-js/web";
-import type { Component, JSX } from "solid-js";
+import { omit } from "solid-js";
+import { dynamic } from "@solidjs/web";
+import type { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
-function Tight(props: (JSX.ButtonHTMLAttributes<HTMLButtonElement> | JSX.AnchorHTMLAttributes<HTMLAnchorElement>) & { as?: Component<any> }) {
-  const [local, rest] = splitProps(props, ["as", "class", "children"]);
+function Tight(props: (JSX.ButtonHTMLAttributes<HTMLButtonElement> | JSX.AnchorHTMLAttributes<HTMLAnchorElement>) & { as?: Component<any> | "a" }) {
+  const rest = omit(props, "as", "class", "children");
+  const Dynamic = dynamic(function () { return props.as ?? "button"; });
   return (
     <Dynamic
-      component={local.as ?? "button"}
       {...rest}
-      class={`compeer-button-tight ${local.class ?? ""}`}
+      class={["compeer-button-tight", props.class]}
       data-compeer-component="Button.Tight"
     >
-      {local.children}
+      {props.children}
     </Dynamic>
   );
 }
@@ -20,7 +21,7 @@ function Wide(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       {...props}
-      class={`compeer-button-wide ${props.class ?? ""}`}
+      class={["compeer-button-wide", props.class]}
       data-compeer-component="Button.Wide"
     >
       {props.children}

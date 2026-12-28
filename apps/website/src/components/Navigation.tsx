@@ -1,21 +1,22 @@
-import { Button, Header, Padded, Spaced, Text } from "@compeer-ai/ui";
+import { Container, Header, Spaced } from "@compeer-ai/ui";
+import { Menu } from "@lucide/solid";
+import { Logo } from "./Logo";
 
 export function Navigation() {
   return (
-    <Header.Container>
-      <Padded.Small class="flex w-full justify-between">
+    <Header.Container class="h-14 flex items-center">
+      <Container.Large class="px-7 flex items-center justify-between">
         <Header.Left>
-          <Text.Medium>Compeer</Text.Medium>
+          <a href="/" aria-label="Compeer home">
+            <Logo />
+          </a>
         </Header.Left>
         <Header.Right>
           <Spaced.HorizontalMedium>
-            <Text.Medium>Hello</Text.Medium>
-            <Button.Tight>
-              <Text.Medium>Hello World</Text.Medium>
-            </Button.Tight>
+            <Menu size={15} />
           </Spaced.HorizontalMedium>
         </Header.Right>
-      </Padded.Small>
+      </Container.Large>
     </Header.Container>
   );
 }

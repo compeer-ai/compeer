@@ -1,5 +1,5 @@
-import { createContext, splitProps } from "solid-js";
-import type { JSX } from "solid-js";
+import { createContext, omit } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Props as _Props } from "../types";
 import { useToggle } from "../hooks/useToggle";
 import type { ToggleLifecycle } from "../hooks/useToggle";
@@ -19,7 +19,7 @@ function Container(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-accordion-container ${props.class ?? ""}`}
+      class={["compeer-accordion-container", props.class]}
       data-compeer-component="Accordion.Container"
     >
       {props.children}
@@ -31,7 +31,7 @@ function Item(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-accordion-item ${props.class ?? ""}`}
+      class={["compeer-accordion-item", props.class]}
       data-compeer-component="Accordion.Item"
       data-compeer-parent-component="Accordion"
     >
@@ -41,8 +41,9 @@ function Item(props: _Props<HTMLDivElement>) {
 }
 
 function Trigger(props: Props) {
-  const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit"]);
-  const toggle = useToggle(local);
+  const children = props.children;
+  const rest = omit(props, "children", "class", "onEnter", "onExit");
+  const toggle = useToggle(props);
   const state: TriggerState = {
     get opened() {
       return toggle.opened();
@@ -51,16 +52,16 @@ function Trigger(props: Props) {
   };
 
   return (
-    <TriggerContext.Provider value={state}>
+    <TriggerContext value={state}>
       <div
         {...rest}
-        class={`compeer-accordion-trigger ${local.class ?? ""}`}
+        class={["compeer-accordion-trigger", props.class]}
         data-compeer-component="Accordion.Trigger"
         data-compeer-parent-component="Accordion"
       >
-        {local.children(state)}
+        {children(state)}
       </div>
-    </TriggerContext.Provider>
+    </TriggerContext>
   );
 }
 

@@ -1,5 +1,5 @@
-import { createContext, createSignal, splitProps, useContext } from "solid-js";
-import type { JSX } from "solid-js";
+import { createContext, createSignal, omit, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Props as _Props } from "../types";
 
 interface PaginatedState {
@@ -28,15 +28,15 @@ function Container(props: _Props<HTMLDivElement>) {
   };
 
   return (
-    <Context.Provider value={state}>
+    <Context value={state}>
       <div
         {...props}
-        class={`compeer-paginated-container ${props.class ?? ""}`}
+        class={["compeer-paginated-container", props.class]}
         data-compeer-component="Paginated.Container"
       >
         {props.children}
       </div>
-    </Context.Provider>
+    </Context>
   );
 }
 
@@ -51,15 +51,15 @@ function usePaginated() {
 
 function Next(props: Props) {
   const state = usePaginated();
-  const [local, rest] = splitProps(props, ["children", "class"]);
+  const rest = omit(props, "children", "class");
   return (
     <div
       {...rest}
-      class={`compeer-paginated-next ${local.class ?? ""}`}
+      class={["compeer-paginated-next", props.class]}
       data-compeer-component="Paginated.Next"
       data-compeer-parent-component="Paginated"
     >
-      {local.children({
+      {props.children({
         get step() {
           return state.step;
         },
@@ -71,15 +71,15 @@ function Next(props: Props) {
 
 function Previous(props: Props) {
   const state = usePaginated();
-  const [local, rest] = splitProps(props, ["children", "class"]);
+  const rest = omit(props, "children", "class");
   return (
     <div
       {...rest}
-      class={`compeer-paginated-previous ${local.class ?? ""}`}
+      class={["compeer-paginated-previous", props.class]}
       data-compeer-component="Paginated.Previous"
       data-compeer-parent-component="Paginated"
     >
-      {local.children({
+      {props.children({
         get step() {
           return state.step;
         },

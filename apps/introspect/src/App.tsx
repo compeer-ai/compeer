@@ -1,9 +1,9 @@
-import { Router, useCurrentMatches, useLocation } from "@solidjs/router";
+import { createRouter, useRouteMatches, useLocation } from "@solidjs/router";
 import type { RouteDefinition, RouteMatch } from "@solidjs/router";
 import { Box, Text, Toast } from "@compeer-ai/ui";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
 import { Header } from "./components/Header";
 import { Breadcrumb } from "./components/Breadcrumb";
 import { ServicesPage } from "./pages/ServicesPage";
@@ -17,7 +17,6 @@ import { LogsPage } from "./pages/LogsPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { TreePage } from "./pages/TreePage";
 import { LayersPage } from "./pages/LayersPage";
-import { decodeParam } from "./decodeParam";
 import { animate } from "./utilities/animate";
 import type { ToastMessage } from "./hooks/toast";
 
@@ -42,7 +41,7 @@ function derivedInfo(param: string, defaultPage = "") {
   return {
     crumb(match: RouteMatch) {
       return {
-        label: decodeParam(match.params[param]),
+        label: match.params[param] ?? "",
         href: `${match.path}${defaultPage}`,
       };
     },
@@ -51,7 +50,7 @@ function derivedInfo(param: string, defaultPage = "") {
 
 function Layout(props: { children?: JSX.Element }) {
   const location = useLocation();
-  const matches = useCurrentMatches();
+  const matches = useRouteMatches();
   function deriveLinks() {
     if (location.pathname === "/" || matches().length === 0) {
       return [];
@@ -169,8 +168,14 @@ const routes: RouteDefinition[] = [
   },
 ];
 
+const Router = createRouter({ routes });
+
+function renderLayout(props: { children?: JSX.Element }) {
+  return <Layout>{props.children}</Layout>;
+}
+
 function AppRoutes() {
-  return <Router root={Layout}>{routes}</Router>;
+  return <Router>{renderLayout}</Router>;
 }
 
 function App() {

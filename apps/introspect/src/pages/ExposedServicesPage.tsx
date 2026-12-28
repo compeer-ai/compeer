@@ -8,11 +8,11 @@ import {
   Text,
 } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
-import { A, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
@@ -50,7 +50,7 @@ export function ExposedServicesPage() {
                     class="sm:grid-cols-2 lg:grid-cols-3"
                   >
                     {(service) => (
-                      <A
+                      <a
                         href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
                         class="block h-full group"
                       >
@@ -64,7 +64,7 @@ export function ExposedServicesPage() {
                             </Box>
                           </Box>
                         </Card.Container>
-                      </A>
+                      </a>
                     )}
                   </Cards>
                 }
@@ -73,7 +73,7 @@ export function ExposedServicesPage() {
                   <Stack data={services()}>
                     {(service) => (
                       <Box>
-                        <A
+                        <a
                           href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
                           class="group py-3 px-5 flex items-center justify-between gap-3"
                         >
@@ -83,7 +83,7 @@ export function ExposedServicesPage() {
                           <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
                             <ArrowUpRight size={12} />
                           </Box>
-                        </A>
+                        </a>
                       </Box>
                     )}
                   </Stack>

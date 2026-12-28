@@ -1,4 +1,4 @@
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 export function Auth0(props: JSX.SvgSVGAttributes<SVGSVGElement>) {
   return (

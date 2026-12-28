@@ -1,9 +1,8 @@
 import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
-import { decodeParam } from "../decodeParam";
 import { UtilitySidebar } from "../components/UtilitySidebar";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import {
   Documentation,
@@ -17,7 +16,7 @@ export function UtilityPage(props: {
   const params = useParams();
   return (
     <Section class="flex flex-col flex-1">
-      <SecondaryHeader>{decodeParam(params.utility)}</SecondaryHeader>
+      <SecondaryHeader>{params.utility ?? ""}</SecondaryHeader>
       <Box class="flex flex-1">
         <UtilitySidebar variant={props.variant ?? "documentation"} />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">

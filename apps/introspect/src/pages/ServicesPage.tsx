@@ -1,11 +1,10 @@
 import { Animated, Border, Box, Section, Spaced, Text } from "@compeer-ai/ui";
-import { A, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
-import { ArrowUpRight } from "lucide-solid";
-import { decodeParam } from "../decodeParam";
+import { ArrowUpRight } from "@lucide/solid";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 
@@ -20,7 +19,7 @@ export function ServicesPage() {
   return (
     <>
       <SecondaryHeader>
-        {decodeParam(params.exposedService ?? params.service)}
+        {params.exposedService ?? params.service ?? ""}
       </SecondaryHeader>
       <Animated.GrowBlurFadeIn>
         <Section class="flex">
@@ -32,7 +31,7 @@ export function ServicesPage() {
                   <Stack data={services()}>
                     {(service) => (
                       <Box>
-                        <A
+                        <a
                           href={
                             params.instance
                               ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(service)}/layers`
@@ -46,7 +45,7 @@ export function ServicesPage() {
                           <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
                             <ArrowUpRight size={12} />
                           </Box>
-                        </A>
+                        </a>
                       </Box>
                     )}
                   </Stack>

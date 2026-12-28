@@ -3,5 +3,5 @@ import type { Props } from "../types";
 
 export function Section(props: Props<HTMLElement>) {
   const resolved = children(() => props.children);
-  return <section {...props} class={`compeer-section ${props.class ?? ""}`.trim()} data-compeer-component="Section">{resolved()}</section>;
+  return <section {...props} class={["compeer-section", props.class]} data-compeer-component="Section">{resolved()}</section>;
 }

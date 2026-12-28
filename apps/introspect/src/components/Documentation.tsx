@@ -1,6 +1,6 @@
 import { Box, Button, Spaced, Text } from "@compeer-ai/ui";
 import DOMPurify from "dompurify";
-import { ArrowDownToLine, Copy } from "lucide-solid";
+import { ArrowDownToLine, Copy } from "@lucide/solid";
 import { marked } from "marked";
 import { createMemo, createSignal, Show } from "solid-js";
 import { clipboard } from "../utilities/clipboard";

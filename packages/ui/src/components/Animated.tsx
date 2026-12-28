@@ -1,5 +1,5 @@
 import { animate } from "motion";
-import { children, onCleanup, onMount, splitProps } from "solid-js";
+import { children, omit, onSettled } from "solid-js";
 import type { Props } from "../types";
 
 function createAnimated(
@@ -7,16 +7,11 @@ function createAnimated(
   options: { fade?: boolean; grow?: boolean; blur?: boolean },
 ) {
   return function AnimatedComponent(props: Props) {
-    const [local, rest] = splitProps(props, [
-      "children",
-      "class",
-      "classList",
-      "ref",
-    ]);
-    const resolved = children(() => local.children);
+    const rest = omit(props, "children", "class", "ref");
+    const resolved = children(function () { return props.children; });
     let element!: HTMLDivElement;
 
-    onMount(() => {
+    onSettled(function () {
       const animation = animate(
         element,
         {
@@ -26,18 +21,17 @@ function createAnimated(
         },
         { duration: 0.25, ease: "easeOut" },
       );
-      onCleanup(() => animation.stop());
+      return function () { animation.stop(); };
     });
 
     return (
       <div
         {...rest}
-        ref={(el) => {
+        ref={function (el) {
           element = el;
-          if (typeof local.ref === "function") local.ref(el);
+          if (typeof props.ref === "function") { props.ref(el); }
         }}
-        class={`compeer-animated-${name} ${local.class ?? ""}`.trim()}
-        classList={local.classList}
+        class={[`compeer-animated-${name}`, props.class]}
         data-compeer-component={`Animated.${name}`}
       >
         {resolved()}

@@ -10,7 +10,6 @@ import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { ServiceSidebar } from "../components/ServiceSidebar";
-import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
@@ -31,7 +30,7 @@ export function UtilitiesPage() {
 
   return (
     <>
-      <SecondaryHeader>{decodeParam(params.layer ?? params.service)}</SecondaryHeader>
+      <SecondaryHeader>{params.layer ?? params.service ?? ""}</SecondaryHeader>
       <Section class="flex flex-1">
         <ServiceSidebar variant="utilities" />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">

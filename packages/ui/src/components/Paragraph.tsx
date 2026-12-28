@@ -3,7 +3,7 @@ import type { Props } from "../types";
 
 function Base(props: Props<HTMLParagraphElement>) {
   const resolved = children(() => props.children);
-  return <p {...props} class={`compeer-paragraph-base ${props.class ?? ""}`.trim()} data-compeer-component="Paragraph.Base">{resolved()}</p>;
+  return <p {...props} class={["compeer-paragraph-base", props.class]} data-compeer-component="Paragraph.Base">{resolved()}</p>;
 }
 
 function Small(props: Props<HTMLParagraphElement>) {
@@ -11,7 +11,7 @@ function Small(props: Props<HTMLParagraphElement>) {
   return (
     <p
       {...props}
-      class={`compeer-paragraph-small ${props.class ?? ""}`}
+      class={["compeer-paragraph-small", props.class]}
       data-compeer-component="Paragraph.Small"
     >
       {resolved()}
@@ -24,7 +24,7 @@ function Medium(props: Props<HTMLParagraphElement>) {
   return (
     <p
       {...props}
-      class={`compeer-paragraph-medium ${props.class ?? ""}`}
+      class={["compeer-paragraph-medium", props.class]}
       data-compeer-component="Paragraph.Medium"
     >
       {resolved()}
@@ -37,7 +37,7 @@ function Large(props: Props<HTMLParagraphElement>) {
   return (
     <p
       {...props}
-      class={`compeer-paragraph-large ${props.class ?? ""}`}
+      class={["compeer-paragraph-large", props.class]}
       data-compeer-component="Paragraph.Large"
     >
       {resolved()}

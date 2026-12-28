@@ -1,15 +1,14 @@
 import { Header as CompeerHeader, Spaced, Text } from "@compeer-ai/ui";
 import { Logo } from "./Logo";
-import { BookOpen } from "lucide-solid";
-import { A } from "@solidjs/router";
+import { BookOpen } from "@lucide/solid";
 
 export function Header() {
   return (
     <CompeerHeader.Container class="py-6 px-7">
       <CompeerHeader.Left class="flex items-center">
-        <A href="/">
+        <a href="/">
           <Logo />
-        </A>
+        </a>
       </CompeerHeader.Left>
       <CompeerHeader.Right>
         <Spaced.HorizontalSmall class="flex items-center">
