@@ -1,4 +1,4 @@
-import type { ExternalResult } from "./externalResult";
+import { externalResult, type ExternalResult } from "./externalResult";
 
 type HeadersInit = [string, string][] | Record<string, string> | Headers;
 
@@ -86,23 +86,23 @@ export function createConnectivityClient<Services>({
               signal: options?.signal,
             });
           } catch (error) {
-            return [null, { status: null, error }];
+            return externalResult.error(error);
           }
 
           let body: unknown;
           try {
             body = await response.json();
           } catch (error) {
-            return [null, { status: response.status, error }];
+            return externalResult.errorWithStatus(response.status)(error);
           }
           if (!response.ok) {
             let error = body;
             if (body !== null && typeof body === "object" && "error" in body) {
               error = body.error;
             }
-            return [null, { status: response.status, error }];
+            return externalResult.errorWithStatus(response.status)(error);
           }
-          return [body, null];
+          return externalResult.ok(body);
         };
       },
     });
