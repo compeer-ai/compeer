@@ -1,6 +1,10 @@
 {
   "name": "@compeer-ai/framework",
   "module": "index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./browser": "./browser.ts"
+  },
   "type": "module",
   "private": true,
   "devDependencies": {
