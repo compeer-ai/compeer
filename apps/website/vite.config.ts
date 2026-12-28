@@ -21,6 +21,19 @@ const CONTENT_DIRECTORIES = [
 const SECTIONS: DocsSection[] = ["foundation", "topology", "blueprint"];
 const VIRTUAL_ID = "virtual:documentation";
 const RESOLVED_VIRTUAL_ID = `\0${VIRTUAL_ID}`;
+const LLMS_TXT_VIRTUAL_ID = "virtual:llms-txt";
+const RESOLVED_LLMS_TXT_VIRTUAL_ID = `\0${LLMS_TXT_VIRTUAL_ID}`;
+const LLMS_TXT_HEADERS: Record<string, string> = {
+  "Content-Type": "text/markdown; charset=utf-8",
+  "Cache-Control": "public, max-age=31536000, immutable",
+  "CDN-Cache-Control": "public, max-age=31536000",
+  "Cloudflare-CDN-Cache-Control": "public, max-age=31536000",
+};
+
+type DocumentationEntry = {
+  page: DocumentationPage;
+  markdown: string;
+};
 const FRONTMATTER_SCHEMA = v.pipe(
   v.object({
     name: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -37,7 +50,7 @@ const FRONTMATTER_SCHEMA = v.pipe(
   }, "Name must produce a non-empty slug"),
 );
 
-async function readDocumentation(): Promise<DocumentationPage[]> {
+async function readDocumentation(): Promise<DocumentationEntry[]> {
   const groups = await Promise.all(CONTENT_DIRECTORIES.flatMap(function (contentDirectory) {
     return SECTIONS.map(async function (section) {
       const directory = join(contentDirectory.path, section);
@@ -68,46 +81,101 @@ async function readDocumentation(): Promise<DocumentationPage[]> {
           return `<h${token.depth} id="${id}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
         };
         const html = marked.parse(parsed.content, { async: false, renderer });
-        return { path, page: { section, category: contentDirectory.category, name, description, slug, html, headings } };
+        return {
+          path,
+          entry: {
+            page: { section, category: contentDirectory.category, name, description, slug, html, headings },
+            markdown: parsed.content.trim(),
+          },
+        };
       }));
     });
   }));
-  const pages: DocumentationPage[] = [];
-  for (const { path, page } of groups.flat()) {
-    const isDuplicate = pages.some(function (existing) {
-      return existing.section === page.section && existing.slug === page.slug;
+  const entries: DocumentationEntry[] = [];
+  for (const { path, entry } of groups.flat()) {
+    const isDuplicate = entries.some(function (existing) {
+      return existing.page.section === entry.page.section && existing.page.slug === entry.page.slug;
     });
     if (isDuplicate) {
-      throw new Error(`${path}: invalid or duplicate documentation slug "${page.slug}"`);
+      throw new Error(`${path}: invalid or duplicate documentation slug "${entry.page.slug}"`);
     }
-    pages.push(page);
+    entries.push(entry);
   }
-  return pages;
+  return entries;
 }
 
-function documentationPlugin() {
+function formatSectionTitle(section: DocsSection): string {
+  return section.charAt(0).toUpperCase() + section.slice(1);
+}
+
+function formatLlmsTxt(entry: DocumentationEntry): string {
+  const { page, markdown } = entry;
+  const sectionTitle = formatSectionTitle(page.section);
+  const isOverview = page.category === "documentation" && page.slug === "overview";
+  const title = isOverview ? sectionTitle : `${sectionTitle} - ${page.name}`;
+  const blocks = [`# ${title}`, `> ${page.description}`];
+  if (markdown.length > 0) {
+    blocks.push(markdown);
+  }
+  return `${blocks.join("\n\n")}\n`;
+}
+
+function buildLlmsTxtMap(entries: DocumentationEntry[]): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const entry of entries) {
+    const content = formatLlmsTxt(entry);
+    const { page } = entry;
+    map[`/docs/${page.section}/${page.slug}/llms.txt`] = content;
+    if (page.category === "documentation" && page.slug === "overview") {
+      map[`/docs/${page.section}/llms.txt`] = content;
+    }
+  }
+  return map;
+}
+
+function documentationPlugin(llmsTxtPaths: Set<string>) {
   return {
     name: "documentation",
     resolveId(id: string) {
       if (id === VIRTUAL_ID) {
         return RESOLVED_VIRTUAL_ID;
       }
+      if (id === LLMS_TXT_VIRTUAL_ID) {
+        return RESOLVED_LLMS_TXT_VIRTUAL_ID;
+      }
     },
     async load(id: string) {
       if (id === RESOLVED_VIRTUAL_ID) {
-        return `export const documentation = ${JSON.stringify(await readDocumentation())};`;
+        const entries = await readDocumentation();
+        const pages = entries.map(function (entry) { return entry.page; });
+        return `export const documentation = ${JSON.stringify(pages)};`;
+      }
+      if (id === RESOLVED_LLMS_TXT_VIRTUAL_ID) {
+        const llmsTxt = buildLlmsTxtMap(await readDocumentation());
+        return [
+          `export const llmsTxt = ${JSON.stringify(llmsTxt)};`,
+          `export const llmsTxtHeaders = ${JSON.stringify(LLMS_TXT_HEADERS)};`,
+        ].join("\n");
       }
     },
     configureServer(server: import("vite").ViteDevServer) {
       server.watcher.add(CONTENT_DIRECTORIES.map(function (directory) { return directory.path; }));
+      function invalidateModule(moduleGraph: { getModuleById: (id: string) => import("vite").ModuleNode | undefined; invalidateModule: (mod: import("vite").ModuleNode) => void }, id: string) {
+        const module = moduleGraph.getModuleById(id);
+        if (module) {
+          moduleGraph.invalidateModule(module);
+        }
+      }
       function reloadDocumentation(path: string) {
         const isContentFile = CONTENT_DIRECTORIES.some(function (directory) {
           return path.startsWith(`${directory.path}/`);
         });
         if (path.endsWith(".md") && isContentFile) {
-          const module = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_ID);
-          if (module) {
-            server.moduleGraph.invalidateModule(module);
+          invalidateModule(server.moduleGraph, RESOLVED_VIRTUAL_ID);
+          invalidateModule(server.moduleGraph, RESOLVED_LLMS_TXT_VIRTUAL_ID);
+          if (server.environments.ssr) {
+            invalidateModule(server.environments.ssr.moduleGraph, RESOLVED_VIRTUAL_ID);
+            invalidateModule(server.environments.ssr.moduleGraph, RESOLVED_LLMS_TXT_VIRTUAL_ID);
           }
           server.ws.send({ type: "full-reload" });
         }
@@ -116,16 +184,30 @@ function documentationPlugin() {
       server.watcher.on("change", reloadDocumentation);
       server.watcher.on("unlink", reloadDocumentation);
     },
+    configurePreviewServer(server: import("vite").PreviewServer) {
+      server.middlewares.use(function (req, res, next) {
+        if ((req.method === "GET" || req.method === "HEAD") && req.url) {
+          const pathname = new URL(req.url, "http://localhost").pathname;
+          if (llmsTxtPaths.has(pathname)) {
+            for (const [name, value] of Object.entries(LLMS_TXT_HEADERS)) {
+              res.setHeader(name, value);
+            }
+          }
+        }
+        next();
+      });
+    },
   };
 }
 
 export default defineConfig(async function () {
   const documentation = await readDocumentation();
+  const llmsTxtPaths = Object.keys(buildLlmsTxtMap(documentation));
   return {
     resolve: { alias: { "~": fileURLToPath(new URL("./src", import.meta.url)) } },
     plugins: [
-      documentationPlugin(),
-      solid({ start: true, ssr: false, serverFunctions: true, extensions: [".jsx", ".tsx"] }),
+      documentationPlugin(new Set(llmsTxtPaths)),
+      solid({ start: { middleware: "./src/middleware.ts" }, ssr: false, serverFunctions: true, extensions: [".jsx", ".tsx"] }),
       fileRoutes(),
       tailwindcss(),
       prerender({
@@ -134,10 +216,12 @@ export default defineConfig(async function () {
         failOnError: true,
         pages: [
           "/",
+          "/legal",
           ...SECTIONS.map(function (section) { return `/docs/${section}`; }),
-          ...documentation.map(function (page) {
-            return `/docs/${page.section}/${page.slug}`;
+          ...documentation.map(function (entry) {
+            return `/docs/${entry.page.section}/${entry.page.slug}`;
           }),
+          ...llmsTxtPaths,
         ],
       }),
     ],
