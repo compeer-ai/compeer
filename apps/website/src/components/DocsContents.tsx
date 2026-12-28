@@ -1,6 +1,6 @@
 import { Aside, Spaced, Text } from "@compeer-ai/ui";
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import type { DocumentationHeading } from "~/docs/types";
+import type { DocumentationHeading } from "~/models/DocumentationHeading";
 
 export function DocsContents(props: { headings: DocumentationHeading[] }) {
   const [active, setActive] = createSignal("");

@@ -1,6 +1,6 @@
-import { Heading, Spaced } from "@compeer-ai/ui";
-import { DocsLayout } from "~/components/DocsLayout";
-import { BlueprintLogo } from "~/components/ProductLogo";
+import { Box, Heading, Spaced } from "@compeer-ai/ui";
+import { DocsLayout } from "~/layouts/DocsLayout";
+import { BlueprintLogo } from "~/components/BlueprintLogo";
 import { documentation } from "virtual:documentation";
 
 export default function BlueprintDocs() {
@@ -10,7 +10,10 @@ export default function BlueprintDocs() {
   return (
     <DocsLayout section="blueprint" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large id="page-overview" class="font-bold"><BlueprintLogo /></Heading.Large>
+        <Box class="relative">
+          <Heading.Large id="page-overview" class="sr-only">Blueprint</Heading.Large>
+          <BlueprintLogo />
+        </Box>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>

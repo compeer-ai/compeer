@@ -11,7 +11,9 @@ import { A } from "@solidjs/router";
 import { ArrowUpRight } from "lucide-solid";
 import { Footer } from "~/components/Footer";
 import { Navigation } from "~/components/Navigation";
-import { BlueprintLogo, FoundationLogo, TopologyLogo } from "~/components/ProductLogo";
+import { BlueprintLogo } from "~/components/BlueprintLogo";
+import { FoundationLogo } from "~/components/FoundationLogo";
+import { TopologyLogo } from "~/components/TopologyLogo";
 
 function Hero() {
   return (

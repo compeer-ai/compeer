@@ -1,25 +1,27 @@
-import { Aside, Box, Collapsible, Container, Spaced, Text } from "@compeer-ai/ui";
+import { Aside, Box, Button, Collapsible, Container, Spaced, Text } from "@compeer-ai/ui";
 import { A, useLocation } from "@solidjs/router";
 import { ChevronDown } from "lucide-solid";
-import { For, Show, type JSX } from "solid-js";
-import type { DocumentationHeading, DocumentationPage, DocsSection } from "~/docs/types";
+import { createMemo, For, Show, type JSX } from "solid-js";
+import type { DocumentationHeading } from "~/models/DocumentationHeading";
+import type { DocumentationPage } from "~/models/DocumentationPage";
+import type { DocsSection } from "~/models/DocsSection";
 import { documentation } from "virtual:documentation";
-import { Footer } from "./Footer";
-import { DocsContents } from "./DocsContents";
-import { Navigation } from "./Navigation";
+import { Footer } from "~/components/Footer";
+import { DocsContents } from "~/components/DocsContents";
+import { Navigation } from "~/components/Navigation";
 
 function SidebarGroup(props: { title: string; children: JSX.Element }) {
   function renderGroup(state: { readonly opened: boolean; onClick: () => void }) {
     return (
       <>
-        <button type="button" onClick={state.onClick} aria-expanded={state.opened} class="flex w-full cursor-pointer items-center justify-between gap-2">
+        <Button.Wide type="button" onClick={state.onClick} aria-expanded={state.opened} class="flex w-full cursor-pointer items-center justify-between gap-2">
           <Text.Small class="font-semibold text-white">{props.title}</Text.Small>
           <ChevronDown
             size={16}
             class="transition-all group-hover:opacity-100 group-focus-within:opacity-100"
             classList={{ "opacity-0": state.opened, "rotate-180": state.opened }}
           />
-        </button>
+        </Button.Wide>
         <Show when={state.opened}>
           <Box class="mt-2 flex flex-col gap-1">
             {props.children}
@@ -38,12 +40,18 @@ function SidebarGroup(props: { title: string; children: JSX.Element }) {
   );
 }
 
-export function DocsLayout(props: {
+interface Props {
   section: DocsSection;
   headings?: DocumentationHeading[];
   children: JSX.Element;
-}) {
+}
+
+export function DocsLayout(props: Props) {
   const location = useLocation();
+  const isOverviewActive = createMemo(function () {
+    const pathname = location.pathname.replace(/\/$/, "");
+    return pathname === `/docs/${props.section}` || pathname === `/docs/${props.section}/overview`;
+  });
   function pages(category: DocumentationPage["category"]) {
     return documentation.filter(function (page) {
       return page.section === props.section && page.category === category && (category !== "documentation" || page.slug !== "overview");
@@ -52,14 +60,17 @@ export function DocsLayout(props: {
 
   function renderPage(page: DocumentationPage) {
     const href = `/docs/${page.section}/${page.slug}`;
+    const isActive = createMemo(function () {
+      return location.pathname.replace(/\/$/, "") === href;
+    });
     return (
       <A
         href={href}
         end
         title={page.description}
         class="rounded-md px-3 py-2 text-gray-400 hover:text-white"
-        classList={{ "bg-gray-300/10 text-white": location.pathname.replace(/\/$/, "") === href }}
-        aria-current={location.pathname.replace(/\/$/, "") === href ? "page" : undefined}
+        classList={{ "bg-gray-300/10 text-white": isActive() }}
+        aria-current={isActive() ? "page" : undefined}
       >
         {page.name}
       </A>
@@ -81,8 +92,8 @@ export function DocsLayout(props: {
                     href={`/docs/${props.section}`}
                     end
                     class="rounded-md px-3 py-2 text-gray-400 hover:text-white"
-                    classList={{ "bg-gray-300/10 text-white": location.pathname.replace(/\/$/, "") === `/docs/${props.section}` || location.pathname.replace(/\/$/, "") === `/docs/${props.section}/overview` }}
-                    aria-current={location.pathname.replace(/\/$/, "") === `/docs/${props.section}` || location.pathname.replace(/\/$/, "") === `/docs/${props.section}/overview` ? "page" : undefined}
+                    classList={{ "bg-gray-300/10 text-white": isOverviewActive() }}
+                    aria-current={isOverviewActive() ? "page" : undefined}
                   >
                     Overview
                   </A>

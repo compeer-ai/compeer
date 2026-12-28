@@ -1,10 +1,5 @@
-export type DocsSection = "foundation" | "topology" | "blueprint";
-
-export type DocumentationHeading = {
-  id: string;
-  text: string;
-  depth: number;
-};
+import type { DocumentationHeading } from "./DocumentationHeading";
+import type { DocsSection } from "./DocsSection";
 
 export type DocumentationPage = {
   section: DocsSection;

@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import matter from "gray-matter";
 import { marked } from "marked";
-import type { DocumentationHeading, DocumentationPage, DocsSection } from "./src/docs/types";
+import type { DocumentationHeading } from "./src/models/DocumentationHeading";
+import type { DocumentationPage } from "./src/models/DocumentationPage";
+import type { DocsSection } from "./src/models/DocsSection";
 
 const contentDirectories = [
   { category: "documentation" as const, path: fileURLToPath(new URL("./docs", import.meta.url)) },

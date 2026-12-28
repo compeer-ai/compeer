@@ -1,6 +1,6 @@
-import { Heading, Spaced } from "@compeer-ai/ui";
-import { DocsLayout } from "~/components/DocsLayout";
-import { FoundationLogo } from "~/components/ProductLogo";
+import { Box, Heading, Spaced } from "@compeer-ai/ui";
+import { DocsLayout } from "~/layouts/DocsLayout";
+import { FoundationLogo } from "~/components/FoundationLogo";
 import { documentation } from "virtual:documentation";
 
 export default function FoundationDocs() {
@@ -10,7 +10,10 @@ export default function FoundationDocs() {
   return (
     <DocsLayout section="foundation" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large id="page-overview" class="font-bold"><FoundationLogo /></Heading.Large>
+        <Box class="relative">
+          <Heading.Large id="page-overview" class="sr-only">Foundation</Heading.Large>
+          <FoundationLogo />
+        </Box>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>

@@ -1,8 +1,8 @@
 import { HttpStatusCode } from "@solidjs/start";
 import { useParams } from "@solidjs/router";
 import { Show, type Accessor } from "solid-js";
-import { DocsLayout } from "~/components/DocsLayout";
-import type { DocumentationPage as Page } from "~/docs/types";
+import { DocsLayout } from "~/layouts/DocsLayout";
+import type { DocumentationPage as Page } from "~/models/DocumentationPage";
 import { documentation } from "virtual:documentation";
 
 export default function DocumentationPage() {

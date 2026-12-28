@@ -1,6 +1,6 @@
-import { Heading, Spaced } from "@compeer-ai/ui";
-import { DocsLayout } from "~/components/DocsLayout";
-import { TopologyLogo } from "~/components/ProductLogo";
+import { Box, Heading, Spaced } from "@compeer-ai/ui";
+import { DocsLayout } from "~/layouts/DocsLayout";
+import { TopologyLogo } from "~/components/TopologyLogo";
 import { documentation } from "virtual:documentation";
 
 export default function TopologyDocs() {
@@ -10,7 +10,10 @@ export default function TopologyDocs() {
   return (
     <DocsLayout section="topology" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large id="page-overview" class="font-bold"><TopologyLogo /></Heading.Large>
+        <Box class="relative">
+          <Heading.Large id="page-overview" class="sr-only">Topology</Heading.Large>
+          <TopologyLogo />
+        </Box>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>
