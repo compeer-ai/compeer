@@ -16,4 +16,5 @@
 body {
   background: rgb(var(--background-rgb));
   color: rgb(var(--foreground-rgb));
+  font-family: "Golos Text Variable", sans-serif;
 }

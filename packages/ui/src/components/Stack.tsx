@@ -5,7 +5,11 @@ import type { Props } from "../types";
 function Container(props: Props) {
   const resolved = children(() => props.children);
   return (
-    <div {...props} class={`compeer-stack-container ${props.class ?? ""}`} data-compeer-component="Stack.Container">
+    <div
+      {...props}
+      class={`compeer-stack-container ${props.class ?? ""}`}
+      data-compeer-component="Stack.Container"
+    >
       {resolved()}
     </div>
   );
