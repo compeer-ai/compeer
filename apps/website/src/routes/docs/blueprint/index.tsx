@@ -8,9 +8,9 @@ export default function BlueprintDocs() {
     return page.section === "blueprint" && page.slug === "overview";
   });
   return (
-    <DocsLayout section="blueprint">
+    <DocsLayout section="blueprint" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large class="font-bold"><BlueprintLogo /></Heading.Large>
+        <Heading.Large id="page-overview" class="font-bold"><BlueprintLogo /></Heading.Large>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>

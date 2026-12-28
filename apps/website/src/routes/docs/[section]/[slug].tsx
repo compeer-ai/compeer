@@ -15,7 +15,7 @@ export default function DocumentationPage() {
 
   function renderPage(doc: Accessor<Page>) {
     return (
-      <DocsLayout section={doc().section}>
+      <DocsLayout section={doc().section} headings={doc().headings}>
         <article class="markdown" innerHTML={doc().html} />
       </DocsLayout>
     );

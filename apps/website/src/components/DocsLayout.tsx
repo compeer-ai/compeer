@@ -1,13 +1,46 @@
-import { Aside, Box, Container, Spaced, Text } from "@compeer-ai/ui";
+import { Aside, Box, Collapsible, Container, Spaced, Text } from "@compeer-ai/ui";
 import { A, useLocation } from "@solidjs/router";
-import { For, type JSX } from "solid-js";
-import type { DocumentationPage, DocsSection } from "~/docs/types";
+import { ChevronDown } from "lucide-solid";
+import { For, Show, type JSX } from "solid-js";
+import type { DocumentationHeading, DocumentationPage, DocsSection } from "~/docs/types";
 import { documentation } from "virtual:documentation";
 import { Footer } from "./Footer";
+import { DocsContents } from "./DocsContents";
 import { Navigation } from "./Navigation";
+
+function SidebarGroup(props: { title: string; children: JSX.Element }) {
+  function renderGroup(state: { readonly opened: boolean; onClick: () => void }) {
+    return (
+      <>
+        <button type="button" onClick={state.onClick} aria-expanded={state.opened} class="flex w-full cursor-pointer items-center justify-between gap-2">
+          <Text.Small class="font-semibold text-white">{props.title}</Text.Small>
+          <ChevronDown
+            size={16}
+            class="transition-all group-hover:opacity-100 group-focus-within:opacity-100"
+            classList={{ "opacity-0": state.opened, "rotate-180": state.opened }}
+          />
+        </button>
+        <Show when={state.opened}>
+          <Box class="mt-2 flex flex-col gap-1">
+            {props.children}
+          </Box>
+        </Show>
+      </>
+    );
+  }
+
+  return (
+    <Collapsible.Container>
+      <Collapsible.Trigger class="group" defaultOpen>
+        {renderGroup}
+      </Collapsible.Trigger>
+    </Collapsible.Container>
+  );
+}
 
 export function DocsLayout(props: {
   section: DocsSection;
+  headings?: DocumentationHeading[];
   children: JSX.Element;
 }) {
   const location = useLocation();
@@ -41,11 +74,9 @@ export function DocsLayout(props: {
           aria-label="Documentation navigation"
           class="border-b border-gray-300/20 px-7 py-5 sm:w-56 sm:shrink-0 sm:border-r sm:border-b-0"
         >
-          <nav aria-label="Documentation sections">
+          <nav aria-label="Documentation sections" class="sm:sticky sm:top-7 sm:max-h-[calc(100dvh-3.5rem)] sm:overflow-y-auto">
             <Spaced.VerticalLarge>
-              <Spaced.VerticalSmall>
-                <Text.Small class="font-semibold text-white">Documentation</Text.Small>
-                <Box class="flex flex-col gap-1">
+              <SidebarGroup title="Documentation">
                   <A
                     href={`/docs/${props.section}`}
                     end
@@ -55,19 +86,16 @@ export function DocsLayout(props: {
                   >
                     Overview
                   </A>
-                  <For each={pages("documentation")}>{renderPage}</For>
-                </Box>
-              </Spaced.VerticalSmall>
-              <Spaced.VerticalSmall>
-                <Text.Small class="font-semibold text-white">Guides</Text.Small>
-                <Box class="flex flex-col gap-1">
-                  <For each={pages("guides")}>{renderPage}</For>
-                </Box>
-              </Spaced.VerticalSmall>
+                <For each={pages("documentation")}>{renderPage}</For>
+              </SidebarGroup>
+              <SidebarGroup title="Guides">
+                <For each={pages("guides")}>{renderPage}</For>
+              </SidebarGroup>
             </Spaced.VerticalLarge>
           </nav>
         </Aside.Container>
         <main class="min-w-0 flex-1 p-7">{props.children}</main>
+        <DocsContents headings={props.headings ?? []} />
       </Container.Large>
       <Footer />
     </Box>

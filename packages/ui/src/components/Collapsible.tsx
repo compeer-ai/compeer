@@ -11,6 +11,7 @@ interface CollapsibleState {
 
 interface Props extends Omit<_Props<HTMLDivElement>, "children">, ToggleLifecycle {
   children: (state: CollapsibleState) => JSX.Element;
+  defaultOpen?: boolean;
 }
 
 const CollapsibleContext = createContext<CollapsibleState>();
@@ -28,8 +29,8 @@ function Container(props: _Props<HTMLDivElement>) {
 }
 
 function Trigger(props: Props) {
-  const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit"]);
-  const toggle = useToggle(local);
+  const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit", "defaultOpen"]);
+  const toggle = useToggle(local, local.defaultOpen);
   const state: CollapsibleState = {
     get opened() {
       return toggle.opened();

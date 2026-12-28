@@ -8,9 +8,9 @@ export default function FoundationDocs() {
     return page.section === "foundation" && page.slug === "overview";
   });
   return (
-    <DocsLayout section="foundation">
+    <DocsLayout section="foundation" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large class="font-bold"><FoundationLogo /></Heading.Large>
+        <Heading.Large id="page-overview" class="font-bold"><FoundationLogo /></Heading.Large>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>

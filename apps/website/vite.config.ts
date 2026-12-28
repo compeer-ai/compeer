@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import matter from "gray-matter";
 import { marked } from "marked";
-import type { DocumentationPage, DocsSection } from "./src/docs/types";
+import type { DocumentationHeading, DocumentationPage, DocsSection } from "./src/docs/types";
 
 const contentDirectories = [
   { category: "documentation" as const, path: fileURLToPath(new URL("./docs", import.meta.url)) },
@@ -36,7 +36,23 @@ function readDocumentation(): DocumentationPage[] {
         if (!slug || pages.some(function (page) { return page.section === section && page.slug === slug; })) {
           throw new Error(`${path}: invalid or duplicate documentation slug "${slug}"`);
         }
-        pages.push({ section, category: contentDirectory.category, name: name.trim(), description: description.trim(), slug, html: marked.parse(parsed.content, { async: false }) });
+        const headings: DocumentationHeading[] = [];
+        const usedIds = new Set<string>(["page-overview"]);
+        const renderer = new marked.Renderer();
+        renderer.heading = function (token) {
+          const text = this.parser.parseInline(token.tokens, this.parser.textRenderer).replace(/<[^>]*>/g, "");
+          const base = text.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/[\s-]+/g, "-") || "section";
+          let id = base;
+          let suffix = 2;
+          while (usedIds.has(id)) {
+            id = `${base}-${suffix++}`;
+          }
+          usedIds.add(id);
+          headings.push({ id, text, depth: token.depth });
+          return `<h${token.depth} id="${id}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
+        };
+        const html = marked.parse(parsed.content, { async: false, renderer });
+        pages.push({ section, category: contentDirectory.category, name: name.trim(), description: description.trim(), slug, html, headings });
       }
     }
   }

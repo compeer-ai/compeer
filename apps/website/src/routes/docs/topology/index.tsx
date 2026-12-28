@@ -8,9 +8,9 @@ export default function TopologyDocs() {
     return page.section === "topology" && page.slug === "overview";
   });
   return (
-    <DocsLayout section="topology">
+    <DocsLayout section="topology" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
       <Spaced.VerticalMedium>
-        <Heading.Large class="font-bold"><TopologyLogo /></Heading.Large>
+        <Heading.Large id="page-overview" class="font-bold"><TopologyLogo /></Heading.Large>
         <article class="markdown" innerHTML={overview?.html ?? ""} />
       </Spaced.VerticalMedium>
     </DocsLayout>
