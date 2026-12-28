@@ -1,9 +1,14 @@
-import { HttpStatusCode } from "@solidjs/start";
+import { httpStatus } from "@solidjs/web";
 import { useParams } from "@solidjs/router";
 import { Show, type Accessor } from "solid-js";
 import { DocsLayout } from "~/layouts/DocsLayout";
 import type { DocumentationPage as Page } from "~/models/DocumentationPage";
 import { documentation } from "virtual:documentation";
+
+function NotFound() {
+  httpStatus(404);
+  return <main class="p-7">Documentation page not found.</main>;
+}
 
 export default function DocumentationPage() {
   const params = useParams();
@@ -24,12 +29,7 @@ export default function DocumentationPage() {
   return (
     <Show
       when={page()}
-      fallback={
-        <>
-          <HttpStatusCode code={404} />
-          <main class="p-7">Documentation page not found.</main>
-        </>
-      }
+      fallback={<NotFound />}
     >
       {renderPage}
     </Show>

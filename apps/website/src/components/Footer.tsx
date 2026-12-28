@@ -1,5 +1,4 @@
 import { Box, Container, Spaced, Text } from "@compeer-ai/ui";
-import { A } from "@solidjs/router";
 import { Logo } from "./Logo";
 
 export function Footer() {
@@ -9,9 +8,9 @@ export function Footer() {
         <Spaced.HorizontalLarge class="justify-between">
           <Box class="flex flex-col justify-between">
             <Spaced.VerticalSmall class="items-start text-left">
-              <A href="/" aria-label="Compeer home">
+              <a href="/" aria-label="Compeer home">
                 <Logo height={10} />
-              </A>
+              </a>
               <Text.Small>Tooling for Agentic Engineering DevX</Text.Small>
             </Spaced.VerticalSmall>
             <Text.Small>© {new Date().getFullYear()} Compeer</Text.Small>
@@ -19,13 +18,13 @@ export function Footer() {
           <Spaced.HorizontalLarge>
             <Spaced.VerticalMedium>
               <Spaced.HorizontalSmall>
-                <A href="/docs/foundation"><Text.Small>Foundation</Text.Small></A>
+                <a href="/docs/foundation"><Text.Small>Foundation</Text.Small></a>
               </Spaced.HorizontalSmall>
               <Spaced.HorizontalSmall>
-                <A href="/docs/topology"><Text.Small>Topology</Text.Small></A>
+                <a href="/docs/topology"><Text.Small>Topology</Text.Small></a>
               </Spaced.HorizontalSmall>
               <Spaced.HorizontalSmall>
-                <A href="/docs/blueprint"><Text.Small>Blueprint</Text.Small></A>
+                <a href="/docs/blueprint"><Text.Small>Blueprint</Text.Small></a>
               </Spaced.HorizontalSmall>
             </Spaced.VerticalMedium>
             <Spaced.VerticalMedium>

@@ -1,11 +1,10 @@
 import { Box, Card, Heading, Spaced, Text } from "@compeer-ai/ui";
-import { A } from "@solidjs/router";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { InstanceStats, type InstanceData } from "./InstanceStats";
 
 export function InstanceCard(props: { instance: InstanceData }) {
   return (
-    <A
+    <a
       href={`/instances/${encodeURIComponent(props.instance.name)}/exposed-services`}
       class="block h-full group"
     >
@@ -30,6 +29,6 @@ export function InstanceCard(props: { instance: InstanceData }) {
           </Spaced.HorizontalSmall>
         </Card.Footer>
       </Card.Container>
-    </A>
+    </a>
   );
 }

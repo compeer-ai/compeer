@@ -1,6 +1,6 @@
 import { useParams } from "@solidjs/router";
 import { Border, Box, Spaced, Text } from "@compeer-ai/ui";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { createSignal, Show } from "solid-js";
 import { Cards } from "../components/Cards";
 import { Github } from "../components/icons/Github";
@@ -69,13 +69,15 @@ function LinksContent() {
 
 export function LinksPage() {
   const params = useParams();
-  return params.utility ? (
-    <UtilityPage variant="links">
-      <LinksContent />
-    </UtilityPage>
-  ) : (
-    <ServiceViewPage variant="links">
-      <LinksContent />
-    </ServiceViewPage>
+  return (
+    <Show when={params.utility} fallback={
+      <ServiceViewPage variant="links">
+        <LinksContent />
+      </ServiceViewPage>
+    }>
+      <UtilityPage variant="links">
+        <LinksContent />
+      </UtilityPage>
+    </Show>
   );
 }

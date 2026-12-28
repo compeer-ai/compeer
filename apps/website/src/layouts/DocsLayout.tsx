@@ -1,7 +1,8 @@
 import { Aside, Box, Button, Collapsible, Container, Spaced, Text } from "@compeer-ai/ui";
-import { A, useLocation } from "@solidjs/router";
-import { ChevronDown } from "lucide-solid";
-import { createMemo, For, Show, type JSX } from "solid-js";
+import { useLocation } from "@solidjs/router";
+import { ChevronDown } from "@lucide/solid";
+import { createMemo, For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { DocumentationHeading } from "~/models/DocumentationHeading";
 import type { DocumentationPage } from "~/models/DocumentationPage";
 import type { DocsSection } from "~/models/DocsSection";
@@ -14,12 +15,11 @@ function SidebarGroup(props: { title: string; children: JSX.Element }) {
   function renderGroup(state: { readonly opened: boolean; onClick: () => void }) {
     return (
       <>
-        <Button.Wide type="button" onClick={state.onClick} aria-expanded={state.opened} class="flex w-full cursor-pointer items-center justify-between gap-2">
+        <Button.Wide type="button" onClick={state.onClick} aria-expanded={state.opened ? "true" : "false"} class="flex w-full cursor-pointer items-center justify-between gap-2">
           <Text.Small class="font-semibold text-white">{props.title}</Text.Small>
           <ChevronDown
             size={16}
-            class="transition-all group-hover:opacity-100 group-focus-within:opacity-100"
-            classList={{ "opacity-0": state.opened, "rotate-180": state.opened }}
+            class={`transition-all group-hover:opacity-100 group-focus-within:opacity-100 ${state.opened ? "opacity-0 rotate-180" : ""}`}
           />
         </Button.Wide>
         <Show when={state.opened}>
@@ -64,16 +64,14 @@ export function DocsLayout(props: Props) {
       return location.pathname.replace(/\/$/, "") === href;
     });
     return (
-      <A
+      <a
         href={href}
-        end
         title={page.description}
-        class="rounded-md px-3 py-2 text-gray-400 hover:text-white"
-        classList={{ "bg-gray-300/10 text-white": isActive() }}
+        class={["rounded-md px-3 py-2 text-gray-400 hover:text-white", { "bg-gray-300/10 text-white": isActive() }]}
         aria-current={isActive() ? "page" : undefined}
       >
         {page.name}
-      </A>
+      </a>
     );
   }
 
@@ -88,15 +86,13 @@ export function DocsLayout(props: Props) {
           <nav aria-label="Documentation sections" class="sm:sticky sm:top-7 sm:max-h-[calc(100dvh-3.5rem)] sm:overflow-y-auto">
             <Spaced.VerticalLarge>
               <SidebarGroup title="Documentation">
-                  <A
+                  <a
                     href={`/docs/${props.section}`}
-                    end
-                    class="rounded-md px-3 py-2 text-gray-400 hover:text-white"
-                    classList={{ "bg-gray-300/10 text-white": isOverviewActive() }}
+                    class={["rounded-md px-3 py-2 text-gray-400 hover:text-white", { "bg-gray-300/10 text-white": isOverviewActive() }]}
                     aria-current={isOverviewActive() ? "page" : undefined}
                   >
                     Overview
-                  </A>
+                  </a>
                 <For each={pages("documentation")}>{renderPage}</For>
               </SidebarGroup>
               <SidebarGroup title="Guides">

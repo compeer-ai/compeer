@@ -7,8 +7,7 @@ import {
   Stack,
   Text,
 } from "@compeer-ai/ui";
-import { A } from "@solidjs/router";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { Footer } from "~/components/Footer";
 import { Navigation } from "~/components/Navigation";
 import { BlueprintLogo } from "~/components/BlueprintLogo";
@@ -42,7 +41,7 @@ export default function Home() {
         <Spaced.VerticalLarge>
           <Hero />
           <Stack.Container class="divide-y divide-gray-300/15 border border-gray-300/20 rounded-md bg-gray-300/4">
-            <A href="/docs/foundation" class="group block focus-visible:outline focus-visible:outline-2">
+            <a href="/docs/foundation" class="group block focus-visible:outline focus-visible:outline-2">
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <FoundationLogo />
@@ -55,8 +54,8 @@ export default function Home() {
                   flexible, reliable, and performant applications build by Agents.
                 </Paragraph.Base>
               </Spaced.VerticalMedium>
-            </A>
-            <A href="/docs/topology" class="group block focus-visible:outline focus-visible:outline-2">
+            </a>
+            <a href="/docs/topology" class="group block focus-visible:outline focus-visible:outline-2">
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <TopologyLogo />
@@ -70,8 +69,8 @@ export default function Home() {
                   loop.
                 </Paragraph.Base>
               </Spaced.VerticalMedium>
-            </A>
-            <A href="/docs/blueprint" class="group block focus-visible:outline focus-visible:outline-2">
+            </a>
+            <a href="/docs/blueprint" class="group block focus-visible:outline focus-visible:outline-2">
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <BlueprintLogo />
@@ -84,7 +83,7 @@ export default function Home() {
                   made before pushing critical changes.
                 </Paragraph.Base>
               </Spaced.VerticalMedium>
-            </A>
+            </a>
           </Stack.Container>
         </Spaced.VerticalLarge>
       </Container.Large>

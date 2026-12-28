@@ -1,5 +1,5 @@
 import { Spaced } from "@compeer-ai/ui";
-import { Search as SearchIcon } from "lucide-solid";
+import { Search as SearchIcon } from "@lucide/solid";
 
 interface Props {
   setState: (input: string) => void;

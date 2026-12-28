@@ -1,5 +1,5 @@
 import { Box, Text } from "@compeer-ai/ui";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { IncrementingNumber } from "./IncrementingNumber";
 
 export function CountedContent(props: {

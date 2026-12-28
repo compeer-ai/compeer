@@ -3,7 +3,7 @@ import { useParams } from "@solidjs/router";
 import { ServiceSidebar, type ServiceView } from "../components/ServiceSidebar";
 import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import {
   Documentation,

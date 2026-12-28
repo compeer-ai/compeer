@@ -3,13 +3,29 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./default.css": "./default.css"
   },
   "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
     "motion": "^15.0.3",
-    "solid-js": "^1.9.14",
+    "solid-js": "^2.0.0",
     "tailwindcss": "^4.0.7"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@solidjs/babel-plugin": "^2.0.5",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.0",
+    "happy-dom": "^21.0.4",
+    "solid-js": "^2.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

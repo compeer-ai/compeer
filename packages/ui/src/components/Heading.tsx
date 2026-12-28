@@ -3,7 +3,7 @@ import type { Props } from "../types";
 
 function Base(props: Props<HTMLHeadingElement>) {
   const resolved = children(() => props.children);
-  return <h1 {...props} class={`compeer-heading-base ${props.class ?? ""}`.trim()} data-compeer-component="Heading.Base">{resolved()}</h1>;
+  return <h1 {...props} class={["compeer-heading-base", props.class]} data-compeer-component="Heading.Base">{resolved()}</h1>;
 }
 
 function Small(props: Props<HTMLHeadingElement>) {
@@ -11,7 +11,7 @@ function Small(props: Props<HTMLHeadingElement>) {
   return (
     <h3
       {...props}
-      class={`compeer-heading-small ${props.class ?? ""}`}
+      class={["compeer-heading-small", props.class]}
       data-compeer-component="Heading.Small"
     >
       {resolved()}
@@ -24,7 +24,7 @@ function Medium(props: Props<HTMLHeadingElement>) {
   return (
     <h2
       {...props}
-      class={`compeer-heading-medium ${props.class ?? ""}`}
+      class={["compeer-heading-medium", props.class]}
       data-compeer-component="Heading.Medium"
     >
       {resolved()}
@@ -37,7 +37,7 @@ function Large(props: Props<HTMLHeadingElement>) {
   return (
     <h1
       {...props}
-      class={`compeer-heading-large ${props.class ?? ""}`}
+      class={["compeer-heading-large", props.class]}
       data-compeer-component="Heading.Large"
     >
       {resolved()}

@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
-import { nitro } from "nitro/vite";
-import { solidStart } from "@solidjs/start/config";
+import solid from "@solidjs/vite-plugin";
+import { fileRoutes } from "filesystem-routing/vite";
+import { prerender } from "prerender-crawler/vite";
+import { serverFunctions } from "@solidjs/prerender/integration";
 import tailwindcss from "@tailwindcss/vite";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -119,19 +121,25 @@ function documentationPlugin() {
 
 export default defineConfig(async function () {
   const documentation = await readDocumentation();
-  return { plugins: [
-    documentationPlugin(),
-    solidStart(),
-    tailwindcss(),
-    nitro({
-      prerender: {
-        routes: [
+  return {
+    resolve: { alias: { "~": fileURLToPath(new URL("./src", import.meta.url)) } },
+    plugins: [
+      documentationPlugin(),
+      solid({ start: true, ssr: true, serverFunctions: true, extensions: [".jsx", ".tsx"] }),
+      fileRoutes(),
+      tailwindcss(),
+      prerender({
+        mode: "static",
+        integrations: [serverFunctions()],
+        failOnError: true,
+        pages: [
+          "/",
           ...SECTIONS.map(function (section) { return `/docs/${section}`; }),
           ...documentation.map(function (page) {
             return `/docs/${page.section}/${page.slug}`;
           }),
         ],
-      },
-    })
-  ] };
+      }),
+    ],
+  };
 });

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, onMount } from "solid-js";
+import { createEffect, createSignal, onSettled } from "solid-js";
 import type NumberFlow from "number-flow";
 
 export function IncrementingNumber(props: { value: number }) {
@@ -6,27 +6,28 @@ export function IncrementingNumber(props: { value: number }) {
   const [flow, setFlow] = createSignal<NumberFlow>();
   let disposed = false;
 
-  onMount(async () => {
+  async function load() {
     await import("number-flow");
-    if (disposed) return;
+    if (disposed) { return; }
 
     const element = document.createElement("number-flow");
     container.appendChild(element);
     element.update(Math.max(props.value - 3, 0));
     setFlow(element);
+  }
+
+  createEffect(function () {
+    return { element: flow(), value: props.value };
+  }, function (current) {
+    if (!current.element) { return; }
+    const element = current.element;
+    const frame = requestAnimationFrame(function () { element.update(current.value); });
+    return function () { cancelAnimationFrame(frame); };
   });
 
-  createEffect(() => {
-    const element = flow();
-    const value = props.value;
-    if (!element) return;
-
-    const frame = requestAnimationFrame(() => element.update(value));
-    onCleanup(() => cancelAnimationFrame(frame));
-  });
-
-  onCleanup(() => {
-    disposed = true;
+  onSettled(function () {
+    void load();
+    return function () { disposed = true; };
   });
 
   return <span ref={container} />;

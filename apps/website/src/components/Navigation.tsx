@@ -1,6 +1,5 @@
 import { Container, Header, Spaced } from "@compeer-ai/ui";
-import { A } from "@solidjs/router";
-import { Menu } from "lucide-solid";
+import { Menu } from "@lucide/solid";
 import { Logo } from "./Logo";
 
 export function Navigation() {
@@ -8,9 +7,9 @@ export function Navigation() {
     <Header.Container class="h-14 flex items-center">
       <Container.Large class="px-7 flex items-center justify-between">
         <Header.Left>
-          <A href="/" aria-label="Compeer home">
+          <a href="/" aria-label="Compeer home">
             <Logo />
-          </A>
+          </a>
         </Header.Left>
         <Header.Right>
           <Spaced.HorizontalMedium>

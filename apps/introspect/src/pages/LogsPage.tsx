@@ -1,6 +1,6 @@
 import { useParams } from "@solidjs/router";
 import { Spaced } from "@compeer-ai/ui";
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { Logs, type LogResult } from "../components/Logs";
 import { Search } from "../components/Search";
 import { ServiceViewPage } from "./ServiceViewPage";
@@ -18,15 +18,19 @@ export function LogsPage() {
   const filteredResults = () => results.filter((result) =>
     result.content.toLowerCase().includes(search().toLowerCase()),
   );
-  const content = () => (
-    <Spaced.VerticalMedium>
-      <Search setState={setSearch} />
-      <Logs results={filteredResults()} />
-    </Spaced.VerticalMedium>
-  );
-  return params.utility ? (
-    <UtilityPage variant="logs">{content()}</UtilityPage>
-  ) : (
-    <ServiceViewPage variant="logs">{content()}</ServiceViewPage>
+  function content() {
+    return (
+      <Spaced.VerticalMedium>
+        <Search setState={setSearch} />
+        <Logs results={filteredResults()} />
+      </Spaced.VerticalMedium>
+    );
+  }
+  return (
+    <Show when={params.utility} fallback={
+      <ServiceViewPage variant="logs">{content()}</ServiceViewPage>
+    }>
+      <UtilityPage variant="logs">{content()}</UtilityPage>
+    </Show>
   );
 }

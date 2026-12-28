@@ -1,9 +1,9 @@
-import { Router, useCurrentMatches, useLocation } from "@solidjs/router";
+import { createRouter, useRouteMatches, useLocation } from "@solidjs/router";
 import type { RouteDefinition, RouteMatch } from "@solidjs/router";
 import { Box, Text, Toast } from "@compeer-ai/ui";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
 import { Header } from "./components/Header";
 import { Breadcrumb } from "./components/Breadcrumb";
 import { ServicesPage } from "./pages/ServicesPage";
@@ -51,7 +51,7 @@ function derivedInfo(param: string, defaultPage = "") {
 
 function Layout(props: { children?: JSX.Element }) {
   const location = useLocation();
-  const matches = useCurrentMatches();
+  const matches = useRouteMatches();
   function deriveLinks() {
     if (location.pathname === "/" || matches().length === 0) {
       return [];
@@ -169,8 +169,14 @@ const routes: RouteDefinition[] = [
   },
 ];
 
+const Router = createRouter({ routes });
+
+function renderLayout(props: { children?: JSX.Element }) {
+  return <Layout>{props.children}</Layout>;
+}
+
 function AppRoutes() {
-  return <Router root={Layout}>{routes}</Router>;
+  return <Router>{renderLayout}</Router>;
 }
 
 function App() {

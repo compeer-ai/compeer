@@ -7,12 +7,12 @@ import {
   Spaced,
   Text,
 } from "@compeer-ai/ui";
-import { A, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { ServicesSidebar } from "../components/ServicesSidebar";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { decodeParam } from "../decodeParam";
 
 export function ServicePage() {
@@ -35,14 +35,14 @@ export function ServicePage() {
             <Border.All class="rounded-md bg-gray-300/4">
               <Stack data={services()}>
                   {(service) => (
-                    <A href={`/service/${encodeURIComponent(service)}`}>
+                    <a href={`/service/${encodeURIComponent(service)}`}>
                       <Box class="py-3 px-5 flex items-center justify-between group cursor-pointer">
                         <Text.Base>{service}</Text.Base>
                         <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all">
                           <ArrowUpRight size={12} />
                         </Box>
                       </Box>
-                    </A>
+                    </a>
                   )}
               </Stack>
             </Border.All>

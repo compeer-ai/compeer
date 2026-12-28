@@ -1,11 +1,10 @@
 import { Box, Row, Spaced, Text } from "@compeer-ai/ui";
-import { A } from "@solidjs/router";
-import { ArrowUpRight } from "lucide-solid";
+import { ArrowUpRight } from "@lucide/solid";
 import { InstanceStats, type InstanceData } from "./InstanceStats";
 
 export function InstanceStackItem(props: { instance: InstanceData }) {
   return (
-    <A
+    <a
       href={`/instances/${encodeURIComponent(props.instance.name)}/exposed-services`}
     >
       <Row class="group flex-wrap items-center justify-between w-full">
@@ -23,6 +22,6 @@ export function InstanceStackItem(props: { instance: InstanceData }) {
           <Text.Base>Online</Text.Base>
         </Spaced.HorizontalSmall>
       </Row>
-    </A>
+    </a>
   );
 }

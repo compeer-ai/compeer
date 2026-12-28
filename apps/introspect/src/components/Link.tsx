@@ -1,6 +1,6 @@
 import { Box, Card, Heading, Row, Spaced, Text } from "@compeer-ai/ui";
-import { ArrowUpRight } from "lucide-solid";
-import type { JSX } from "solid-js";
+import { ArrowUpRight } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
 
 export function Link(props: {
   href: string;

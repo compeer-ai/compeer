@@ -1,5 +1,6 @@
 import { Stack as CompeerStack } from "@compeer-ai/ui";
-import { For, type Accessor, type JSX } from "solid-js";
+import { For, type Accessor } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 export function Stack<T>(props: {
   data: readonly T[];

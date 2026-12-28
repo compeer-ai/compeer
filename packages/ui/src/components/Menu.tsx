@@ -1,5 +1,5 @@
-import { createContext, createSignal, splitProps, useContext } from "solid-js";
-import type { JSX } from "solid-js";
+import { createContext, createSignal, omit, useContext } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Props } from "../types";
 
 interface MenuState {
@@ -29,7 +29,7 @@ function Container(props: Props) {
     nextTriggerIndex: () => triggerIndex++,
     nextItemIndex: () => itemIndex++,
   };
-  return <Context.Provider value={state}><div {...props} class={`compeer-menu-container ${props.class ?? ""}`.trim()} data-compeer-component="Menu.Container">{props.children}</div></Context.Provider>;
+  return <Context value={state}><div {...props} class={["compeer-menu-container", props.class]} data-compeer-component="Menu.Container">{props.children}</div></Context>;
 }
 
 function useMenu() {
@@ -41,15 +41,16 @@ function useMenu() {
 function Trigger(props: TriggerProps) {
   const state = useMenu();
   const index = state.nextTriggerIndex();
-  const [local, rest] = splitProps(props, ["children", "class"]);
-  return <div {...rest} class={`compeer-menu-trigger ${local.class ?? ""}`.trim()} data-compeer-component="Menu.Trigger" data-compeer-parent-component="Menu">{local.children({ onClick: () => state.setActiveIndex(index) })}</div>;
+  const rest = omit(props, "children", "class");
+  function onClick() { state.setActiveIndex(index); }
+  return <div {...rest} class={["compeer-menu-trigger", props.class]} data-compeer-component="Menu.Trigger" data-compeer-parent-component="Menu">{props.children({ onClick })}</div>;
 }
 
 function Item(props: ItemProps) {
   const state = useMenu();
   const index = state.nextItemIndex();
-  const [local, rest] = splitProps(props, ["children", "class"]);
-  return <div {...rest} class={`compeer-menu-item ${local.class ?? ""}`.trim()} data-compeer-component="Menu.Item" data-compeer-parent-component="Menu">{local.children({ get active() { return state.activeIndex === index; } })}</div>;
+  const rest = omit(props, "children", "class");
+  return <div {...rest} class={["compeer-menu-item", props.class]} data-compeer-component="Menu.Item" data-compeer-parent-component="Menu">{props.children({ get active() { return state.activeIndex === index; } })}</div>;
 }
 
 export const Menu = { Container, Trigger, Item, Context };

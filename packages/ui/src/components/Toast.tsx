@@ -2,10 +2,10 @@ import {
   createContext,
   createSignal,
   onCleanup,
-  splitProps,
+  omit,
   useContext,
 } from "solid-js";
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Props } from "../types";
 
 interface ToastContext<T extends Record<string, unknown>> {
@@ -27,13 +27,7 @@ const Context = createContext<ToastContext<Record<string, unknown>>>();
 function Container<T extends Record<string, unknown>>(
   props: ContainerProps<T>,
 ) {
-  const [local, rest] = splitProps(props, [
-    "children",
-    "class",
-    "duration",
-    "onEnter",
-    "onExit",
-  ]);
+  const rest = omit(props, "children", "class", "duration", "onEnter", "onExit");
   const [toast, setToast] = createSignal<T | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let generation = 0;
@@ -45,7 +39,7 @@ function Container<T extends Record<string, unknown>>(
       if (generation !== current) return;
       Promise.resolve()
         .then(() => {
-          if (generation === current) return local.onEnter?.(content);
+          if (generation === current) return props.onEnter?.(content);
         })
         .catch((error) => {
           console.error("Toast onEnter failed", error);
@@ -53,7 +47,7 @@ function Container<T extends Record<string, unknown>>(
     });
     timer = setTimeout(async () => {
       try {
-        await local.onExit?.(content);
+        await props.onExit?.(content);
       } catch (error) {
         console.error("Toast onExit failed", error);
       } finally {
@@ -61,7 +55,7 @@ function Container<T extends Record<string, unknown>>(
           setToast(null);
         }
       }
-    }, local.duration ?? 3000);
+    }, props.duration ?? 3000);
   }
   onCleanup(() => {
     generation++;
@@ -74,15 +68,15 @@ function Container<T extends Record<string, unknown>>(
   };
 
   return (
-    <Context.Provider value={{ send: (content) => send(content as T) }}>
+    <Context value={{ send: send as (content: Record<string, unknown>) => void }}>
       <div
         {...rest}
-        class={`compeer-toast-container ${local.class ?? ""}`}
+        class={["compeer-toast-container", props.class]}
         data-compeer-component="Toast.Container"
       >
-        {local.children(state)}
+        {props.children(state)}
       </div>
-    </Context.Provider>
+    </Context>
   );
 }
 

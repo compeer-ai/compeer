@@ -1,18 +1,15 @@
-import { createResource, Suspense } from "solid-js";
-import type { JSX } from "solid-js";
+import { createMemo, Loading } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 export function Data<T>(props: {
   promise: () => Promise<T>;
   fallback: JSX.Element;
   children: (data: T) => JSX.Element;
 }) {
-  const [data] = createResource(() => props.promise());
+  const data = createMemo(function () { return props.promise(); });
   return (
-    <Suspense fallback={props.fallback}>
-      {(() => {
-        const value = data();
-        return data.state === "ready" ? props.children(value as T) : null;
-      })()}
-    </Suspense>
+    <Loading fallback={props.fallback}>
+      {props.children(data())}
+    </Loading>
   );
 }

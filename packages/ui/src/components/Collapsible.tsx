@@ -1,5 +1,5 @@
-import { createContext, splitProps } from "solid-js";
-import type { JSX } from "solid-js";
+import { createContext, omit } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { Props as _Props } from "../types";
 import { useToggle } from "../hooks/useToggle";
 import type { ToggleLifecycle } from "../hooks/useToggle";
@@ -20,7 +20,7 @@ function Container(props: _Props<HTMLDivElement>) {
   return (
     <div
       {...props}
-      class={`compeer-collapsible-container ${props.class ?? ""}`}
+      class={["compeer-collapsible-container", props.class]}
       data-compeer-component="Collapsible.Container"
     >
       {props.children}
@@ -29,8 +29,8 @@ function Container(props: _Props<HTMLDivElement>) {
 }
 
 function Trigger(props: Props) {
-  const [local, rest] = splitProps(props, ["children", "class", "onEnter", "onExit", "defaultOpen"]);
-  const toggle = useToggle(local, local.defaultOpen);
+  const rest = omit(props, "children", "class", "onEnter", "onExit", "defaultOpen");
+  const toggle = useToggle(props, props.defaultOpen);
   const state: CollapsibleState = {
     get opened() {
       return toggle.opened();
@@ -39,16 +39,16 @@ function Trigger(props: Props) {
   };
 
   return (
-    <CollapsibleContext.Provider value={state}>
+    <CollapsibleContext value={state}>
       <div
         {...rest}
-        class={`compeer-collapsible-trigger ${local.class ?? ""}`}
+        class={["compeer-collapsible-trigger", props.class]}
         data-compeer-component="Collapsible.Trigger"
         data-compeer-parent-component="Collapsible"
       >
-        {local.children(state)}
+        {props.children(state)}
       </div>
-    </CollapsibleContext.Provider>
+    </CollapsibleContext>
   );
 }
 

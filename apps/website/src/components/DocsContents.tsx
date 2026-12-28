@@ -1,5 +1,5 @@
 import { Aside, Spaced, Text } from "@compeer-ai/ui";
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import type { DocumentationHeading } from "~/models/DocumentationHeading";
 
 export function DocsContents(props: { headings: DocumentationHeading[] }) {
@@ -20,22 +20,23 @@ export function DocsContents(props: { headings: DocumentationHeading[] }) {
     setActive(current);
   }
 
-  onMount(function () {
-    createEffect(function () {
-      props.headings;
-      requestAnimationFrame(updateActive);
-    });
+  createEffect(function () { return props.headings; }, function () {
+    const frame = requestAnimationFrame(updateActive);
+    return function () { cancelAnimationFrame(frame); };
+  });
+
+  onSettled(function () {
     window.addEventListener("scroll", updateActive, { passive: true });
     window.addEventListener("resize", updateActive);
-    onCleanup(function () {
+    return function () {
       window.removeEventListener("scroll", updateActive);
       window.removeEventListener("resize", updateActive);
-    });
+    };
   });
 
   function renderHeading(heading: DocumentationHeading) {
     return (
-      <a href={`#${heading.id}`} class="block text-gray-400 hover:text-white" classList={{ "text-white": active() === heading.id }} aria-current={active() === heading.id ? "location" : undefined}>
+      <a href={`#${heading.id}`} class={["block text-gray-400 hover:text-white", { "text-white": active() === heading.id }]} aria-current={active() === heading.id ? "location" : "false"}>
         <Text.Small>{heading.text}</Text.Small>
       </a>
     );
