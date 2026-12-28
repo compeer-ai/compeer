@@ -125,7 +125,7 @@ export default defineConfig(async function () {
     resolve: { alias: { "~": fileURLToPath(new URL("./src", import.meta.url)) } },
     plugins: [
       documentationPlugin(),
-      solid({ start: true, ssr: true, serverFunctions: true, extensions: [".jsx", ".tsx"] }),
+      solid({ start: true, ssr: false, serverFunctions: true, extensions: [".jsx", ".tsx"] }),
       fileRoutes(),
       tailwindcss(),
       prerender({

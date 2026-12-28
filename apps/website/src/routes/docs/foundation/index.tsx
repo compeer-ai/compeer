@@ -1,4 +1,4 @@
-import { Box, Heading, Spaced } from "@compeer-ai/ui";
+import { Article, Box, Heading, Spaced } from "@compeer-ai/ui";
 import { DocsLayout } from "~/layouts/DocsLayout";
 import { FoundationLogo } from "~/components/FoundationLogo";
 import { documentation } from "virtual:documentation";
@@ -16,7 +16,7 @@ export default function FoundationDocs() {
           <Heading.Large id="page-overview" class="sr-only">Foundation</Heading.Large>
           <FoundationLogo />
         </Box>
-        <article class="markdown" innerHTML={html} />
+        <Article class="markdown" innerHTML={html} />
       </Spaced.VerticalMedium>
     </DocsLayout>
   );

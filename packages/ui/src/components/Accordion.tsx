@@ -41,6 +41,7 @@ function Item(props: _Props<HTMLDivElement>) {
 }
 
 function Trigger(props: Props) {
+  const children = props.children;
   const rest = omit(props, "children", "class", "onEnter", "onExit");
   const toggle = useToggle(props);
   const state: TriggerState = {
@@ -58,7 +59,7 @@ function Trigger(props: Props) {
         data-compeer-component="Accordion.Trigger"
         data-compeer-parent-component="Accordion"
       >
-        {props.children(state)}
+        {children(state)}
       </div>
     </TriggerContext>
   );

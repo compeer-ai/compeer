@@ -54,7 +54,8 @@ export function DocsLayout(props: Props) {
   });
   function pages(category: DocumentationPage["category"]) {
     return documentation.filter(function (page) {
-      return page.section === props.section && page.category === category && (category !== "documentation" || page.slug !== "overview");
+      const isNotDocumentationOverview = category !== "documentation" || page.slug !== "overview";
+      return page.section === props.section && page.category === category && isNotDocumentationOverview;
     });
   }
 
