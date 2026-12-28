@@ -1,6 +1,6 @@
 import type { ExternalResult } from "./externalResult";
 
-type HeadersInit = NonNullable<ConstructorParameters<typeof Headers>[0]>;
+type HeadersInit = [string, string][] | Record<string, string> | Headers;
 
 export type RpcRequestOptions = {
   headers?: HeadersInit;
@@ -66,7 +66,8 @@ export function createRpcClient<Services>({
               base,
             );
             const headers = new Headers(defaultHeaders);
-            new Headers(options?.headers).forEach(function (value, key) {
+            const requestHeaders = new Headers(options?.headers);
+            requestHeaders.forEach(function (value, key) {
               headers.set(key, value);
             });
             if (!headers.has("Content-Type")) {
@@ -92,10 +93,10 @@ export function createRpcClient<Services>({
             return [null, { status: response.status, error }];
           }
           if (!response.ok) {
-            const error =
-              body !== null && typeof body === "object" && "error" in body
-                ? body.error
-                : body;
+            let error = body;
+            if (body !== null && typeof body === "object" && "error" in body) {
+              error = body.error;
+            }
             return [null, { status: response.status, error }];
           }
           return [body, null];
