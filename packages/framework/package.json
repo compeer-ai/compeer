@@ -3,7 +3,7 @@
   "module": "index.ts",
   "exports": {
     ".": "./index.ts",
-    "./client": "./client.ts"
+    "./browser": "./browser.ts"
   },
   "type": "module",
   "private": true,
