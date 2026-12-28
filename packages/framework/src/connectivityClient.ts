@@ -2,18 +2,18 @@ import type { ExternalResult } from "./externalResult";
 
 type HeadersInit = [string, string][] | Record<string, string> | Headers;
 
-export type RpcRequestOptions = {
+export type ConnectivityRequestOptions = {
   headers?: HeadersInit;
   signal?: AbortSignal;
 };
 
-type RpcLayer<Layer> = Layer extends (
+type ConnectivityLayer<Layer> = Layer extends (
   input: infer Input,
   ...args: never[]
 ) => Promise<infer Result>
   ? (
       input: Input,
-      options?: RpcRequestOptions,
+      options?: ConnectivityRequestOptions,
     ) => Promise<
       ExternalResult<
         Result extends [infer Output, null] ? Output : never,
@@ -22,7 +22,7 @@ type RpcLayer<Layer> = Layer extends (
     >
   : never;
 
-export type RpcClient<Services> = {
+export type ConnectivityClient<Services> = {
   [Service in keyof Services as Service extends string ? Service : never]: {
     [
       Layer in keyof Services[Service] as Layer extends string
@@ -30,7 +30,7 @@ export type RpcClient<Services> = {
           ? Layer
           : never
         : never
-    ]: RpcLayer<Services[Service][Layer]>;
+    ]: ConnectivityLayer<Services[Service][Layer]>;
   };
 };
 
@@ -38,7 +38,7 @@ export type RpcClient<Services> = {
  * Create a browser-safe client from a type-only exposed-service registry.
  * Layer inputs and outputs must be representable as JSON.
  */
-export function createRpcClient<Services>({
+export function createConnectivityClient<Services>({
   baseUrl,
   headers: defaultHeaders,
   fetch: fetchRequest = globalThis.fetch,
@@ -46,7 +46,7 @@ export function createRpcClient<Services>({
   baseUrl: URL | string;
   headers?: HeadersInit;
   fetch?: (input: URL, init: RequestInit) => Promise<Response>;
-}): RpcClient<Services> {
+}): ConnectivityClient<Services> {
   const base = new URL(baseUrl);
   if (!base.pathname.endsWith("/")) {
     base.pathname += "/";
@@ -58,7 +58,10 @@ export function createRpcClient<Services>({
         if (typeof layer !== "string" || layer === "then") {
           return undefined;
         }
-        return async function (input: unknown, options?: RpcRequestOptions) {
+        return async function (
+          input: unknown,
+          options?: ConnectivityRequestOptions,
+        ) {
           let response: Response;
           try {
             const url = new URL(
@@ -112,5 +115,5 @@ export function createRpcClient<Services>({
       }
       return serviceProxy(service);
     },
-  }) as RpcClient<Services>;
+  }) as ConnectivityClient<Services>;
 }

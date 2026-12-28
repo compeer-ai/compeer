@@ -3,10 +3,10 @@
 export { createExposedService } from "./src/exposedService";
 export { createClient, RequestMimeType } from "./src/client";
 export {
-  createRpcClient,
-  type RpcClient,
-  type RpcRequestOptions,
-} from "./src/rpcClient";
+  createConnectivityClient,
+  type ConnectivityClient,
+  type ConnectivityRequestOptions,
+} from "./src/connectivityClient";
 export { externalResult, type ExternalResult } from "./src/externalResult";
 export { createServer } from "./src/server";
 export { createCLI } from "./src/cli";
