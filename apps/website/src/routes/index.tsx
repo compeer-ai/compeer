@@ -7,9 +7,11 @@ import {
   Stack,
   Text,
 } from "@compeer-ai/ui";
+import { A } from "@solidjs/router";
+import { ArrowUpRight } from "lucide-solid";
 import { Footer } from "~/components/Footer";
-import { Logo } from "~/components/Logo";
 import { Navigation } from "~/components/Navigation";
+import { BlueprintLogo, FoundationLogo, TopologyLogo } from "~/components/ProductLogo";
 
 function Hero() {
   return (
@@ -38,55 +40,55 @@ export default function Home() {
         <Spaced.VerticalLarge>
           <Hero />
           <Stack.Container class="divide-y divide-gray-300/15 border border-gray-300/20 rounded-md bg-gray-300/4">
-            <Spaced.VerticalMedium class="p-5">
-              <Spaced.HorizontalMedium class="flex items-center">
-                <Logo height={10} />
-                <Box class="bg-linear-to-t from-rose-600 via-rose-700 via-30% to-rose-700 text-white h-7 px-2 rounded-md flex items-center justify-center">
-                  <Text.Small class="uppercase font-semibold">
-                    Foundation
-                  </Text.Small>
-                </Box>
-              </Spaced.HorizontalMedium>
-              <Paragraph.Base>
-                Foundation is a combination of fullstack tooling to make highly
-                flexible, reliable, and performant applications build by Agents.
-              </Paragraph.Base>
-            </Spaced.VerticalMedium>
-            <Spaced.VerticalMedium class="p-5">
-              <Spaced.HorizontalMedium class="flex items-center">
-                <Logo height={10} />
-                <Box class="bg-linear-to-t from-blue-700 via-blue-800 via-30% to-blue-800 text-white h-7 px-2 rounded-md flex items-center justify-center">
-                  <Text.Small class="uppercase font-semibold">
-                    Topology
-                  </Text.Small>
-                </Box>
-              </Spaced.HorizontalMedium>
-              <Paragraph.Base>
-                Visualize the management of state, data, and requests,
-                regardless of how much code AI has written. You're always in the
-                loop.
-              </Paragraph.Base>
-            </Spaced.VerticalMedium>
-            <Spaced.VerticalMedium class="p-5">
-              <Spaced.HorizontalMedium class="flex items-center">
-                <Logo height={10} />
-                <Box class="bg-linear-to-t from-emerald-700 via-emerald-800 via-30% to-emerald-800 text-white h-7 px-2 rounded-md flex items-center justify-center">
-                  <Text.Small class="uppercase font-semibold">
-                    Blueprint
-                  </Text.Small>
-                </Box>
-              </Spaced.HorizontalMedium>
-              <Paragraph.Base>
-                How did your Agent get here? Visualize every step your Agent
-                made before pushing critical changes.
-              </Paragraph.Base>
-            </Spaced.VerticalMedium>
+            <A href="/docs/foundation" class="group block focus-visible:outline focus-visible:outline-2">
+              <Spaced.VerticalMedium class="p-5">
+                <Spaced.HorizontalMedium class="flex items-center">
+                  <FoundationLogo />
+                  <Box class="ml-auto opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                    <ArrowUpRight size={12} />
+                  </Box>
+                </Spaced.HorizontalMedium>
+                <Paragraph.Base>
+                  Foundation is a combination of fullstack tooling to make highly
+                  flexible, reliable, and performant applications build by Agents.
+                </Paragraph.Base>
+              </Spaced.VerticalMedium>
+            </A>
+            <A href="/docs/topology" class="group block focus-visible:outline focus-visible:outline-2">
+              <Spaced.VerticalMedium class="p-5">
+                <Spaced.HorizontalMedium class="flex items-center">
+                  <TopologyLogo />
+                  <Box class="ml-auto opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                    <ArrowUpRight size={12} />
+                  </Box>
+                </Spaced.HorizontalMedium>
+                <Paragraph.Base>
+                  Visualize the management of state, data, and requests,
+                  regardless of how much code AI has written. You're always in the
+                  loop.
+                </Paragraph.Base>
+              </Spaced.VerticalMedium>
+            </A>
+            <A href="/docs/blueprint" class="group block focus-visible:outline focus-visible:outline-2">
+              <Spaced.VerticalMedium class="p-5">
+                <Spaced.HorizontalMedium class="flex items-center">
+                  <BlueprintLogo />
+                  <Box class="ml-auto opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                    <ArrowUpRight size={12} />
+                  </Box>
+                </Spaced.HorizontalMedium>
+                <Paragraph.Base>
+                  How did your Agent get here? Visualize every step your Agent
+                  made before pushing critical changes.
+                </Paragraph.Base>
+              </Spaced.VerticalMedium>
+            </A>
           </Stack.Container>
         </Spaced.VerticalLarge>
       </Container.Large>
-      <div class="mt-auto">
+      <Box class="mt-auto">
         <Footer />
-      </div>
+      </Box>
     </div>
   );
 }
