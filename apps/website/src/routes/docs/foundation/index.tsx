@@ -7,14 +7,16 @@ export default function FoundationDocs() {
   const overview = documentation.find(function (page) {
     return page.section === "foundation" && page.slug === "overview";
   });
+  const headings = [{ id: "page-overview", text: "Overview" }, ...(overview?.headings ?? [])];
+  const html = overview?.html ?? "";
   return (
-    <DocsLayout section="foundation" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
+    <DocsLayout section="foundation" headings={headings}>
       <Spaced.VerticalMedium>
         <Box class="relative">
           <Heading.Large id="page-overview" class="sr-only">Foundation</Heading.Large>
           <FoundationLogo />
         </Box>
-        <article class="markdown" innerHTML={overview?.html ?? ""} />
+        <article class="markdown" innerHTML={html} />
       </Spaced.VerticalMedium>
     </DocsLayout>
   );

@@ -7,8 +7,9 @@ export default function BlueprintDocs() {
   const overview = documentation.find(function (page) {
     return page.section === "blueprint" && page.slug === "overview";
   });
+  const headings = [{ id: "page-overview", text: "Overview" }, ...(overview?.headings ?? [])];
   return (
-    <DocsLayout section="blueprint" headings={[{ id: "page-overview", text: "Overview", depth: 1 }, ...(overview?.headings ?? [])]}>
+    <DocsLayout section="blueprint" headings={headings}>
       <Spaced.VerticalMedium>
         <Box class="relative">
           <Heading.Large id="page-overview" class="sr-only">Blueprint</Heading.Large>
