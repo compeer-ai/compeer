@@ -5,7 +5,6 @@ import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "@lucide/solid";
-import { decodeParam } from "../decodeParam";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import { paths } from "../utilities/paths";
 
@@ -20,7 +19,7 @@ export function ServicesPage() {
   return (
     <>
       <SecondaryHeader>
-        {decodeParam(params.exposedService ?? params.service)}
+        {params.exposedService ?? params.service ?? ""}
       </SecondaryHeader>
       <Animated.GrowBlurFadeIn>
         <Section class="flex">

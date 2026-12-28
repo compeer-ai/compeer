@@ -2,7 +2,6 @@ import { Row, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "@lucide/solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { decodeParam } from "../decodeParam";
 import { paths } from "../utilities/paths";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { UtilityPage } from "./UtilityPage";
@@ -22,37 +21,37 @@ function TreeContent() {
     const items: { name: string; href: string }[] = [];
     if (params.instance) {
       items.push({
-        name: decodeParam(params.instance),
+        name: params.instance,
         href: paths.instancePath(params),
       });
     }
     if (params.instance && params.exposedService) {
       items.push({
-        name: decodeParam(params.exposedService),
+        name: params.exposedService,
         href: `${paths.exposedServicePath(params)}/services`,
       });
     }
     if (params.service) {
       const base = params.instance
-        ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(decodeParam(params.service))}`
-        : `/${encodeURIComponent(decodeParam(params.service))}`;
+        ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(params.service)}`
+        : `/${encodeURIComponent(params.service)}`;
       items.push({
-        name: decodeParam(params.service),
+        name: params.service,
         href: `${base}/layers`,
       });
       if (params.layer) {
-        items.push({ name: decodeParam(params.layer), href: `${paths.servicePath(params)}/utilities` });
+        items.push({ name: params.layer, href: `${paths.servicePath(params)}/utilities` });
       }
       if (params.utility) {
         items.push({
-          name: decodeParam(params.utility),
-          href: `${paths.servicePath(params)}/utilities/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
+          name: params.utility,
+          href: `${paths.servicePath(params)}/utilities/${encodeURIComponent(params.utility)}/documentation`,
         });
       }
     } else if (params.utility) {
       items.push({
-        name: decodeParam(params.utility),
-        href: `/utility/${encodeURIComponent(decodeParam(params.utility))}/documentation`,
+        name: params.utility,
+        href: `/utility/${encodeURIComponent(params.utility)}/documentation`,
       });
     }
     return items;

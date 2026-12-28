@@ -17,10 +17,9 @@ function SidebarGroup(props: { title: string; children: JSX.Element }) {
       <>
         <Button.Wide type="button" onClick={state.onClick} aria-expanded={state.opened ? "true" : "false"} class="flex w-full cursor-pointer items-center justify-between gap-2">
           <Text.Small class="font-semibold text-white">{props.title}</Text.Small>
-          <ChevronDown
-            size={16}
-            class={`transition-all group-hover:opacity-100 group-focus-within:opacity-100 ${state.opened ? "opacity-0 rotate-180" : ""}`}
-          />
+          <Text.Base class={["inline-flex transition-all group-hover:opacity-100 group-focus-within:opacity-100", { "opacity-0 rotate-180": state.opened }]}>
+            <ChevronDown size={16} />
+          </Text.Base>
         </Button.Wide>
         <Show when={state.opened}>
           <Box class="mt-2 flex flex-col gap-1">
@@ -69,7 +68,7 @@ export function DocsLayout(props: Props) {
         href={href}
         title={page.description}
         class={["rounded-md px-3 py-2 text-gray-400 hover:text-white", { "bg-gray-300/10 text-white": isActive() }]}
-        aria-current={isActive() ? "page" : undefined}
+        aria-current={isActive() && "page"}
       >
         {page.name}
       </a>
@@ -90,7 +89,7 @@ export function DocsLayout(props: Props) {
                   <a
                     href={`/docs/${props.section}`}
                     class={["rounded-md px-3 py-2 text-gray-400 hover:text-white", { "bg-gray-300/10 text-white": isOverviewActive() }]}
-                    aria-current={isOverviewActive() ? "page" : undefined}
+                    aria-current={isOverviewActive() && "page"}
                   >
                     Overview
                   </a>

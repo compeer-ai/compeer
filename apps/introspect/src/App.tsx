@@ -17,7 +17,6 @@ import { LogsPage } from "./pages/LogsPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { TreePage } from "./pages/TreePage";
 import { LayersPage } from "./pages/LayersPage";
-import { decodeParam } from "./decodeParam";
 import { animate } from "./utilities/animate";
 import type { ToastMessage } from "./hooks/toast";
 
@@ -42,7 +41,7 @@ function derivedInfo(param: string, defaultPage = "") {
   return {
     crumb(match: RouteMatch) {
       return {
-        label: decodeParam(match.params[param]),
+        label: match.params[param] ?? "",
         href: `${match.path}${defaultPage}`,
       };
     },
