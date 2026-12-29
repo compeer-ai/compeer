@@ -248,9 +248,10 @@ export function createExposedService<
           if (!parsed.success) {
             return exposedResult.badRequest(parsed.issues);
           }
-          const cache = cacheWired
-            ? resolveCache(serviceCache, context)
-            : undefined;
+          let cache: ReturnType<typeof resolveCache> | undefined;
+          if (cacheWired) {
+            cache = resolveCache(serviceCache, context);
+          }
           let cacheKey: string | undefined;
           if (cache !== undefined) {
             cacheKey = cacheKeyFromInput(parsed.output);

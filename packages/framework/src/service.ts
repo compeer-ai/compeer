@@ -225,9 +225,10 @@ export function createService<
           if (!parsed.success) {
             return result.error(parsed.issues);
           }
-          const cache = cacheWired
-            ? resolveCache(serviceCache, context)
-            : undefined;
+          let cache: ReturnType<typeof resolveCache> | undefined;
+          if (cacheWired) {
+            cache = resolveCache(serviceCache, context);
+          }
           if (cache !== undefined) {
             const key = cacheKeyFromInput(parsed.output);
             try {

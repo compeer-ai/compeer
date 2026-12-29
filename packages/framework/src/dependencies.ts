@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { injected, type Injected } from "./inject";
 
 export const bindContext = Symbol("bindContext");
@@ -100,12 +101,13 @@ type InvalidatableLayer = {
 };
 
 function isInvalidatableLayer(layer: unknown): layer is InvalidatableLayer {
-  return (
-    (typeof layer === "function" ||
-      (typeof layer === "object" && layer !== null)) &&
-    "invalidate" in layer &&
-    typeof layer.invalidate === "function"
-  );
+  if (v.is(v.function(), layer)) {
+    return "invalidate" in layer && v.is(v.function(), layer.invalidate);
+  }
+  if (v.is(v.record(v.string(), v.unknown()), layer)) {
+    return "invalidate" in layer && v.is(v.function(), layer.invalidate);
+  }
+  return false;
 }
 
 function bindLayer(layer: (...args: never[]) => unknown, context: unknown) {
