@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { injected, type Injected } from "./inject";
 
 export const bindContext = Symbol("bindContext");
@@ -17,7 +18,12 @@ type BoundService<T> = {
     input: infer I,
     ...args: never[]
   ) => infer R
-    ? (input: I) => R
+    ? ((input: I) => R) &
+        (T[P] extends {
+          invalidate: (input: I, ...args: never[]) => infer IR;
+        }
+          ? { invalidate: (input: I) => IR }
+          : {})
     : T[P];
 };
 
@@ -90,6 +96,35 @@ export function bindRepositories<T extends Record<string, unknown>>(
   return bound as BoundRepositories<T>;
 }
 
+type InvalidatableLayer = {
+  invalidate: (input: never, context?: unknown) => unknown;
+};
+
+function isInvalidatableLayer(layer: unknown): layer is InvalidatableLayer {
+  if (v.is(v.function(), layer)) {
+    return "invalidate" in layer && v.is(v.function(), layer.invalidate);
+  }
+  if (v.is(v.record(v.string(), v.unknown()), layer)) {
+    return "invalidate" in layer && v.is(v.function(), layer.invalidate);
+  }
+  return false;
+}
+
+function bindLayer(layer: (...args: never[]) => unknown, context: unknown) {
+  const boundLayer = function (input: never) {
+    return layer(input, context as never);
+  };
+  if (!isInvalidatableLayer(layer)) {
+    return boundLayer;
+  }
+  const invalidate = layer.invalidate;
+  return Object.assign(boundLayer, {
+    invalidate: function (input: never) {
+      return invalidate(input, context);
+    },
+  });
+}
+
 export function bindService<
   T extends Record<string, (...args: never[]) => unknown>,
 >(service: T): T & BoundServiceMarker {
@@ -97,9 +132,7 @@ export function bindService<
     value: function (context: unknown) {
       const bound: Record<string, unknown> = {};
       for (const [key, layer] of Object.entries(service)) {
-        bound[key] = function (input: never) {
-          return layer(input, context as never);
-        };
+        bound[key] = bindLayer(layer, context);
       }
       return bound;
     },
