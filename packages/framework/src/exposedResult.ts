@@ -1,8 +1,7 @@
 import { result } from "./result";
 
 export type ExposedResult<T, E> =
-  | [value: T, error: null]
-  | [value: null, error: { status: number; error: E }];
+  [value: T, error: null] | [value: null, error: { status: number; error: E }];
 
 function errorWithStatus(status: number) {
   return function <E>(error: E): ExposedResult<never, E> {

@@ -1,9 +1,21 @@
 {
   "name": "compeer-ai",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*",
     "apps/*",
     "systems/*"
-  ]
+  ],
+  "scripts": {
+    "build": "bun run --filter @compeer-ai/framework build && bun run --filter @compeer-ai/entrypoints build",
+    "typecheck": "bun run --filter @compeer-ai/framework typecheck && bun run --filter @compeer-ai/entrypoints typecheck",
+    "format:check": "bun run --filter @compeer-ai/framework format:check && bun run --filter @compeer-ai/entrypoints format:check && prettier --check --ignore-path .prettierignore .changeset .github/workflows/release.yml",
+    "release": "changeset publish",
+    "version-packages": "changeset version && bun install"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "prettier": "^3.6.2"
+  }
 }

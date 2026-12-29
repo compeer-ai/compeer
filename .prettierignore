@@ -1,0 +1,5 @@
+.hermes
+.git
+node_modules
+dist
+bun.lock
