@@ -19,7 +19,7 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
-import { cacheKeyFromInput, resolveCache, type CacheOption } from "./cache";
+import { cache, cacheKeyFromInput, type CacheOption } from "./cache";
 import {
   getInterfaceLayers,
   type Interface,
@@ -225,14 +225,17 @@ export function createService<
           if (!parsed.success) {
             return result.error(parsed.issues);
           }
-          let cache: ReturnType<typeof resolveCache> | undefined;
+          let resolvedCache: ReturnType<typeof cache> | undefined;
           if (cacheWired) {
-            cache = resolveCache(serviceCache, context);
+            resolvedCache = cache(serviceCache, context);
           }
-          if (cache !== undefined) {
+          if (resolvedCache !== undefined) {
             const key = cacheKeyFromInput(parsed.output);
             try {
-              const [cached, cacheError] = await cache.get({ key }, context);
+              const [cached, cacheError] = await resolvedCache.get(
+                { key },
+                context,
+              );
               if (cacheError === null && cached !== null && cached.hit) {
                 return result.ok(cached.value) as R;
               }
@@ -244,7 +247,7 @@ export function createService<
             const [value, error] = handled;
             if (error === null) {
               try {
-                await cache.add({ key, value }, context);
+                await resolvedCache.add({ key, value }, context);
               } catch {}
             }
             return handled;
@@ -261,13 +264,16 @@ export function createService<
           if (!parsed.success) {
             return result.error(parsed.issues);
           }
-          const cache = resolveCache(serviceCache, context);
-          if (cache === undefined) {
+          const resolvedCache = cache(serviceCache, context);
+          if (resolvedCache === undefined) {
             return result.error("Cache is not configured");
           }
           const key = cacheKeyFromInput(parsed.output);
           try {
-            const [, error] = await cache.invalidateByKey({ key }, context);
+            const [, error] = await resolvedCache.invalidateByKey(
+              { key },
+              context,
+            );
             if (error !== null) {
               return result.error(error);
             }

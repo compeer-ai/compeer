@@ -85,16 +85,16 @@ function isBoundCache(value: unknown): value is BoundCache {
   return false;
 }
 
-export function resolveCache(
-  cache: CacheOption | undefined,
+export function cache(
+  cacheOption: CacheOption | undefined,
   context: unknown,
 ): CacheService | undefined {
-  if (cache === undefined) {
+  if (cacheOption === undefined) {
     return undefined;
   }
-  let resolved: unknown = cache;
-  if (v.is(v.function(), cache) && injected in cache) {
-    resolved = (cache as Injected<unknown, CacheService>)(context);
+  let resolved: unknown = cacheOption;
+  if (v.is(v.function(), cacheOption) && injected in cacheOption) {
+    resolved = (cacheOption as Injected<unknown, CacheService>)(context);
   }
   if (isBoundCache(resolved)) {
     resolved = resolved[bindContext](context);
