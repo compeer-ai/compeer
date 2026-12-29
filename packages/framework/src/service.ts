@@ -311,16 +311,16 @@ export function createService<
             input: unknown,
             dependencies: unknown,
           ) {
-            const handled = await (
+            const [value, error] = await (
               handler as (
                 input: unknown,
                 dependencies: unknown,
               ) => Result<unknown, unknown> | Promise<Result<unknown, unknown>>
             )(input, dependencies);
-            if (handled[1] !== null) {
-              return handled;
+            if (error !== null) {
+              return result.error(error);
             }
-            const parsed = v.safeParse(outputSchema, handled[0]);
+            const parsed = v.safeParse(outputSchema, value);
             if (!parsed.success) {
               return result.error(parsed.issues);
             }
