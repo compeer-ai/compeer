@@ -1,20 +1,19 @@
+import { announcePages } from "prerender-crawler/announce";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
-import { llmsTxt, llmsTxtHeaders } from "virtual:llms-txt";
+import { createAPIHandler } from "filesystem-routing/api";
+import routes from "virtual:file-routes";
+import { getDocumentation } from "~/server/documentation";
+import { getDocumentationPaths } from "~/server/documentationData";
 
-const llmsTxtMiddleware: StartMiddleware = function (event, next) {
-  const method = event.request.method;
-  if (method !== "GET" && method !== "HEAD") {
-    return next();
+const apiHandler = createAPIHandler(routes);
+
+const middleware: StartMiddleware = async function (event, next) {
+  const response = await apiHandler(event, next);
+  if (event.request.headers.has("x-prerender")) {
+    const entries = await getDocumentation();
+    announcePages(event.request, response.headers, getDocumentationPaths(entries));
   }
-  const pathname = new URL(event.request.url).pathname;
-  if (!Object.hasOwn(llmsTxt, pathname)) {
-    return next();
-  }
-  const body = method === "HEAD" ? null : llmsTxt[pathname];
-  return new Response(body, {
-    status: 200,
-    headers: llmsTxtHeaders,
-  });
+  return response;
 };
 
-export default llmsTxtMiddleware;
+export default middleware;

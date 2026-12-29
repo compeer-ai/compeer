@@ -1,22 +1,24 @@
 import { httpStatus } from "@solidjs/web";
 import { useParams } from "@solidjs/router";
-import { Show, type Accessor } from "solid-js";
+import { createMemo, Loading, Show, type Accessor } from "solid-js";
 import { DocsLayout } from "~/layouts/DocsLayout";
 import type { DocumentationPage as Page } from "~/models/DocumentationPage";
-import { documentation } from "virtual:documentation";
+import { getDocumentation } from "~/server/documentation";
 
 function NotFound() {
   httpStatus(404);
   return <main class="p-7">Documentation page not found.</main>;
 }
 
-export default function DocumentationPage() {
+function DocumentationContent() {
   const params = useParams();
-  function page() {
-    return documentation.find(function (item) {
-      return item.section === params.section && item.slug === params.slug;
+  const documentation = createMemo(function () { return getDocumentation(); });
+  const page = createMemo(function () {
+    const entry = documentation().find(function (item) {
+      return item.page.section === params.section && item.page.slug === params.slug;
     });
-  }
+    return entry?.page;
+  });
 
   function renderPage(doc: Accessor<Page>) {
     return (
@@ -33,5 +35,13 @@ export default function DocumentationPage() {
     >
       {renderPage}
     </Show>
+  );
+}
+
+export default function DocumentationPage() {
+  return (
+    <Loading fallback={<main class="p-7">Loading documentation...</main>}>
+      <DocumentationContent />
+    </Loading>
   );
 }
