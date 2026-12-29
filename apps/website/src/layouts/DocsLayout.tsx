@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 import type { DocumentationHeading } from "~/models/DocumentationHeading";
 import type { DocumentationPage } from "~/models/DocumentationPage";
 import type { DocsSection } from "~/models/DocsSection";
-import { documentation } from "virtual:documentation";
+import { queryDocumentation } from "~/server/documentation";
 import { Footer } from "~/components/Footer";
 import { DocsContents } from "~/components/DocsContents";
 import { Navigation } from "~/components/Navigation";
@@ -47,15 +47,19 @@ interface Props {
 
 export function DocsLayout(props: Props) {
   const location = useLocation();
+  const documentation = createMemo(function () { return queryDocumentation(); });
   const isOverviewActive = createMemo(function () {
     const pathname = location.pathname.replace(/\/$/, "");
     return pathname === `/docs/${props.section}` || pathname === `/docs/${props.section}/overview`;
   });
   function pages(category: DocumentationPage["category"]) {
-    return documentation.filter(function (page) {
-      const isNotDocumentationOverview = category !== "documentation" || page.slug !== "overview";
-      return page.section === props.section && page.category === category && isNotDocumentationOverview;
-    });
+    return documentation()
+      .filter(function (entry) {
+        const page = entry.page;
+        const isNotDocumentationOverview = category !== "documentation" || page.slug !== "overview";
+        return page.section === props.section && page.category === category && isNotDocumentationOverview;
+      })
+      .map(function (entry) { return entry.page; });
   }
 
   function renderPage(page: DocumentationPage) {

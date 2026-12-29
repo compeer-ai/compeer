@@ -17,7 +17,7 @@ import { TopologyLogo } from "~/components/TopologyLogo";
 function Hero() {
   return (
     <Spaced.VerticalMedium class="text-left">
-      <Heading.Large class="font-bold">
+      <Heading.Large class="font-semibold">
         Tooling for Agentic Engineering DevX
       </Heading.Large>
       <Paragraph.Base>
@@ -41,7 +41,10 @@ export default function Home() {
         <Spaced.VerticalLarge>
           <Hero />
           <Stack.Container class="divide-y divide-gray-300/15 border border-gray-300/20 rounded-md bg-gray-300/4">
-            <a href="/docs/foundation" class="group block focus-visible:outline focus-visible:outline-2">
+            <a
+              href="/docs/foundation"
+              class="group block focus-visible:outline focus-visible:outline-2"
+            >
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <FoundationLogo />
@@ -50,12 +53,16 @@ export default function Home() {
                   </Box>
                 </Spaced.HorizontalMedium>
                 <Paragraph.Base>
-                  Foundation is a combination of fullstack tooling to make highly
-                  flexible, reliable, and performant applications build by Agents.
+                  Foundation is a combination of fullstack tooling to make
+                  highly flexible, reliable, and performant applications build
+                  by Agents.
                 </Paragraph.Base>
               </Spaced.VerticalMedium>
             </a>
-            <a href="/docs/topology" class="group block focus-visible:outline focus-visible:outline-2">
+            <a
+              href="/docs/topology"
+              class="group block focus-visible:outline focus-visible:outline-2"
+            >
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <TopologyLogo />
@@ -65,12 +72,15 @@ export default function Home() {
                 </Spaced.HorizontalMedium>
                 <Paragraph.Base>
                   Visualize the management of state, data, and requests,
-                  regardless of how much code AI has written. You're always in the
-                  loop.
+                  regardless of how much code AI has written. You're always in
+                  the loop.
                 </Paragraph.Base>
               </Spaced.VerticalMedium>
             </a>
-            <a href="/docs/blueprint" class="group block focus-visible:outline focus-visible:outline-2">
+            <a
+              href="/docs/blueprint"
+              class="group block focus-visible:outline focus-visible:outline-2"
+            >
               <Spaced.VerticalMedium class="p-5">
                 <Spaced.HorizontalMedium class="flex items-center">
                   <BlueprintLogo />

@@ -16,25 +16,15 @@ export function Footer() {
             <Text.Small>© {new Date().getFullYear()} Compeer</Text.Small>
           </Box>
           <Spaced.HorizontalLarge>
-            <Spaced.VerticalMedium>
-              <Spaced.HorizontalSmall>
-                <a href="/docs/foundation"><Text.Small>Foundation</Text.Small></a>
-              </Spaced.HorizontalSmall>
-              <Spaced.HorizontalSmall>
-                <a href="/docs/topology"><Text.Small>Topology</Text.Small></a>
-              </Spaced.HorizontalSmall>
-              <Spaced.HorizontalSmall>
-                <a href="/docs/blueprint"><Text.Small>Blueprint</Text.Small></a>
-              </Spaced.HorizontalSmall>
-            </Spaced.VerticalMedium>
-            <Spaced.VerticalMedium>
-              <Spaced.HorizontalSmall>
-                <Text.Small>Legal</Text.Small>
-              </Spaced.HorizontalSmall>
-              <Spaced.HorizontalSmall>
-                <Text.Small>Contact</Text.Small>
-              </Spaced.HorizontalSmall>
-            </Spaced.VerticalMedium>
+            <Spaced.VerticalSmall>
+              <a href="/docs/foundation"><Text.Small>Foundation</Text.Small></a>
+              <a href="/docs/topology"><Text.Small>Topology</Text.Small></a>
+              <a href="/docs/blueprint"><Text.Small>Blueprint</Text.Small></a>
+            </Spaced.VerticalSmall>
+            <Spaced.VerticalSmall>
+              <a href="/legal"><Text.Small>Legal</Text.Small></a>
+              <a href="mailto:contact@compeer.dev"><Text.Small>Contact</Text.Small></a>
+            </Spaced.VerticalSmall>
           </Spaced.HorizontalLarge>
         </Spaced.HorizontalLarge>
       </Container.Large>
