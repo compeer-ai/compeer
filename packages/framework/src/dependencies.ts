@@ -17,7 +17,12 @@ type BoundService<T> = {
     input: infer I,
     ...args: never[]
   ) => infer R
-    ? (input: I) => R
+    ? ((input: I) => R) &
+        (T[P] extends {
+          invalidate: (input: I, ...args: never[]) => infer IR;
+        }
+          ? { invalidate: (input: I) => IR }
+          : {})
     : T[P];
 };
 
@@ -97,9 +102,24 @@ export function bindService<
     value: function (context: unknown) {
       const bound: Record<string, unknown> = {};
       for (const [key, layer] of Object.entries(service)) {
-        bound[key] = function (input: never) {
+        const boundLayer = function (input: never) {
           return layer(input, context as never);
         };
+        const invalidate = (
+          layer as {
+            invalidate?: (input: never, context?: unknown) => unknown;
+          }
+        ).invalidate;
+        if (invalidate !== undefined) {
+          (
+            boundLayer as {
+              invalidate?: (input: never) => unknown;
+            }
+          ).invalidate = function (input: never) {
+            return invalidate(input, context);
+          };
+        }
+        bound[key] = boundLayer;
       }
       return bound;
     },

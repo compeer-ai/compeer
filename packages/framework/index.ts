@@ -21,6 +21,13 @@ export { createContext, type Context } from "./src/context";
 export { inject, type Injected } from "./src/inject";
 export { createMiddleware } from "./src/middleware";
 export { createMatcher } from "./src/matcher";
+export { cacheInterface, type CacheHit, type CacheService } from "./src/cache";
+export {
+  createInterface,
+  type InterfaceDefinition,
+  type InterfaceLayer,
+  type InterfaceService,
+} from "./src/interface";
 export {
   middlewareResult,
   type MiddlewareResult,

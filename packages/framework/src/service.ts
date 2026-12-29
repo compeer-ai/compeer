@@ -19,8 +19,116 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
+import {
+  cacheKeyFromInput,
+  invalidateCache,
+  readCache,
+  resolveCache,
+  writeCache,
+  type CacheOption,
+} from "./cache";
+import {
+  getInterfaceLayers,
+  type InterfaceDefinition,
+  type InterfaceLayer,
+  type MissingInterfaceLayers,
+} from "./interface";
 
+type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
+type ResultError<R> = R extends Result<unknown, infer E> ? E : never;
+
+type ServiceDependencies<
+  U,
+  Repositories,
+  Loggers,
+  Services,
+  M extends readonly MiddlewareFactory[],
+> = {
+  utilities: BoundDependencies<U>;
+  repositories: BoundRepositories<Repositories>;
+  services: BoundDependencies<Services>;
+  loggers: Loggers;
+  documentation: string | undefined;
+  context: InferredServiceContext<M, U, Repositories, Services>;
+};
+
+type LayerFunction<
+  T extends ObjectSchema,
+  R extends Result<unknown, unknown>,
+  M extends readonly MiddlewareFactory[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> = ((
+  input: v.InferInput<T>,
+  ...args: ServiceContextArguments<M, U, Repositories, Services>
+) => Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>>) &
+  (Cached extends true
+    ? {
+        invalidate: (
+          input: v.InferInput<T>,
+          context?: unknown,
+        ) => Promise<Result<void, unknown>>;
+      }
+    : {});
+
+type InterfaceImplementLayer<
+  L,
+  Dependencies,
+  M extends readonly MiddlewareFactory[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> =
+  L extends InterfaceLayer<infer Input, infer Output>
+    ? Output extends Schema
+      ? <R extends Result<v.InferInput<Output>, unknown>>(
+          handler: (
+            input: v.InferOutput<Input>,
+            dependencies: Dependencies,
+          ) => R | Promise<R>,
+        ) => LayerFunction<
+          Input,
+          Result<
+            v.InferOutput<Output>,
+            ResultError<R> | v.InferIssue<Output>[]
+          >,
+          M,
+          U,
+          Repositories,
+          Services,
+          Cached
+        >
+      : <R extends Result<unknown, unknown>>(
+          handler: (
+            input: v.InferOutput<Input>,
+            dependencies: Dependencies,
+          ) => R | Promise<R>,
+        ) => LayerFunction<Input, R, M, U, Repositories, Services, Cached>
+    : never;
+
+type ImplementedService<
+  I extends InterfaceDefinition,
+  Dependencies,
+  M extends readonly MiddlewareFactory[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> = {
+  [K in Extract<keyof I, string>]: InterfaceImplementLayer<
+    I[K],
+    Dependencies,
+    M,
+    U,
+    Repositories,
+    Services,
+    Cached
+  >;
+};
 
 export function createService<
   U extends Record<string, Utility | ((context: never) => Utility)> = Record<
@@ -31,6 +139,8 @@ export function createService<
   Loggers extends Record<string, unknown> = Record<string, never>,
   Services extends Record<string, unknown> = Record<string, never>,
   M extends readonly MiddlewareFactory[] = [],
+  Cache extends CacheOption | undefined = undefined,
+  Interface extends InterfaceDefinition | undefined = undefined,
 >({
   utilities,
   repositories,
@@ -38,6 +148,8 @@ export function createService<
   services,
   middleware,
   documentation,
+  cache: serviceCache,
+  implements: serviceInterface,
 }: {
   utilities?: U;
   repositories?: Repositories;
@@ -45,33 +157,62 @@ export function createService<
   services?: Services;
   middleware?: M;
   documentation?: string;
+  cache?: Cache;
+  implements?: Interface;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
   const serviceLoggers = loggers ?? ({} as Loggers);
   const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
+  type InterfaceCached = Cache extends undefined ? false : true;
 
-  function layer<T extends ObjectSchema>({
+  function layer<T extends ObjectSchema, LayerCache extends boolean = true>({
     input: inputSchema,
     documentation: layerDocumentation = documentation,
+    cache: layerCache = true as LayerCache,
   }: {
     input: T;
     documentation?: string;
+    cache?: LayerCache;
   }) {
+    const cacheWired = serviceCache !== undefined && layerCache !== false;
+    type Cached = Cache extends undefined
+      ? false
+      : LayerCache extends false
+        ? false
+        : true;
+
+    function createDependencies(
+      context: unknown,
+    ): ServiceDependencies<U, Repositories, Loggers, Services, M> {
+      return {
+        utilities: bindDependencies(serviceUtilities, context),
+        repositories: bindRepositories(serviceRepositories, context),
+        services: bindDependencies(serviceServices, context),
+        loggers: serviceLoggers,
+        documentation: layerDocumentation,
+        context: context as InferredServiceContext<
+          M,
+          U,
+          Repositories,
+          Services
+        >,
+      };
+    }
+
     function defineLayer<R extends Result<unknown, unknown>>(
       execute: (
         input: v.InferOutput<T>,
-        dependencies: {
-          utilities: BoundDependencies<U>;
-          repositories: BoundRepositories<Repositories>;
-          services: BoundDependencies<Services>;
-          loggers: Loggers;
-          documentation: string | undefined;
-          context: InferredServiceContext<M, U, Repositories, Services>;
-        },
+        dependencies: ServiceDependencies<
+          U,
+          Repositories,
+          Loggers,
+          Services,
+          M
+        >,
       ) => R | Promise<R>,
-    ) {
+    ): LayerFunction<T, R, M, U, Repositories, Services, Cached> {
       async function executeLayer(
         input: v.InferInput<T>,
         ...args: ServiceContextArguments<M, U, Repositories, Services>
@@ -91,45 +232,139 @@ export function createService<
           if (!parsed.success) {
             return result.error(parsed.issues);
           }
-          return execute(parsed.output, {
-            utilities: bindDependencies(serviceUtilities, context),
-            repositories: bindRepositories(serviceRepositories, context),
-            services: bindDependencies(serviceServices, context),
-            loggers: serviceLoggers,
-            documentation: layerDocumentation,
-            context: context as InferredServiceContext<
-              M,
-              U,
-              Repositories,
-              Services
-            >,
-          });
+          if (cacheWired) {
+            const cache = resolveCache(serviceCache, context);
+            if (cache !== undefined) {
+              const key = cacheKeyFromInput(parsed.output);
+              const cached = await readCache(cache, key, context);
+              if (cached !== null) {
+                return result.ok(cached.value) as R;
+              }
+              const handled = await execute(
+                parsed.output,
+                createDependencies(context),
+              );
+              if (handled[1] === null) {
+                await writeCache(cache, key, handled[0], context);
+              }
+              return handled;
+            }
+          }
+          return execute(parsed.output, createDependencies(context));
         });
       }
-      return executeLayer;
+      if (cacheWired) {
+        const invalidate = async function (
+          value: v.InferInput<T>,
+          context?: unknown,
+        ): Promise<Result<void, unknown>> {
+          const parsed = v.safeParse(inputSchema, value);
+          if (!parsed.success) {
+            return result.error(parsed.issues);
+          }
+          const cache = resolveCache(serviceCache, context);
+          if (cache === undefined) {
+            return result.error("Cache is not configured");
+          }
+          const key = cacheKeyFromInput(parsed.output);
+          return invalidateCache(cache, key, context);
+        };
+        Object.assign(executeLayer, { invalidate });
+      }
+      return executeLayer as unknown as LayerFunction<
+        T,
+        R,
+        M,
+        U,
+        Repositories,
+        Services,
+        Cached
+      >;
     }
     return defineLayer;
+  }
+
+  function createImplement() {
+    if (serviceInterface === undefined) {
+      return undefined;
+    }
+    const layers = getInterfaceLayers(serviceInterface);
+    const implement: Record<string, (handler: never) => unknown> = {};
+    for (const [name, entry] of Object.entries(layers)) {
+      implement[name] = function (handler: never) {
+        if (entry.output !== undefined) {
+          const outputSchema = entry.output;
+          const wrappedHandler = async function (
+            input: unknown,
+            dependencies: unknown,
+          ) {
+            const handled = await (
+              handler as (
+                input: unknown,
+                dependencies: unknown,
+              ) => Result<unknown, unknown> | Promise<Result<unknown, unknown>>
+            )(input, dependencies);
+            if (handled[1] !== null) {
+              return handled;
+            }
+            const parsed = v.safeParse(outputSchema, handled[0]);
+            if (!parsed.success) {
+              return result.error(parsed.issues);
+            }
+            return result.ok(parsed.output);
+          };
+          return layer({
+            input: entry.input,
+            documentation: entry.documentation,
+          })(wrappedHandler as never);
+        }
+        return layer({
+          input: entry.input,
+          documentation: entry.documentation,
+        })(handler as never);
+      };
+    }
+    return implement;
   }
 
   function defineService<
     H extends Record<string, (...args: never[]) => unknown>,
   >(
-    defineLayers: (helpers: {
-      layer: typeof layer;
-      result: typeof result;
-      repositories: Repositories;
-      loggers: Loggers;
-      documentation: string | undefined;
-    }) => H,
+    defineLayers: (
+      helpers: {
+        layer: typeof layer;
+        result: typeof result;
+        repositories: Repositories;
+        loggers: Loggers;
+        documentation: string | undefined;
+      } & (Interface extends InterfaceDefinition
+        ? {
+            implement: ImplementedService<
+              Interface,
+              ServiceDependencies<U, Repositories, Loggers, Services, M>,
+              M,
+              U,
+              Repositories,
+              Services,
+              InterfaceCached
+            >;
+          }
+        : {}),
+    ) => Interface extends InterfaceDefinition
+      ? H & MissingInterfaceLayers<Interface, H>
+      : H,
   ): H & BoundServiceMarker {
+    const implement = createImplement();
+    const defined = defineLayers({
+      layer,
+      result,
+      repositories: serviceRepositories,
+      loggers: serviceLoggers,
+      documentation,
+      ...(implement !== undefined ? { implement: implement as never } : {}),
+    } as never) as H;
     return bindService({
-      ...defineLayers({
-        layer,
-        result,
-        repositories: serviceRepositories,
-        loggers: serviceLoggers,
-        documentation,
-      }),
+      ...defined,
     });
   }
   return defineService;

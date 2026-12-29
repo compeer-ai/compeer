@@ -10,7 +10,7 @@ import type {
   InferredServiceContext,
   ServiceContextArguments,
 } from "./context";
-import type { Result } from "./result";
+import { result, type Result } from "./result";
 import {
   bindDependencies,
   bindRepositories,
@@ -21,8 +21,116 @@ import {
 } from "./dependencies";
 import { cleanup } from "./cleanup";
 import { documentation as _documentation } from "./documentation";
+import {
+  cacheKeyFromInput,
+  invalidateCache,
+  readCache,
+  resolveCache,
+  writeCache,
+  type CacheOption,
+} from "./cache";
+import {
+  getInterfaceLayers,
+  type InterfaceDefinition,
+  type InterfaceLayer,
+  type MissingInterfaceLayers,
+} from "./interface";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
+
+type ExposedServiceDependencies<
+  U,
+  Repositories,
+  Loggers,
+  Services,
+  M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
+> = {
+  utilities: BoundDependencies<U>;
+  repositories: BoundRepositories<Repositories>;
+  services: BoundDependencies<Services>;
+  loggers: Loggers;
+  documentation: string | undefined;
+  context: InferredServiceContext<M, U, Repositories, Services>;
+};
+
+type ExposedLayerFunction<
+  I extends ObjectSchema,
+  O extends ObjectSchema,
+  R extends ExposedResult<v.InferInput<O>, unknown>,
+  M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> = ((
+  value: v.InferInput<I>,
+  ...args: ServiceContextArguments<M, U, Repositories, Services>
+) => Promise<
+  ExposedResult<
+    v.InferOutput<O>,
+    | (R extends ExposedResult<unknown, infer E> ? E : never)
+    | v.InferIssue<I>[]
+    | v.InferIssue<O>[]
+    | (MiddlewareError<M> extends { error: infer E } ? E : never)
+  >
+>) &
+  (Cached extends true
+    ? {
+        invalidate: (
+          input: v.InferInput<I>,
+          context?: unknown,
+        ) => Promise<Result<void, unknown>>;
+      }
+    : {});
+
+type ExposedInterfaceImplementLayer<
+  L,
+  Dependencies,
+  M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> =
+  L extends InterfaceLayer<infer Input, infer Output>
+    ? Output extends ObjectSchema
+      ? <R extends ExposedResult<v.InferInput<Output>, unknown>>(
+          handler: (
+            input: v.InferOutput<Input>,
+            dependencies: Dependencies,
+          ) => R | Promise<R>,
+        ) => ExposedLayerFunction<
+          Input,
+          Output,
+          R,
+          M,
+          U,
+          Repositories,
+          Services,
+          Cached
+        >
+      : never
+    : never;
+
+type ExposedImplementedService<
+  I extends InterfaceDefinition,
+  Dependencies,
+  M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
+  U,
+  Repositories,
+  Services,
+  Cached extends boolean,
+> = {
+  [K in Extract<keyof I, string>]: ExposedInterfaceImplementLayer<
+    I[K],
+    Dependencies,
+    M,
+    U,
+    Repositories,
+    Services,
+    Cached
+  >;
+};
 
 export const layerSchemas = Symbol("layerSchemas");
 export const serviceDependencies = Symbol("serviceDependencies");
@@ -37,6 +145,8 @@ export function createExposedService<
   Services extends Record<string, unknown> = Record<string, never>,
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[] =
     [],
+  Cache extends CacheOption | undefined = undefined,
+  Interface extends InterfaceDefinition | undefined = undefined,
 >({
   utilities,
   repositories,
@@ -44,6 +154,8 @@ export function createExposedService<
   services,
   middleware,
   documentation,
+  cache: serviceCache,
+  implements: serviceInterface,
 }: {
   utilities?: U;
   repositories?: Repositories;
@@ -51,35 +163,68 @@ export function createExposedService<
   services?: Services;
   middleware?: M;
   documentation?: string;
+  cache?: Cache;
+  implements?: Interface;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
   const serviceLoggers = loggers ?? ({} as Loggers);
   const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
+  type InterfaceCached = Cache extends undefined ? false : true;
 
-  function layer<I extends ObjectSchema, O extends ObjectSchema>({
+  function layer<
+    I extends ObjectSchema,
+    O extends ObjectSchema,
+    LayerCache extends boolean = true,
+  >({
     input,
     output,
     documentation: layerDocumentation = documentation,
+    cache: layerCache = true as LayerCache,
   }: {
     input: I;
     output: O;
     documentation?: string;
+    cache?: LayerCache;
   }) {
+    const cacheWired = serviceCache !== undefined && layerCache !== false;
+    type Cached = Cache extends undefined
+      ? false
+      : LayerCache extends false
+        ? false
+        : true;
+
+    function createDependencies(
+      context: unknown,
+    ): ExposedServiceDependencies<U, Repositories, Loggers, Services, M> {
+      return {
+        utilities: bindDependencies(serviceUtilities, context),
+        repositories: bindRepositories(serviceRepositories, context),
+        services: bindDependencies(serviceServices, context),
+        loggers: serviceLoggers,
+        documentation: layerDocumentation,
+        context: context as InferredServiceContext<
+          M,
+          U,
+          Repositories,
+          Services
+        >,
+      };
+    }
+
     function defineLayer<R extends ExposedResult<v.InferInput<O>, unknown>>(
       execute: (
         input: v.InferOutput<I>,
-        dependencies: {
-          utilities: BoundDependencies<U>;
-          repositories: BoundRepositories<Repositories>;
-          services: BoundDependencies<Services>;
-          loggers: Loggers;
-          documentation: string | undefined;
-          context: InferredServiceContext<M, U, Repositories, Services>;
-        },
+        dependencies: ExposedServiceDependencies<
+          U,
+          Repositories,
+          Loggers,
+          Services,
+          M
+        >,
       ) => R | Promise<R>,
-    ) {
+    ): ExposedLayerFunction<I, O, R, M, U, Repositories, Services, Cached> {
       async function executeLayer(
         value: v.InferInput<I>,
         ...args: ServiceContextArguments<M, U, Repositories, Services>
@@ -110,22 +255,28 @@ export function createExposedService<
           if (!parsed.success) {
             return exposedResult.badRequest(parsed.issues);
           }
-          const result = await execute(parsed.output, {
-            utilities: bindDependencies(serviceUtilities, context),
-            repositories: bindRepositories(serviceRepositories, context),
-            services: bindDependencies(serviceServices, context),
-            loggers: serviceLoggers,
-            documentation: layerDocumentation,
-            context: context as InferredServiceContext<
-              M,
-              U,
-              Repositories,
-              Services
-            >,
-          });
-          const [outputValue, error] = result;
+          let cache: ReturnType<typeof resolveCache> | undefined;
+          let cacheKey: string | undefined;
+          if (cacheWired) {
+            cache = resolveCache(serviceCache, context);
+            if (cache !== undefined) {
+              cacheKey = cacheKeyFromInput(parsed.output);
+              const cached = await readCache(cache, cacheKey, context);
+              if (cached !== null) {
+                const parsedCached = v.safeParse(output, cached.value);
+                if (parsedCached.success) {
+                  return exposedResult.ok(parsedCached.output);
+                }
+              }
+            }
+          }
+          const handled = await execute(
+            parsed.output,
+            createDependencies(context),
+          );
+          const [outputValue, error] = handled;
           if (error !== null) {
-            return result as ExposedResult<
+            return handled as ExposedResult<
               never,
               R extends ExposedResult<unknown, infer E> ? E : never
             >;
@@ -134,10 +285,40 @@ export function createExposedService<
           if (!parsedOutput.success) {
             return exposedResult.internalServerError(parsedOutput.issues);
           }
+          if (cache !== undefined && cacheKey !== undefined) {
+            await writeCache(cache, cacheKey, parsedOutput.output, context);
+          }
           return exposedResult.ok(parsedOutput.output);
         });
       }
-      const layer = executeLayer as typeof executeLayer & {
+      if (cacheWired) {
+        const invalidate = async function (
+          value: v.InferInput<I>,
+          context?: unknown,
+        ): Promise<Result<void, unknown>> {
+          const parsed = v.safeParse(input, value);
+          if (!parsed.success) {
+            return result.error(parsed.issues);
+          }
+          const cache = resolveCache(serviceCache, context);
+          if (cache === undefined) {
+            return result.error("Cache is not configured");
+          }
+          const key = cacheKeyFromInput(parsed.output);
+          return invalidateCache(cache, key, context);
+        };
+        Object.assign(executeLayer, { invalidate });
+      }
+      const layer = executeLayer as unknown as ExposedLayerFunction<
+        I,
+        O,
+        R,
+        M,
+        U,
+        Repositories,
+        Services,
+        Cached
+      > & {
         [layerSchemas]: { input: I; output: O };
         [_documentation]: string | undefined;
       };
@@ -148,23 +329,65 @@ export function createExposedService<
     return defineLayer;
   }
 
+  function createImplement() {
+    if (serviceInterface === undefined) {
+      return undefined;
+    }
+    const layers = getInterfaceLayers(serviceInterface);
+    const implement: Record<string, (handler: never) => unknown> = {};
+    for (const [name, entry] of Object.entries(layers)) {
+      implement[name] = function (handler: never) {
+        if (entry.output === undefined) {
+          throw new Error(
+            `Interface layer "${name}" requires an output schema for an exposed service`,
+          );
+        }
+        return layer({
+          input: entry.input,
+          output: entry.output as ObjectSchema,
+          documentation: entry.documentation,
+        })(handler as never);
+      };
+    }
+    return implement;
+  }
+
   function defineService<
     H extends Record<string, (...args: never[]) => unknown>,
   >(
-    defineLayers: (helpers: {
-      layer: typeof layer;
-      result: typeof exposedResult;
-      loggers: Loggers;
-      documentation: string | undefined;
-    }) => H,
+    defineLayers: (
+      helpers: {
+        layer: typeof layer;
+        result: typeof exposedResult;
+        loggers: Loggers;
+        documentation: string | undefined;
+      } & (Interface extends InterfaceDefinition
+        ? {
+            implement: ExposedImplementedService<
+              Interface,
+              ExposedServiceDependencies<U, Repositories, Loggers, Services, M>,
+              M,
+              U,
+              Repositories,
+              Services,
+              InterfaceCached
+            >;
+          }
+        : {}),
+    ) => Interface extends InterfaceDefinition
+      ? H & MissingInterfaceLayers<Interface, H>
+      : H,
   ): H & BoundServiceMarker {
+    const implement = createImplement();
+    const defined = defineLayers({
+      layer,
+      result: exposedResult,
+      loggers: serviceLoggers,
+      documentation,
+      ...(implement !== undefined ? { implement: implement as never } : {}),
+    } as never) as H;
     const service = {
-      ...defineLayers({
-        layer,
-        result: exposedResult,
-        loggers: serviceLoggers,
-        documentation,
-      }),
+      ...defined,
       [_documentation]: documentation,
       [serviceDependencies]: {
         utilities: serviceUtilities,
