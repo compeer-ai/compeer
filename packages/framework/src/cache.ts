@@ -1,7 +1,10 @@
 import * as v from "valibot";
 import { bindContext } from "./dependencies";
 import { injected, type Injected } from "./inject";
-import { createInterface, type InterfaceService } from "./interface";
+import {
+  createInterface,
+  type ServicesInterfaceService,
+} from "./servicesInterface";
 import { result, type Result } from "./result";
 
 const cacheHitSchema = v.union([
@@ -28,7 +31,7 @@ export const cacheInterface = createInterface()(function ({ layer }) {
   };
 });
 
-export type CacheService = InterfaceService<typeof cacheInterface>;
+export type CacheService = ServicesInterfaceService<typeof cacheInterface>;
 
 export type CacheOption = CacheService | Injected<never, CacheService>;
 

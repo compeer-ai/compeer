@@ -4,32 +4,38 @@ import type { Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
-export const interfaceLayer = Symbol("interfaceLayer");
-export const interfaceLayers = Symbol("interfaceLayers");
+export const servicesInterfaceLayer = Symbol("servicesInterfaceLayer");
+export const servicesInterfaceLayers = Symbol("servicesInterfaceLayers");
 
-export type InterfaceLayerMetadata = {
+export type ServicesInterfaceLayerMetadata = {
   input: ObjectSchema;
   output: Schema | undefined;
   documentation: string | undefined;
 };
 
-export type InterfaceLayer<
+export type ServicesInterfaceLayer<
   I extends ObjectSchema = ObjectSchema,
   O extends Schema | undefined = Schema | undefined,
 > = {
-  readonly [interfaceLayer]: {
+  readonly [servicesInterfaceLayer]: {
     input: I;
     output: O;
   };
   readonly documentation: string | undefined;
 };
 
-export type Interface = {
-  readonly [interfaceLayers]: Record<string, InterfaceLayerMetadata>;
+export type ServicesInterface = {
+  readonly [servicesInterfaceLayers]: Record<
+    string,
+    ServicesInterfaceLayerMetadata
+  >;
 };
 
-export type InterfaceService<D extends Interface> = {
-  [K in Extract<keyof D, string>]: D[K] extends InterfaceLayer<infer I, infer O>
+export type ServicesInterfaceService<D extends ServicesInterface> = {
+  [K in Extract<keyof D, string>]: D[K] extends ServicesInterfaceLayer<
+    infer I,
+    infer O
+  >
     ? O extends Schema
       ? (
           input: v.InferInput<I>,
@@ -44,7 +50,7 @@ export type InterfaceService<D extends Interface> = {
     : never;
 };
 
-export type MissingInterfaceLayers<I extends Interface, H> = {
+export type MissingServicesInterfaceLayers<I extends ServicesInterface, H> = {
   [K in Exclude<Extract<keyof I, string>, keyof H>]: "Missing interface layer";
 };
 
@@ -64,42 +70,39 @@ export function createInterface({
     input: I;
     output?: O;
     documentation?: string;
-  }): InterfaceLayer<I, O> {
-    const descriptor: InterfaceLayer<I, O> = {
-      [interfaceLayer]: { input, output: output as O },
+  }): ServicesInterfaceLayer<I, O> {
+    const descriptor: ServicesInterfaceLayer<I, O> = {
+      [servicesInterfaceLayer]: { input, output: output as O },
       documentation: layerDocumentation,
     };
     return descriptor;
   }
 
   function defineInterface<
-    L extends Record<string, InterfaceLayer<ObjectSchema, Schema | undefined>>,
+    L extends Record<
+      string,
+      ServicesInterfaceLayer<ObjectSchema, Schema | undefined>
+    >,
   >(
     defineLayers: (helpers: {
       layer: typeof layer;
       documentation: string | undefined;
     }) => L,
-  ): L & Interface {
+  ): L & ServicesInterface {
     const defined = defineLayers({ layer, documentation });
-    const metadata: Record<string, InterfaceLayerMetadata> = {};
+    const metadata: Record<string, ServicesInterfaceLayerMetadata> = {};
     for (const [name, descriptor] of Object.entries(defined)) {
-      const value = descriptor[interfaceLayer];
+      const value = descriptor[servicesInterfaceLayer];
       metadata[name] = {
         input: value.input,
         output: value.output,
         documentation: descriptor.documentation,
       };
     }
-    Object.defineProperty(defined, interfaceLayers, {
+    Object.defineProperty(defined, servicesInterfaceLayers, {
       value: metadata,
     });
-    return defined as L & Interface;
+    return defined as L & ServicesInterface;
   }
   return defineInterface;
-}
-
-export function getInterfaceLayers(
-  definition: Interface,
-): Record<string, InterfaceLayerMetadata> {
-  return definition[interfaceLayers];
 }

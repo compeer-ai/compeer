@@ -24,10 +24,10 @@ export { createMatcher } from "./src/matcher";
 export { cacheInterface, type CacheHit, type CacheService } from "./src/cache";
 export {
   createInterface,
-  type Interface,
-  type InterfaceLayer,
-  type InterfaceService,
-} from "./src/interface";
+  type ServicesInterface,
+  type ServicesInterfaceLayer,
+  type ServicesInterfaceService,
+} from "./src/servicesInterface";
 export {
   middlewareResult,
   type MiddlewareResult,
