@@ -51,7 +51,7 @@ jobs:
       - name: Create version PR or publish
         uses: changesets/action@v2.2.0
         with:
-          version-script: bun run version-packages
-          publish-script: bun run release
+          version-script: bun run changeset:version
+          publish-script: bun run changeset:publish
           commit-message: "chore: version packages"
           pr-title: "chore: version packages"
