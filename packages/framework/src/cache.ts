@@ -32,45 +32,43 @@ export type CacheService = InterfaceService<typeof cacheInterface>;
 
 export type CacheOption = CacheService | Injected<never, CacheService>;
 
-function normalizeCacheKeyValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(normalizeCacheKeyValue);
-  }
-  if (value !== null && typeof value === "object") {
-    if (value instanceof Date) {
-      return value.toISOString();
-    }
-    const record = value as Record<string, unknown>;
-    const entries = Object.keys(record)
-      .filter(function (key) {
-        return record[key] !== undefined;
-      })
-      .sort(function (left, right) {
-        if (left < right) {
-          return -1;
+const cacheKeySchema = v.pipe(
+  v.unknown(),
+  v.stringifyJson({
+    replacer: function (_key: string, value: unknown) {
+      if (v.is(v.array(v.unknown()), value)) {
+        return value;
+      }
+      if (v.is(v.date(), value)) {
+        return value;
+      }
+      if (v.is(v.record(v.string(), v.unknown()), value)) {
+        const record = value as Record<string, unknown>;
+        const sorted: Record<string, unknown> = {};
+        const keys = Object.keys(record)
+          .filter(function (key) {
+            return record[key] !== undefined;
+          })
+          .sort();
+        for (const key of keys) {
+          sorted[key] = record[key];
         }
-        if (left > right) {
-          return 1;
-        }
-        return 0;
-      })
-      .map(function (key) {
-        return [key, normalizeCacheKeyValue(record[key])];
-      });
-    return Object.fromEntries(entries);
-  }
-  if (typeof value === "bigint") {
-    return value.toString();
-  }
-  return value;
-}
+        return sorted;
+      }
+      if (v.is(v.bigint(), value)) {
+        return value.toString();
+      }
+      return value;
+    },
+  }),
+);
 
 export function cacheKeyFromInput(input: unknown): string {
-  const serialized = JSON.stringify(normalizeCacheKeyValue(input));
-  if (serialized === undefined) {
-    return "undefined";
+  const parsed = v.safeParse(cacheKeySchema, input);
+  if (!parsed.success) {
+    return String(input);
   }
-  return serialized;
+  return parsed.output;
 }
 
 export function resolveCache(
