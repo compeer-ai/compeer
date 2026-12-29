@@ -3,8 +3,8 @@ import { bindContext } from "./dependencies";
 import { injected, type Injected } from "./inject";
 import {
   createInterface,
-  type ServicesInterfaceService,
-} from "./servicesInterface";
+  type ServiceInterfaceService,
+} from "./serviceInterface";
 import { result, type Result } from "./result";
 
 const cacheHitSchema = v.union([
@@ -31,7 +31,7 @@ export const cacheInterface = createInterface()(function ({ layer }) {
   };
 });
 
-export type CacheService = ServicesInterfaceService<typeof cacheInterface>;
+export type CacheService = ServiceInterfaceService<typeof cacheInterface>;
 
 export type CacheOption = CacheService | Injected<never, CacheService>;
 

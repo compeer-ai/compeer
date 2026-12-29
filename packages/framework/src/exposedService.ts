@@ -27,11 +27,11 @@ import {
   type CacheOption,
 } from "./cache";
 import {
-  servicesInterfaceLayers,
-  type ServicesInterface,
-  type ServicesInterfaceLayer,
-  type MissingServicesInterfaceLayers,
-} from "./servicesInterface";
+  serviceInterfaceLayers,
+  type ServiceInterface,
+  type ServiceInterfaceLayer,
+  type MissingServiceInterfaceLayers,
+} from "./serviceInterface";
 
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 
@@ -80,7 +80,7 @@ type ExposedLayerFunction<
       }
     : {});
 
-type ExposedServicesInterfaceImplementLayer<
+type ExposedServiceInterfaceImplementLayer<
   L,
   Dependencies,
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
@@ -89,7 +89,7 @@ type ExposedServicesInterfaceImplementLayer<
   Services,
   Cached extends boolean,
 > =
-  L extends ServicesInterfaceLayer<infer Input, infer Output>
+  L extends ServiceInterfaceLayer<infer Input, infer Output>
     ? Output extends ObjectSchema
       ? <R extends ExposedResult<v.InferInput<Output>, unknown>>(
           handler: (
@@ -110,7 +110,7 @@ type ExposedServicesInterfaceImplementLayer<
     : never;
 
 type ExposedImplementedService<
-  I extends ServicesInterface,
+  I extends ServiceInterface,
   Dependencies,
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
   U,
@@ -118,7 +118,7 @@ type ExposedImplementedService<
   Services,
   Cached extends boolean,
 > = {
-  [K in Extract<keyof I, string>]: ExposedServicesInterfaceImplementLayer<
+  [K in Extract<keyof I, string>]: ExposedServiceInterfaceImplementLayer<
     I[K],
     Dependencies,
     M,
@@ -143,7 +143,7 @@ export function createExposedService<
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[] =
     [],
   Cache extends CacheOption | undefined = undefined,
-  Definition extends ServicesInterface | undefined = undefined,
+  Definition extends ServiceInterface | undefined = undefined,
 >({
   utilities,
   repositories,
@@ -168,7 +168,7 @@ export function createExposedService<
   const serviceLoggers = loggers ?? ({} as Loggers);
   const serviceServices = services ?? ({} as Services);
   const serviceMiddleware = middleware ?? ([] as unknown as M);
-  type ServicesInterfaceCached = Cache extends undefined ? false : true;
+  type ServiceInterfaceCached = Cache extends undefined ? false : true;
 
   function layer<
     I extends ObjectSchema,
@@ -344,7 +344,7 @@ export function createExposedService<
     if (serviceInterface === undefined) {
       return undefined;
     }
-    const layers = serviceInterface[servicesInterfaceLayers];
+    const layers = serviceInterface[serviceInterfaceLayers];
     const implement: Record<string, (handler: never) => unknown> = {};
     for (const [name, entry] of Object.entries(layers)) {
       implement[name] = function (handler: never) {
@@ -372,7 +372,7 @@ export function createExposedService<
         result: typeof exposedResult;
         loggers: Loggers;
         documentation: string | undefined;
-      } & (Definition extends ServicesInterface
+      } & (Definition extends ServiceInterface
         ? {
             implement: ExposedImplementedService<
               Definition,
@@ -381,12 +381,12 @@ export function createExposedService<
               U,
               Repositories,
               Services,
-              ServicesInterfaceCached
+              ServiceInterfaceCached
             >;
           }
         : {}),
-    ) => Definition extends ServicesInterface
-      ? H & MissingServicesInterfaceLayers<Definition, H>
+    ) => Definition extends ServiceInterface
+      ? H & MissingServiceInterfaceLayers<Definition, H>
       : H,
   ): H & BoundServiceMarker {
     const implement = createImplement();
