@@ -95,6 +95,34 @@ export function bindRepositories<T extends Record<string, unknown>>(
   return bound as BoundRepositories<T>;
 }
 
+type InvalidatableLayer = {
+  invalidate: (input: never, context?: unknown) => unknown;
+};
+
+function isInvalidatableLayer(layer: unknown): layer is InvalidatableLayer {
+  return (
+    (typeof layer === "function" ||
+      (typeof layer === "object" && layer !== null)) &&
+    "invalidate" in layer &&
+    typeof layer.invalidate === "function"
+  );
+}
+
+function bindLayer(layer: (...args: never[]) => unknown, context: unknown) {
+  const boundLayer = function (input: never) {
+    return layer(input, context as never);
+  };
+  if (!isInvalidatableLayer(layer)) {
+    return boundLayer;
+  }
+  const invalidate = layer.invalidate;
+  return Object.assign(boundLayer, {
+    invalidate: function (input: never) {
+      return invalidate(input, context);
+    },
+  });
+}
+
 export function bindService<
   T extends Record<string, (...args: never[]) => unknown>,
 >(service: T): T & BoundServiceMarker {
@@ -102,24 +130,7 @@ export function bindService<
     value: function (context: unknown) {
       const bound: Record<string, unknown> = {};
       for (const [key, layer] of Object.entries(service)) {
-        const boundLayer = function (input: never) {
-          return layer(input, context as never);
-        };
-        const invalidate = (
-          layer as {
-            invalidate?: (input: never, context?: unknown) => unknown;
-          }
-        ).invalidate;
-        if (invalidate !== undefined) {
-          (
-            boundLayer as {
-              invalidate?: (input: never) => unknown;
-            }
-          ).invalidate = function (input: never) {
-            return invalidate(input, context);
-          };
-        }
-        bound[key] = boundLayer;
+        bound[key] = bindLayer(layer, context);
       }
       return bound;
     },

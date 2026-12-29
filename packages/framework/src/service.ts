@@ -19,14 +19,7 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
-import {
-  cacheKeyFromInput,
-  invalidateCache,
-  readCache,
-  resolveCache,
-  writeCache,
-  type CacheOption,
-} from "./cache";
+import { cacheKeyFromInput, resolveCache, type CacheOption } from "./cache";
 import {
   getInterfaceLayers,
   type InterfaceDefinition,
@@ -232,23 +225,27 @@ export function createService<
           if (!parsed.success) {
             return result.error(parsed.issues);
           }
-          if (cacheWired) {
-            const cache = resolveCache(serviceCache, context);
-            if (cache !== undefined) {
-              const key = cacheKeyFromInput(parsed.output);
-              const cached = await readCache(cache, key, context);
-              if (cached !== null) {
+          const cache = cacheWired
+            ? resolveCache(serviceCache, context)
+            : undefined;
+          if (cache !== undefined) {
+            const key = cacheKeyFromInput(parsed.output);
+            try {
+              const [cached, cacheError] = await cache.get({ key }, context);
+              if (cacheError === null && cached !== null && cached.hit) {
                 return result.ok(cached.value) as R;
               }
-              const handled = await execute(
-                parsed.output,
-                createDependencies(context),
-              );
-              if (handled[1] === null) {
-                await writeCache(cache, key, handled[0], context);
-              }
-              return handled;
+            } catch {}
+            const handled = await execute(
+              parsed.output,
+              createDependencies(context),
+            );
+            if (handled[1] === null) {
+              try {
+                await cache.add({ key, value: handled[0] }, context);
+              } catch {}
             }
+            return handled;
           }
           return execute(parsed.output, createDependencies(context));
         });
@@ -267,7 +264,15 @@ export function createService<
             return result.error("Cache is not configured");
           }
           const key = cacheKeyFromInput(parsed.output);
-          return invalidateCache(cache, key, context);
+          try {
+            const [, error] = await cache.invalidateByKey({ key }, context);
+            if (error !== null) {
+              return result.error(error);
+            }
+            return result.ok(undefined);
+          } catch (error) {
+            return result.error(error);
+          }
         };
         Object.assign(executeLayer, { invalidate });
       }
