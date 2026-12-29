@@ -59,68 +59,12 @@ type ValidCases<C> =
         ? unknown
         : { readonly __error: "All match schemas must have the same shape" };
 
-type SchemaShape = {
-  type: ObjectSchema["type"];
-  keys: string[];
-  restType: unknown;
-};
-
 type DefinedCase = {
   schema: ObjectSchema;
   handler: (
     input: never,
   ) => Result<unknown, unknown> | Promise<Result<unknown, unknown>>;
 };
-
-function readSchemaShape(schema: unknown): SchemaShape {
-  if (typeof schema !== "object" || schema === null) {
-    throw new TypeError("Matcher schemas must be object schemas");
-  }
-  const candidate = schema as {
-    type?: unknown;
-    entries?: unknown;
-    rest?: unknown;
-  };
-  if (
-    candidate.type !== "object" &&
-    candidate.type !== "loose_object" &&
-    candidate.type !== "strict_object" &&
-    candidate.type !== "object_with_rest"
-  ) {
-    throw new TypeError("Matcher schemas must be object schemas");
-  }
-  if (
-    typeof candidate.entries !== "object" ||
-    candidate.entries === null ||
-    Array.isArray(candidate.entries)
-  ) {
-    throw new TypeError("Matcher schemas must be object schemas");
-  }
-  const rest =
-    typeof candidate.rest === "object" && candidate.rest !== null
-      ? (candidate.rest as { type?: unknown })
-      : undefined;
-  return {
-    type: candidate.type,
-    keys: Object.keys(candidate.entries as Record<string, unknown>).sort(),
-    restType: rest?.type,
-  };
-}
-
-function isSameShape(left: SchemaShape, right: SchemaShape): boolean {
-  if (left.type !== right.type || left.restType !== right.restType) {
-    return false;
-  }
-  if (left.keys.length !== right.keys.length) {
-    return false;
-  }
-  for (let index = 0; index < left.keys.length; index++) {
-    if (left.keys[index] !== right.keys[index]) {
-      return false;
-    }
-  }
-  return true;
-}
 
 export function createMatcher() {
   function defineMatcher<
@@ -138,20 +82,10 @@ export function createMatcher() {
   ) => Promise<
     Result<CaseSuccess<C>, CaseError<C> | v.InferIssue<ObjectSchema>[]>
   > {
-    let shape: SchemaShape | undefined;
-
     function match<S extends ObjectSchema, R extends Result<unknown, unknown>>(
       schema: S,
       handler: (value: v.InferOutput<S>) => R | Promise<R>,
     ): MatcherCase<Success<R>, Failure<R>, S> {
-      const nextShape = readSchemaShape(schema);
-      if (shape === undefined) {
-        shape = nextShape;
-      } else if (!isSameShape(shape, nextShape)) {
-        throw new TypeError(
-          "All schemas passed to match must have the same type and shape",
-        );
-      }
       const caseDefinition = {
         schema,
         handler,
