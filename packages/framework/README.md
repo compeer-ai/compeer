@@ -187,6 +187,33 @@ server example. It configures middleware on the service and creates a fresh
 context for each request. The example headers are illustrative and are not
 authentication.
 
+## Matcher
+
+`createMatcher` defines a matcher that accepts any input and returns a result.
+Each `match` case pairs an object schema with a handler. Schemas only check the
+input; the first matching handler runs and its result is returned. All schemas
+passed to `match` must be object schemas with the same type and shape, and all
+handlers must return the same `result.ok` type. Cases are evaluated in parallel
+with `Promise.all`.
+
+```ts
+const matcher = createMatcher()(function ({ match, result }) {
+  return {
+    text: match(textSchema, function ({ value }) {
+      return result.ok(value.trim());
+    }),
+    count: match(countSchema, async function ({ value }) {
+      return result.ok(String(value));
+    }),
+  };
+});
+
+const [value, error] = await matcher(input);
+```
+
+If no schema matches, the matcher returns the validation issues from the
+cases as its error.
+
 ## Server
 
 Pass exposed services to `createServer` to obtain a runtime-independent Fetch

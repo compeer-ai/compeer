@@ -20,6 +20,7 @@ export { createLoggers, type LogLevel } from "./src/loggers";
 export { createContext, type Context } from "./src/context";
 export { inject, type Injected } from "./src/inject";
 export { createMiddleware } from "./src/middleware";
+export { createMatcher } from "./src/matcher";
 export {
   middlewareResult,
   type MiddlewareResult,
