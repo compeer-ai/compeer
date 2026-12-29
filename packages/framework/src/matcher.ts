@@ -59,7 +59,7 @@ type ValidCases<C> =
         ? unknown
         : { readonly __error: "All match schemas must have the same shape" };
 
-type DefinedCase = {
+type Case = {
   schema: ObjectSchema;
   handler: (
     input: never,
@@ -98,7 +98,7 @@ export function createMatcher() {
     }
 
     const defined = define({ match, result });
-    const cases = Object.values(defined) as unknown as DefinedCase[];
+    const cases = Object.values(defined) as unknown as Case[];
 
     async function executeMatcher(
       input: unknown,
