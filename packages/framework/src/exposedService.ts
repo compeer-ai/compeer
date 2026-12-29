@@ -340,7 +340,7 @@ export function createExposedService<
     return defineLayer;
   }
 
-  function createImplement() {
+  function createImplementation() {
     if (serviceInterface === undefined) {
       return undefined;
     }
@@ -389,7 +389,7 @@ export function createExposedService<
       ? H & MissingServiceInterfaceLayers<Definition, H>
       : H,
   ): H & BoundServiceMarker {
-    const implement = createImplement();
+    const implement = createImplementation();
     const defined = defineLayers({
       layer,
       result: exposedResult,
