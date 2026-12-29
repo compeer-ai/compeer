@@ -221,7 +221,10 @@ export function createExposedService<
           M
         >,
       ) => R | Promise<R>,
-    ): ExposedLayerFunction<I, O, R, M, U, Repositories, Services, Cached> {
+    ): ExposedLayerFunction<I, O, R, M, U, Repositories, Services, Cached> & {
+      [layerSchemas]: { input: I; output: O };
+      [_documentation]: string | undefined;
+    } {
       async function executeLayer(
         value: v.InferInput<I>,
         ...args: ServiceContextArguments<M, U, Repositories, Services>

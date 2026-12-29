@@ -3,10 +3,12 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import { toJsonSchema, toStandardJsonSchema } from "@valibot/to-json-schema";
-import type { EntrypointOptions } from "./context";
-import type { ExposedResult } from "./exposedResult";
-import { layerSchemas } from "./exposedService";
-import type { ObjectSchema } from "./objectSchema";
+import {
+  layerSchemas,
+  type EntrypointOptions,
+  type ExposedResult,
+  type ObjectSchema,
+} from "@compeer-ai/framework";
 
 type Layer = ((
   input: never,
