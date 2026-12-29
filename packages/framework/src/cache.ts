@@ -22,11 +22,11 @@ export const cacheInterface = createInterface()(function ({ layer }) {
     }),
     add: layer({
       input: v.object({ key: v.string(), value: v.unknown() }),
-      output: v.undefined(),
+      output: v.boolean(),
     }),
     invalidateByKey: layer({
       input: v.object({ key: v.string() }),
-      output: v.undefined(),
+      output: v.boolean(),
     }),
   };
 });
