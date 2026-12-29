@@ -1,12 +1,37 @@
 {
   "name": "@compeer-ai/entrypoints",
-  "exports": {
-    "./mcp": "./mcp.ts",
-    "./server": "./server.ts",
-    "./cli": "./cli.ts"
-  },
+  "version": "0.1.0",
   "type": "module",
-  "private": true,
+  "exports": {
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "import": "./dist/mcp.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "import": "./dist/cli.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/compeer-ai/compeer.git",
+    "directory": "packages/entrypoints"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build ./mcp.ts ./server.ts ./cli.ts --outdir dist --dts --packages=external && find dist -name '*.aot.ts' -delete",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check --ignore-path ../../.prettierignore ."
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },
@@ -14,7 +39,7 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@compeer-ai/framework": "workspace:*",
+    "@compeer-ai/framework": "^0.1.0",
     "@modelcontextprotocol/server": "^2.6.0",
     "@valibot/to-json-schema": "^1.8.1",
     "commander": "^15.1.0",

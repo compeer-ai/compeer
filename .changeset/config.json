@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.4/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [["@compeer-ai/framework", "@compeer-ai/entrypoints"]],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": [],
+  "": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "stagedPublishing": false,
+  "format": "auto"
+}
