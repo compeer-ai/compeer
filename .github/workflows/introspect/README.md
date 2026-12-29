@@ -12,7 +12,7 @@ steps:
   - run: bun install --frozen-lockfile
   - uses: ./.github/workflows/introspect
     with:
-      server-module: systems/introspect/src/server.ts
+      server-module: systems/topology/src/server.ts
       server-export: server
 ```
 

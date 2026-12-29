@@ -4,6 +4,6 @@ WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile
 
-WORKDIR /app/systems/introspect
+WORKDIR /app/systems/topology
 EXPOSE 3000
 CMD ["bun", "run", "start"]
