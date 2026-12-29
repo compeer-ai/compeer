@@ -1,1 +1,1 @@
-ALWAYS do a prettier check
+ALWAYS: do a prettier check
