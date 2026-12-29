@@ -12,7 +12,7 @@ const CONTENT_DIRECTORIES = [
   { category: "documentation" as const, path: fileURLToPath(new URL("../../docs", import.meta.url)) },
   { category: "guides" as const, path: fileURLToPath(new URL("../../guides", import.meta.url)) },
 ];
-export const SECTIONS: DocsSection[] = ["foundation", "topology", "blueprint"];
+const SECTIONS: DocsSection[] = ["foundation", "topology", "blueprint"];
 
 const FRONTMATTER_SCHEMA = v.pipe(
   v.object({
@@ -30,7 +30,7 @@ const FRONTMATTER_SCHEMA = v.pipe(
   }, "Name must produce a non-empty slug"),
 );
 
-export async function readDocumentation(): Promise<DocumentationEntry[]> {
+async function readAll(): Promise<DocumentationEntry[]> {
   const groups = await Promise.all(CONTENT_DIRECTORIES.flatMap(function (contentDirectory) {
     return SECTIONS.map(async function (section) {
       const directory = join(contentDirectory.path, section);
@@ -88,7 +88,7 @@ function formatSectionTitle(section: DocsSection): string {
   return section.charAt(0).toUpperCase() + section.slice(1);
 }
 
-export function formatLlmsTxt(entry: DocumentationEntry): string {
+function formatLlmsTxt(entry: DocumentationEntry): string {
   const { page, markdown } = entry;
   const sectionTitle = formatSectionTitle(page.section);
   const isOverview = page.category === "documentation" && page.slug === "overview";
@@ -100,7 +100,7 @@ export function formatLlmsTxt(entry: DocumentationEntry): string {
   return `${blocks.join("\n\n")}\n`;
 }
 
-export function findDocumentationEntry(entries: DocumentationEntry[], section: string, slug?: string): DocumentationEntry | undefined {
+function findDocumentationEntry(entries: DocumentationEntry[], section: string, slug?: string): DocumentationEntry | undefined {
   if (slug === undefined) {
     return entries.find(function (entry) {
       return entry.page.category === "documentation" && entry.page.section === section && entry.page.slug === "overview";
@@ -111,7 +111,7 @@ export function findDocumentationEntry(entries: DocumentationEntry[], section: s
   });
 }
 
-export function getDocumentationPaths(entries: DocumentationEntry[]): string[] {
+function readPathsByEntries(entries: DocumentationEntry[]): string[] {
   const paths = new Set<string>();
   for (const entry of entries) {
     const { page } = entry;
@@ -123,3 +123,10 @@ export function getDocumentationPaths(entries: DocumentationEntry[]): string[] {
   }
   return [...paths];
 }
+
+export const documentation = {
+  readAll,
+  findDocumentationEntry,
+  formatLlmsTxt,
+  readPathsByEntries,
+};

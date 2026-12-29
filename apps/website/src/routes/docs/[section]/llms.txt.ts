@@ -1,10 +1,9 @@
 import type { APIEvent } from "filesystem-routing/api";
-import { createLlmsTxtResponse } from "~/server/llmsTxt";
+import { llmsTxt } from "~/server/llmsTxt";
 
 export function GET(event: APIEvent) {
-  return createLlmsTxtResponse(
+  return llmsTxt.create(
     event.params?.section ?? "",
-    undefined,
     event.request.method === "HEAD",
   );
 }

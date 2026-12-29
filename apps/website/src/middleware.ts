@@ -3,7 +3,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { createAPIHandler } from "filesystem-routing/api";
 import routes from "virtual:file-routes";
 import { getDocumentation } from "~/server/documentation";
-import { getDocumentationPaths } from "~/server/documentationData";
+import { documentation } from "~/server/documentationData";
 
 const apiHandler = createAPIHandler(routes);
 
@@ -11,7 +11,7 @@ const middleware: StartMiddleware = async function (event, next) {
   const response = await apiHandler(event, next);
   if (event.request.headers.has("x-prerender")) {
     const entries = await getDocumentation();
-    announcePages(event.request, response.headers, getDocumentationPaths(entries));
+    announcePages(event.request, response.headers, documentation.readPathsByEntries(entries));
   }
   return response;
 };

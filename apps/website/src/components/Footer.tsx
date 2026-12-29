@@ -1,11 +1,11 @@
-import { Box, Container, Row, Spaced, Text } from "@compeer-ai/ui";
+import { Box, Container, Spaced, Text } from "@compeer-ai/ui";
 import { Logo } from "./Logo";
 
 export function Footer() {
   return (
     <Box class="w-full border-t border-gray-300/20">
       <Container.Large class="p-7">
-        <Row class="justify-between gap-5">
+        <Spaced.HorizontalLarge class="justify-between">
           <Box class="flex flex-col justify-between">
             <Spaced.VerticalSmall class="items-start text-left">
               <a href="/" aria-label="Compeer home">
@@ -26,7 +26,7 @@ export function Footer() {
               <a href="mailto:contact@compeer.dev"><Text.Small>Contact</Text.Small></a>
             </Spaced.VerticalSmall>
           </Spaced.HorizontalLarge>
-        </Row>
+        </Spaced.HorizontalLarge>
       </Container.Large>
     </Box>
   );
