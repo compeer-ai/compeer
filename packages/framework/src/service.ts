@@ -241,9 +241,10 @@ export function createService<
               parsed.output,
               createDependencies(context),
             );
-            if (handled[1] === null) {
+            const [value, error] = handled;
+            if (error === null) {
               try {
-                await cache.add({ key, value: handled[0] }, context);
+                await cache.add({ key, value }, context);
               } catch {}
             }
             return handled;
