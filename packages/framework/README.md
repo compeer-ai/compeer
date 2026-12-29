@@ -72,6 +72,99 @@ invocation context, including through nested utilities. Utilities called as
 service dependencies receive it automatically; direct calls may provide it as
 an optional second argument, `lookup(input, context)`.
 
+## Interfaces
+
+Define a service contract with `createInterface`. Interface layers declare an
+input schema and an optional output schema, but no handler. Implement the
+interface with `createService({ implements: interface })` or
+`createExposedService({ implements: interface })`; the callback receives an
+`implement` helper keyed by layer name that reuses the interface schemas and
+returns a normal layer function.
+
+```ts
+const greeterInterface = createInterface()(function ({ layer }) {
+  return {
+    greet: layer({
+      input: v.object({ name: v.string() }),
+      output: v.string(),
+    }),
+  };
+});
+
+const greeter = createService({ implements: greeterInterface })(function ({
+  implement,
+  result,
+}) {
+  return {
+    greet: implement.greet(function ({ name }) {
+      return result.ok(`Hello ${name}`);
+    }),
+  };
+});
+```
+
+Successful outputs are validated against an interface layer's output schema.
+`createExposedService` requires an object output schema for every implemented
+layer.
+
+## Caching
+
+The framework exports `cacheInterface`, a service interface with `get`, `add`,
+and `invalidateByKey` layers. Implement it with `createService` and pass the
+implementation as `cache` to `createService` or `createExposedService`:
+
+```ts
+const cache = createService({ implements: cacheInterface })(function ({
+  implement,
+  result,
+}) {
+  const values = new Map<string, unknown>();
+  return {
+    get: implement.get(function ({ key }) {
+      if (!values.has(key)) {
+        return result.ok({ hit: false });
+      }
+      return result.ok({ hit: true, value: values.get(key) });
+    }),
+    add: implement.add(function ({ key, value }) {
+      values.set(key, value);
+      return result.ok(undefined);
+    }),
+    invalidateByKey: implement.invalidateByKey(function ({ key }) {
+      values.delete(key);
+      return result.ok(undefined);
+    }),
+  };
+});
+```
+
+`get` returns `{ hit: true, value }` on a cache hit or `{ hit: false }` on a
+miss. The framework derives a deterministic key from the validated layer input.
+Every layer is cached by default; pass `cache: false` to a layer to opt out.
+When a cache is wired, each cached layer has an `invalidate(input, context?)`
+method that validates the input and removes its cache entry:
+
+```ts
+const service = createService({ cache })(function ({ layer, result }) {
+  return {
+    find: layer({
+      input: v.object({ id: v.string() }),
+    })(function ({ id }) {
+      return result.ok(id);
+    }),
+  };
+});
+
+await service.find({ id: "one" });
+await service.find.invalidate({ id: "one" });
+```
+
+Middleware and input validation run before cache lookup. Errors and thrown
+exceptions are never cached, and cache read/write failures fail open so the
+layer still runs. Exposed services validate cached output before returning it.
+A cache implementation can also be wrapped with `inject` to resolve it from the
+invocation context.
+
 ## Middleware and context
 
 Create a context from a Valibot object schema. `set` validates and transforms
