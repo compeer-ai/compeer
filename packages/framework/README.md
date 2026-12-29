@@ -161,8 +161,8 @@ await service.find.invalidate({ id: "one" });
 
 Middleware and input validation run before cache lookup. Errors and thrown
 exceptions are never cached, and cache read/write failures fail open so the
-layer still runs. Exposed services validate cached output before returning it.
-A cache implementation can also be wrapped with `inject` to resolve it from the
+layer still runs. Cached values are trusted on a cache hit. A cache
+implementation can also be wrapped with `inject` to resolve it from the
 invocation context.
 
 ## Middleware and context

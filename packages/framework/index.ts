@@ -24,7 +24,7 @@ export { createMatcher } from "./src/matcher";
 export { cacheInterface, type CacheHit, type CacheService } from "./src/cache";
 export {
   createInterface,
-  type InterfaceDefinition,
+  type Interface,
   type InterfaceLayer,
   type InterfaceService,
 } from "./src/interface";

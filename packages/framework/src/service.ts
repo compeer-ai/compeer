@@ -22,7 +22,7 @@ import { cleanup } from "./cleanup";
 import { cacheKeyFromInput, resolveCache, type CacheOption } from "./cache";
 import {
   getInterfaceLayers,
-  type InterfaceDefinition,
+  type Interface,
   type InterfaceLayer,
   type MissingInterfaceLayers,
 } from "./interface";
@@ -104,7 +104,7 @@ type InterfaceImplementLayer<
     : never;
 
 type ImplementedService<
-  I extends InterfaceDefinition,
+  I extends Interface,
   Dependencies,
   M extends readonly MiddlewareFactory[],
   U,
@@ -133,7 +133,7 @@ export function createService<
   Services extends Record<string, unknown> = Record<string, never>,
   M extends readonly MiddlewareFactory[] = [],
   Cache extends CacheOption | undefined = undefined,
-  Interface extends InterfaceDefinition | undefined = undefined,
+  Definition extends Interface | undefined = undefined,
 >({
   utilities,
   repositories,
@@ -151,7 +151,7 @@ export function createService<
   middleware?: M;
   documentation?: string;
   cache?: Cache;
-  implements?: Interface;
+  implements?: Definition;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
@@ -344,10 +344,10 @@ export function createService<
         repositories: Repositories;
         loggers: Loggers;
         documentation: string | undefined;
-      } & (Interface extends InterfaceDefinition
+      } & (Definition extends Interface
         ? {
             implement: ImplementedService<
-              Interface,
+              Definition,
               ServiceDependencies<U, Repositories, Loggers, Services, M>,
               M,
               U,
@@ -357,8 +357,8 @@ export function createService<
             >;
           }
         : {}),
-    ) => Interface extends InterfaceDefinition
-      ? H & MissingInterfaceLayers<Interface, H>
+    ) => Definition extends Interface
+      ? H & MissingInterfaceLayers<Definition, H>
       : H,
   ): H & BoundServiceMarker {
     const implement = createImplement();

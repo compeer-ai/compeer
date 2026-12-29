@@ -24,7 +24,7 @@ import { documentation as _documentation } from "./documentation";
 import { cacheKeyFromInput, resolveCache, type CacheOption } from "./cache";
 import {
   getInterfaceLayers,
-  type InterfaceDefinition,
+  type Interface,
   type InterfaceLayer,
   type MissingInterfaceLayers,
 } from "./interface";
@@ -106,7 +106,7 @@ type ExposedInterfaceImplementLayer<
     : never;
 
 type ExposedImplementedService<
-  I extends InterfaceDefinition,
+  I extends Interface,
   Dependencies,
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[],
   U,
@@ -139,7 +139,7 @@ export function createExposedService<
   M extends readonly MiddlewareFactory<{ status: number; error: unknown }>[] =
     [],
   Cache extends CacheOption | undefined = undefined,
-  Interface extends InterfaceDefinition | undefined = undefined,
+  Definition extends Interface | undefined = undefined,
 >({
   utilities,
   repositories,
@@ -157,7 +157,7 @@ export function createExposedService<
   middleware?: M;
   documentation?: string;
   cache?: Cache;
-  implements?: Interface;
+  implements?: Definition;
 } = {}) {
   const serviceUtilities = utilities ?? ({} as U);
   const serviceRepositories = repositories ?? ({} as Repositories);
@@ -261,10 +261,7 @@ export function createExposedService<
                 context,
               );
               if (cacheError === null && cached !== null && cached.hit) {
-                const parsedCached = v.safeParse(output, cached.value);
-                if (parsedCached.success) {
-                  return exposedResult.ok(parsedCached.output);
-                }
+                return exposedResult.ok(cached.value as v.InferOutput<O>);
               }
             } catch {}
           }
@@ -372,10 +369,10 @@ export function createExposedService<
         result: typeof exposedResult;
         loggers: Loggers;
         documentation: string | undefined;
-      } & (Interface extends InterfaceDefinition
+      } & (Definition extends Interface
         ? {
             implement: ExposedImplementedService<
-              Interface,
+              Definition,
               ExposedServiceDependencies<U, Repositories, Loggers, Services, M>,
               M,
               U,
@@ -385,8 +382,8 @@ export function createExposedService<
             >;
           }
         : {}),
-    ) => Interface extends InterfaceDefinition
-      ? H & MissingInterfaceLayers<Interface, H>
+    ) => Definition extends Interface
+      ? H & MissingInterfaceLayers<Definition, H>
       : H,
   ): H & BoundServiceMarker {
     const implement = createImplement();

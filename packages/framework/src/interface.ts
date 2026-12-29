@@ -24,11 +24,11 @@ export type InterfaceLayer<
   readonly documentation: string | undefined;
 };
 
-export type InterfaceDefinition = {
+export type Interface = {
   readonly [interfaceLayers]: Record<string, InterfaceLayerMetadata>;
 };
 
-export type InterfaceService<D extends InterfaceDefinition> = {
+export type InterfaceService<D extends Interface> = {
   [K in Extract<keyof D, string>]: D[K] extends InterfaceLayer<infer I, infer O>
     ? O extends Schema
       ? (
@@ -44,7 +44,7 @@ export type InterfaceService<D extends InterfaceDefinition> = {
     : never;
 };
 
-export type MissingInterfaceLayers<I extends InterfaceDefinition, H> = {
+export type MissingInterfaceLayers<I extends Interface, H> = {
   [K in Exclude<Extract<keyof I, string>, keyof H>]: "Missing interface layer";
 };
 
@@ -79,7 +79,7 @@ export function createInterface({
       layer: typeof layer;
       documentation: string | undefined;
     }) => L,
-  ): L & InterfaceDefinition {
+  ): L & Interface {
     const defined = defineLayers({ layer, documentation });
     const metadata: Record<string, InterfaceLayerMetadata> = {};
     for (const [name, descriptor] of Object.entries(defined)) {
@@ -93,13 +93,13 @@ export function createInterface({
     Object.defineProperty(defined, interfaceLayers, {
       value: metadata,
     });
-    return defined as L & InterfaceDefinition;
+    return defined as L & Interface;
   }
   return defineInterface;
 }
 
 export function getInterfaceLayers(
-  definition: InterfaceDefinition,
+  definition: Interface,
 ): Record<string, InterfaceLayerMetadata> {
   return definition[interfaceLayers];
 }

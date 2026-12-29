@@ -71,6 +71,20 @@ export function cacheKeyFromInput(input: unknown): string {
   return parsed.output;
 }
 
+type BoundCache = {
+  [bindContext]: (context: unknown) => CacheService;
+};
+
+function isBoundCache(value: unknown): value is BoundCache {
+  if (v.is(v.function(), value)) {
+    return bindContext in value;
+  }
+  if (v.is(v.record(v.string(), v.unknown()), value)) {
+    return bindContext in value;
+  }
+  return false;
+}
+
 export function resolveCache(
   cache: CacheOption | undefined,
   context: unknown,
@@ -79,17 +93,11 @@ export function resolveCache(
     return undefined;
   }
   let resolved: unknown = cache;
-  if (typeof cache === "function" && injected in cache) {
+  if (v.is(v.function(), cache) && injected in cache) {
     resolved = (cache as Injected<unknown, CacheService>)(context);
   }
-  if (
-    (typeof resolved === "function" ||
-      (typeof resolved === "object" && resolved !== null)) &&
-    bindContext in resolved
-  ) {
-    resolved = (
-      resolved as { [bindContext]: (context: unknown) => CacheService }
-    )[bindContext](context);
+  if (isBoundCache(resolved)) {
+    resolved = resolved[bindContext](context);
   }
   return resolved as CacheService;
 }
