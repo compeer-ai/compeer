@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 import type { DocumentationHeading } from "~/models/DocumentationHeading";
 import type { DocumentationPage } from "~/models/DocumentationPage";
 import type { DocsSection } from "~/models/DocsSection";
-import { getDocumentation } from "~/server/documentation";
+import { queryDocumentation } from "~/server/documentation";
 import { Footer } from "~/components/Footer";
 import { DocsContents } from "~/components/DocsContents";
 import { Navigation } from "~/components/Navigation";
@@ -47,7 +47,7 @@ interface Props {
 
 export function DocsLayout(props: Props) {
   const location = useLocation();
-  const documentation = createMemo(function () { return getDocumentation(); });
+  const documentation = createMemo(function () { return queryDocumentation(); });
   const isOverviewActive = createMemo(function () {
     const pathname = location.pathname.replace(/\/$/, "");
     return pathname === `/docs/${props.section}` || pathname === `/docs/${props.section}/overview`;

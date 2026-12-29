@@ -124,7 +124,7 @@ function readPathsByEntries(entries: DocumentationEntry[]): string[] {
   return [...paths];
 }
 
-export const documentation = {
+export const documentationMetadata = {
   readAll,
   findDocumentationEntry,
   formatLlmsTxt,

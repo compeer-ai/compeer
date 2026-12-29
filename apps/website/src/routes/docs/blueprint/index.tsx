@@ -2,10 +2,10 @@ import { Article, Box, Heading, Spaced } from "@compeer-ai/ui";
 import { createMemo, Loading } from "solid-js";
 import { DocsLayout } from "~/layouts/DocsLayout";
 import { BlueprintLogo } from "~/components/BlueprintLogo";
-import { getDocumentation } from "~/server/documentation";
+import { queryDocumentation } from "~/server/documentation";
 
 function BlueprintOverview() {
-  const documentation = createMemo(function () { return getDocumentation(); });
+  const documentation = createMemo(function () { return queryDocumentation(); });
   const overview = createMemo(function () {
     const entry = documentation().find(function (item) {
       return item.page.section === "blueprint" && item.page.slug === "overview";

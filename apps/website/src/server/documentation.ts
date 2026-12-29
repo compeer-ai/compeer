@@ -1,11 +1,11 @@
 import { query } from "@solidjs/router";
 import { prerendered } from "@solidjs/prerender";
-import { documentation } from "./documentationData";
+import { documentationMetadata } from "./documentationMetadata";
 
-export const getDocumentation = query(
+export const queryDocumentation = query(
   prerendered(async function () {
     "use server";
-    return documentation.readAll();
+    return documentationMetadata.readAll();
   }),
   "documentation",
 );

@@ -3,7 +3,7 @@ import { useParams } from "@solidjs/router";
 import { createMemo, Loading, Show, type Accessor } from "solid-js";
 import { DocsLayout } from "~/layouts/DocsLayout";
 import type { DocumentationPage as Page } from "~/models/DocumentationPage";
-import { getDocumentation } from "~/server/documentation";
+import { queryDocumentation } from "~/server/documentation";
 
 function NotFound() {
   httpStatus(404);
@@ -12,7 +12,7 @@ function NotFound() {
 
 function DocumentationContent() {
   const params = useParams();
-  const documentation = createMemo(function () { return getDocumentation(); });
+  const documentation = createMemo(function () { return queryDocumentation(); });
   const page = createMemo(function () {
     const entry = documentation().find(function (item) {
       return item.page.section === params.section && item.page.slug === params.slug;
