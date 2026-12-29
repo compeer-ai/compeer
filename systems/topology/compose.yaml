@@ -2,6 +2,6 @@ services:
   server:
     build:
       context: ../..
-      dockerfile: systems/introspect/Dockerfile
+      dockerfile: systems/topology/Dockerfile
     ports:
       - "127.0.0.1:3000:3000"

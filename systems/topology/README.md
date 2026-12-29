@@ -1,4 +1,4 @@
-# @compeer-ai/introspect-system
+# @compeer-ai/topology-system
 
 Run the server locally with `bun run dev`, or deploy the Cloudflare Worker with
 `bun run deploy` after authenticating with Wrangler. The server exposes the
@@ -14,5 +14,5 @@ standalone Bun server has no KV binding and cannot store introspections.
 To run the server in Docker from the repository root:
 
 ```sh
-docker compose -f systems/introspect/compose.yaml up --build
+docker compose -f systems/topology/compose.yaml up --build
 ```
