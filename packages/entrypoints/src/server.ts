@@ -1,15 +1,16 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import type * as v from "valibot";
-import { exposedResult, type ExposedResult } from "./exposedResult";
-import { buildCLI } from "./cli";
-import type { EntrypointOptions } from "./context";
-import { layerSchemas, serviceDependencies } from "./exposedService";
-import { result } from "./result";
-import { utilitySchemas } from "./utility";
 import {
   documentation as _documentation,
+  exposedResult,
+  layerSchemas,
+  serviceDependencies,
+  utilitySchemas,
   type Documented,
-} from "./documentation";
+  type EntrypointOptions,
+  type ExposedResult,
+} from "@compeer-ai/framework";
+import { buildCLI } from "./cli";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Layer = ((

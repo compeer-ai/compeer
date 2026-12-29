@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@compeer-ai/entrypoints": "workspace:*",
     "@compeer-ai/framework": "workspace:*",
     "valibot": "^1.0.0"
   },

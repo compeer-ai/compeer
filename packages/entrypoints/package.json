@@ -1,0 +1,23 @@
+{
+  "name": "@compeer-ai/entrypoints",
+  "exports": {
+    "./mcp": "./mcp.ts",
+    "./server": "./server.ts",
+    "./cli": "./cli.ts"
+  },
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@compeer-ai/framework": "workspace:*",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@valibot/to-json-schema": "^1.8.1",
+    "commander": "^15.1.0",
+    "valibot": "1.5.0"
+  }
+}
