@@ -1,0 +1,40 @@
+{
+  "name": "@compeer-ai/services",
+  "version": "0.1.0",
+  "type": "module",
+  "module": "./dist/index.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/compeer-ai/compeer.git",
+    "directory": "packages/services"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build ./index.ts --outdir dist --dts --packages=external",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check --ignore-path ../../.prettierignore ."
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@compeer-ai/framework": "^0.1.0",
+    "valibot": "^1.5.0"
+  }
+}

@@ -8,9 +8,9 @@
     "systems/*"
   ],
   "scripts": {
-    "build": "bun run --filter @compeer-ai/framework build && bun run --filter @compeer-ai/entrypoints build",
-    "typecheck": "bun run --filter @compeer-ai/framework typecheck && bun run --filter @compeer-ai/entrypoints typecheck",
-    "format:check": "bun run --filter @compeer-ai/framework format:check && bun run --filter @compeer-ai/entrypoints format:check && prettier --check --ignore-path .prettierignore .changeset .github/workflows/release.yml",
+    "build": "bun run --filter @compeer-ai/framework build && bun run --filter @compeer-ai/entrypoints build && bun run --filter @compeer-ai/services build",
+    "typecheck": "bun run --filter @compeer-ai/framework typecheck && bun run --filter @compeer-ai/entrypoints typecheck && bun run --filter @compeer-ai/services typecheck",
+    "format:check": "bun run --filter @compeer-ai/framework format:check && bun run --filter @compeer-ai/entrypoints format:check && bun run --filter @compeer-ai/services format:check && prettier --check --ignore-path .prettierignore .changeset .github/workflows/release.yml",
     "changeset:publish": "changeset publish",
     "changeset:version": "changeset version && bun install"
   },

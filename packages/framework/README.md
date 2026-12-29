@@ -127,19 +127,23 @@ const cache = createService({ implements: cacheInterface })(function ({
       return result.ok({ hit: true, value: values.get(key) });
     }),
     add: implement.add(function ({ key, value }) {
+      if (values.has(key)) {
+        return result.ok(false);
+      }
       values.set(key, value);
-      return result.ok(undefined);
+      return result.ok(true);
     }),
     invalidateByKey: implement.invalidateByKey(function ({ key }) {
-      values.delete(key);
-      return result.ok(undefined);
+      return result.ok(values.delete(key));
     }),
   };
 });
 ```
 
 `get` returns `{ hit: true, value }` on a cache hit or `{ hit: false }` on a
-miss. The framework derives a deterministic key from the validated layer input.
+miss. `add` returns whether the entry was added, and `invalidateByKey` returns
+whether an entry was removed. The framework derives a deterministic key from the
+validated layer input.
 Every layer is cached by default; pass `cache: false` to a layer to opt out.
 When a cache is wired, each cached layer has an `invalidate(input, context?)`
 method that validates the input and removes its cache entry:
