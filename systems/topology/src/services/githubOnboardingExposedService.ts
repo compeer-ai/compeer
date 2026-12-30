@@ -46,22 +46,34 @@ export const githubOnboardingExposedService = createExposedService({
     workflow: string;
   }): Promise<string> {
     const branch = "compeer/onboarding";
-    const defaultRef = await readGitRef({
+    const [defaultRef, defaultRefError] = await readGitRef({
       token,
       owner,
       name,
       ref: `heads/${defaultBranch}`,
     });
-    if (defaultRef === null) {
-      throw new Error(`Default branch "${defaultBranch}" was not found`);
+    if (defaultRefError !== null) {
+      if (defaultRefError.status === 404) {
+        throw new Error(`Default branch "${defaultBranch}" was not found`);
+      }
+      throw new Error(
+        `GitHub API read git ref failed (${defaultRefError.status}): ${typeof defaultRefError.error === "string" ? defaultRefError.error : JSON.stringify(defaultRefError.error)}`,
+      );
     }
-    const existingBranch = await readGitRef({
+    const [existingBranch, existingBranchError] = await readGitRef({
       token,
       owner,
       name,
       ref: `heads/${branch}`,
     });
-    const parentSha = existingBranch?.object.sha ?? defaultRef.object.sha;
+    if (existingBranchError !== null && existingBranchError.status !== 404) {
+      throw new Error(
+        `GitHub API read git ref failed (${existingBranchError.status}): ${typeof existingBranchError.error === "string" ? existingBranchError.error : JSON.stringify(existingBranchError.error)}`,
+      );
+    }
+    const existingBranchRef =
+      existingBranchError === null ? existingBranch : null;
+    const parentSha = existingBranchRef?.object.sha ?? defaultRef.object.sha;
     const parentCommit = await readGitCommit({
       token,
       owner,
@@ -89,7 +101,7 @@ export const githubOnboardingExposedService = createExposedService({
       tree: tree.sha,
       parents: [parentSha],
     });
-    if (existingBranch !== null) {
+    if (existingBranchRef !== null) {
       await updateGitRef({
         token,
         owner,

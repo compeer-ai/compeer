@@ -106,8 +106,9 @@ export async function readGithubInstallation({
     };
   });
   const jwt = await createGithubAppJwt({ appId, privateKey });
+  const context = createGithubRequestContext(jwt);
   return assertGithubResult(
-    await client.readInstallation({ headers: githubHeaders(jwt) }),
+    await client.readInstallation(context),
     "get installation",
   );
 }
@@ -133,8 +134,9 @@ export async function createGithubInstallationToken({
     };
   });
   const jwt = await createGithubAppJwt({ appId, privateKey });
+  const context = createGithubRequestContext(jwt);
   const response = assertGithubResult(
-    await client.createAccessToken({ headers: githubHeaders(jwt) }),
+    await client.createAccessToken(context),
     "create installation token",
   );
   return response.token;
@@ -143,6 +145,7 @@ export async function createGithubInstallationToken({
 export async function listInstallationRepositories(
   token: string,
 ): Promise<GithubRepository[]> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -155,10 +158,7 @@ export async function listInstallationRepositories(
     };
   });
   const response = assertGithubResult(
-    await client.listRepositories(
-      { per_page: 100 },
-      { headers: githubHeaders(token) },
-    ),
+    await client.listRepositories({ per_page: 100 }, context),
     "list installation repositories",
   );
   return response.repositories;
@@ -173,6 +173,7 @@ export async function readRepository({
   owner: string;
   name: string;
 }): Promise<GithubRepository> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -185,7 +186,7 @@ export async function readRepository({
     };
   });
   return assertGithubResult(
-    await client.readRepository({ headers: githubHeaders(token) }),
+    await client.readRepository(context),
     "get repository",
   );
 }
@@ -203,6 +204,7 @@ export async function createRepositoryWebhook({
   url: string;
   secret: string;
 }): Promise<{ id: number }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -237,7 +239,7 @@ export async function createRepositoryWebhook({
           insecure_ssl: "0",
         },
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "create repository webhook",
   );
@@ -258,6 +260,7 @@ export async function updateRepositoryWebhook({
   url: string;
   secret: string;
 }): Promise<{ id: number }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -290,7 +293,7 @@ export async function updateRepositoryWebhook({
           insecure_ssl: "0",
         },
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "update repository webhook",
   );
@@ -308,13 +311,18 @@ export async function readRepositoryFileContent({
   name: string;
   path: string;
   ref: string;
-}): Promise<string | null> {
-  const encodedPath = path
-    .split("/")
-    .map(function (segment) {
-      return encodeURIComponent(segment);
-    })
-    .join("/");
+}): Promise<
+  ExternalResult<
+    {
+      type?: string;
+      content?: string;
+      encoding?: string;
+    },
+    unknown
+  >
+> {
+  const context = createGithubRequestContext(token);
+  const encodedPath = encodeURIComponent(path);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -330,20 +338,7 @@ export async function readRepositoryFileContent({
       }),
     };
   });
-  const [data, error] = await client.readContent(
-    { ref },
-    { headers: githubHeaders(token) },
-  );
-  if (error !== null) {
-    if (error.status === 404) {
-      return null;
-    }
-    throwGithubError("get repository content", error);
-  }
-  if (data.type !== "file" || !data.content || data.encoding !== "base64") {
-    return null;
-  }
-  return Buffer.from(data.content, "base64").toString("utf8");
+  return await client.readContent({ ref }, context);
 }
 
 export async function listPullRequestsForCommit({
@@ -357,6 +352,7 @@ export async function listPullRequestsForCommit({
   name: string;
   sha: string;
 }): Promise<GithubPullRequest[]> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -369,10 +365,7 @@ export async function listPullRequestsForCommit({
     };
   });
   const response = assertGithubResult(
-    await client.listPullRequests(
-      { per_page: 100 },
-      { headers: githubHeaders(token) },
-    ),
+    await client.listPullRequests({ per_page: 100 }, context),
     "list pull requests for commit",
   );
   return parseGithubPullRequests(response);
@@ -391,6 +384,7 @@ export async function createIssueComment({
   issueNumber: number;
   body: string;
 }): Promise<{ id: number; html_url: string }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -406,7 +400,7 @@ export async function createIssueComment({
     };
   });
   return assertGithubResult(
-    await client.createComment({ body }, { headers: githubHeaders(token) }),
+    await client.createComment({ body }, context),
     "create issue comment",
   );
 }
@@ -421,13 +415,9 @@ export async function readGitRef({
   owner: string;
   name: string;
   ref: string;
-}): Promise<GithubRef | null> {
-  const encodedRef = ref
-    .split("/")
-    .map(function (segment) {
-      return encodeURIComponent(segment);
-    })
-    .join("/");
+}): Promise<ExternalResult<GithubRef, unknown>> {
+  const context = createGithubRequestContext(token);
+  const encodedRef = encodeURIComponent(ref);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -444,16 +434,7 @@ export async function readGitRef({
       }),
     };
   });
-  const [data, error] = await client.readRef({
-    headers: githubHeaders(token),
-  });
-  if (error !== null) {
-    if (error.status === 404) {
-      return null;
-    }
-    throwGithubError("get git ref", error);
-  }
-  return data;
+  return await client.readRef(context);
 }
 
 export async function readGitCommit({
@@ -467,6 +448,7 @@ export async function readGitCommit({
   name: string;
   sha: string;
 }): Promise<GithubCommit> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -483,10 +465,7 @@ export async function readGitCommit({
       }),
     };
   });
-  return assertGithubResult(
-    await client.readCommit({ headers: githubHeaders(token) }),
-    "get git commit",
-  );
+  return assertGithubResult(await client.readCommit(context), "get git commit");
 }
 
 export async function createGitTree({
@@ -502,6 +481,7 @@ export async function createGitTree({
   baseTree: string;
   files: { path: string; content: string }[];
 }): Promise<{ sha: string }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -536,7 +516,7 @@ export async function createGitTree({
           };
         }),
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "create git tree",
   );
@@ -557,6 +537,7 @@ export async function createGitCommit({
   tree: string;
   parents: string[];
 }): Promise<{ sha: string }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -579,7 +560,7 @@ export async function createGitCommit({
         tree,
         parents,
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "create git commit",
   );
@@ -598,6 +579,7 @@ export async function createGitRef({
   branch: string;
   sha: string;
 }): Promise<unknown> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -618,7 +600,7 @@ export async function createGitRef({
         ref: `refs/heads/${branch}`,
         sha,
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "create git ref",
   );
@@ -637,12 +619,8 @@ export async function updateGitRef({
   branch: string;
   sha: string;
 }): Promise<unknown> {
-  const encodedBranch = branch
-    .split("/")
-    .map(function (segment) {
-      return encodeURIComponent(segment);
-    })
-    .join("/");
+  const context = createGithubRequestContext(token);
+  const encodedBranch = encodeURIComponent(branch);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -655,10 +633,7 @@ export async function updateGitRef({
     };
   });
   return assertGithubResult(
-    await client.updateRef(
-      { sha, force: true },
-      { headers: githubHeaders(token) },
-    ),
+    await client.updateRef({ sha, force: true }, context),
     "update git ref",
   );
 }
@@ -674,6 +649,7 @@ export async function listPullRequestsForHead({
   name: string;
   branch: string;
 }): Promise<GithubPullRequest[]> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -692,7 +668,7 @@ export async function listPullRequestsForHead({
   const response = assertGithubResult(
     await client.listPullRequests(
       { state: "open", head: `${owner}:${branch}`, per_page: 100 },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "list pull requests for head",
   );
@@ -716,6 +692,7 @@ export async function createPullRequest({
   base: string;
   body: string;
 }): Promise<{ number: number; html_url: string }> {
+  const context = createGithubRequestContext(token);
   const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
     request,
   }) {
@@ -743,18 +720,24 @@ export async function createPullRequest({
         base,
         body,
       },
-      { headers: githubHeaders(token) },
+      context,
     ),
     "create pull request",
   );
 }
 
-function githubHeaders(token: string): Record<string, string> {
+type GithubRequestContext = {
+  headers: Record<string, string>;
+};
+
+function createGithubRequestContext(token: string): GithubRequestContext {
   return {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "compeer-topology",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "compeer-topology",
+    },
   };
 }
 

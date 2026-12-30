@@ -1,4 +1,5 @@
 import { createExposedService, type Context } from "@compeer-ai/framework";
+import { Buffer } from "node:buffer";
 import * as v from "valibot";
 import {
   createGithubInstallationToken,
@@ -119,13 +120,34 @@ export const githubWebhookExposedService = createExposedService({
         if (pullRequests.length === 0) {
           return result.ok({ handled: true, commented: false });
         }
-        topologyContent = await readRepositoryFileContent({
+        const [file, fileError] = await readRepositoryFileContent({
           token,
           owner: repository.owner,
           name: repository.name,
           path: ".compeer/topology.json",
           ref: payload.after,
         });
+        if (fileError !== null) {
+          if (fileError.status === 404) {
+            topologyContent = null;
+          } else {
+            return result.badGateway(
+              typeof fileError.error === "string"
+                ? fileError.error
+                : JSON.stringify(fileError.error),
+            );
+          }
+        } else if (
+          file.type !== "file" ||
+          !file.content ||
+          file.encoding !== "base64"
+        ) {
+          topologyContent = null;
+        } else {
+          topologyContent = Buffer.from(file.content, "base64").toString(
+            "utf8",
+          );
+        }
       } catch (error) {
         return result.badGateway(
           error instanceof Error ? error.message : String(error),

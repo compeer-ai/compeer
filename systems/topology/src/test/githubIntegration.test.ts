@@ -80,7 +80,7 @@ test("onboards a repository with working directories, webhook, and workflow PR",
   const privateKey = createPrivateKey();
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = decodeURIComponent(url.pathname);
     if (
       request.method === "POST" &&
       path === "/app/installations/123/access_tokens"
@@ -293,7 +293,7 @@ test("comments a cloud link when the webhook topology matches the latest revisio
   });
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = decodeURIComponent(url.pathname);
     if (
       request.method === "POST" &&
       path === "/app/installations/123/access_tokens"
@@ -397,7 +397,7 @@ test("comments when topology is missing or does not match the latest revision", 
   let topologyResponse: () => Response;
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = decodeURIComponent(url.pathname);
     if (
       request.method === "POST" &&
       path === "/app/installations/123/access_tokens"
