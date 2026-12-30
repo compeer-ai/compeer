@@ -46,7 +46,6 @@ export const githubRepositoryRepository = inject({
           "fullName",
           "defaultBranch",
           "workingDirectories",
-          "webhookId",
         ]),
       )(async function ({ db, table }, input) {
         const [existing] = await db
@@ -63,7 +62,6 @@ export const githubRepositoryRepository = inject({
               fullName: input.fullName,
               defaultBranch: input.defaultBranch,
               workingDirectories: input.workingDirectories,
-              webhookId: input.webhookId,
               updatedAt: new Date(),
             })
             .where(eq(table.id, existing.id))

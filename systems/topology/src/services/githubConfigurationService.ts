@@ -12,7 +12,6 @@ export const githubConfigurationService = createService({
           "GITHUB_APP_ID",
           "GITHUB_APP_PRIVATE_KEY",
           "GITHUB_APP_SLUG",
-          "GITHUB_WEBHOOK_SECRET",
           "TOPOLOGY_PUBLIC_URL",
         ]),
       }),

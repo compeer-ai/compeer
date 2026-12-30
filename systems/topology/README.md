@@ -24,7 +24,6 @@ Configure these environment variables on the Worker:
 - `GITHUB_APP_ID`
 - `GITHUB_APP_PRIVATE_KEY`
 - `GITHUB_APP_SLUG`
-- `GITHUB_WEBHOOK_SECRET`
 - `TOPOLOGY_PUBLIC_URL`
 
 ### Onboarding
@@ -43,8 +42,7 @@ Configure these environment variables on the Worker:
 
 `repositories` is optional; when omitted, all repositories accessible to the
 installation are onboarded. The service stores the installation, repositories,
-and working directories in D1, creates a `push` webhook on each repository, and
-opens a PR adding `.compeer/.gitkeep` and
+and working directories in D1, and opens a PR adding `.compeer/.gitkeep` and
 `.github/workflows/compeer-topology.yml`.
 
 ### Generated GitHub Action
@@ -52,16 +50,17 @@ opens a PR adding `.compeer/.gitkeep` and
 The generated workflow runs on pull requests. It uses
 `bunx @compeer-ai/topology-cli` for each configured working directory, writes
 `.compeer/topology.json` with the source revision, and commits the file back to
-the PR branch with `[skip ci]`. That push triggers the repository webhook.
+the PR branch with `[skip ci]`. It then requests a GitHub Actions OIDC token and
+forwards the topology payload to `POST /githubWebhookExposedService/handle`.
 
 ### Webhook
 
-`POST /githubWebhookExposedService/handle` verifies the
-`X-Hub-Signature-256` signature, finds the PR associated with the pushed commit,
-and reads `.compeer/topology.json`. It comments on the PR when the file is
-missing, when the topology revision matches the latest source revision (with a
-link to `https://cloud.compeer.dev/github/{owner}/{repo}/{revision}`), or when
-it may not match the latest revision.
+`POST /githubWebhookExposedService/handle` verifies the GitHub Actions OIDC
+token, checks the repository claim, and processes the forwarded topology
+payload. It comments on the PR when the topology is missing, when the topology
+revision matches the PR head revision (with a link to
+`https://cloud.compeer.dev/github/{owner}/{repo}/{revision}`), or when it may
+not match the latest revision.
 
 To run the server in Docker from the repository root:
 

@@ -1,8 +1,4 @@
-import {
-  createService,
-  type ExternalResult,
-  type Result,
-} from "@compeer-ai/framework";
+import { createService, type Result } from "@compeer-ai/framework";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
 import { githubClient } from "@/clients/githubAppClient";
@@ -19,16 +15,6 @@ export const githubService = createService()(function ({ layer, result }) {
         "User-Agent": "compeer-topology",
       },
     };
-  }
-
-  async function unwrapGithubResult<T>(
-    request: Promise<ExternalResult<T, unknown>>,
-  ): Promise<Result<T, { status: number | null; error: unknown }>> {
-    const [value, error] = await request;
-    if (error !== null) {
-      return result.error(error);
-    }
-    return result.ok(value as T);
   }
 
   async function importPrivateKey(privateKey: string): Promise<CryptoKey> {
@@ -116,11 +102,10 @@ export const githubService = createService()(function ({ layer, result }) {
       if (jwtError !== null || jwt === null) {
         return result.error(jwtError ?? "Unable to create GitHub App JWT");
       }
-      return unwrapGithubResult(
-        githubClient.readInstallation(
-          { path: { installationId } },
-          createGithubHeaders(jwt),
-        ),
+      const headers = createGithubHeaders(jwt);
+      return await githubClient.readInstallation(
+        { path: { installationId } },
+        headers,
       );
     }),
     createGithubInstallationToken: layer({
@@ -134,11 +119,10 @@ export const githubService = createService()(function ({ layer, result }) {
       if (jwtError !== null || jwt === null) {
         return result.error(jwtError ?? "Unable to create GitHub App JWT");
       }
-      const [response, responseError] = await unwrapGithubResult(
-        githubClient.createAccessToken(
-          { path: { installationId } },
-          createGithubHeaders(jwt),
-        ),
+      const headers = createGithubHeaders(jwt);
+      const [response, responseError] = await githubClient.createAccessToken(
+        { path: { installationId } },
+        headers,
       );
       if (responseError !== null || response === null) {
         return result.error(
@@ -150,11 +134,10 @@ export const githubService = createService()(function ({ layer, result }) {
     readAllInstallationRepositories: layer({
       input: v.object({ token: nonEmptyString }),
     })(async function ({ token }) {
-      const [response, responseError] = await unwrapGithubResult(
-        githubClient.readAllRepositories(
-          { body: { per_page: 100 } },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      const [response, responseError] = await githubClient.readAllRepositories(
+        { body: { per_page: 100 } },
+        headers,
       );
       if (responseError !== null || response === null) {
         return result.error(
@@ -170,69 +153,10 @@ export const githubService = createService()(function ({ layer, result }) {
         name: nonEmptyString,
       }),
     })(async function ({ token, owner, name }) {
-      return unwrapGithubResult(
-        githubClient.readRepository(
-          { path: { owner, name } },
-          createGithubHeaders(token),
-        ),
-      );
-    }),
-    createRepositoryWebhook: layer({
-      input: v.object({
-        token: nonEmptyString,
-        owner: nonEmptyString,
-        name: nonEmptyString,
-        url: nonEmptyString,
-        secret: nonEmptyString,
-      }),
-    })(async function ({ token, owner, name, url, secret }) {
-      return unwrapGithubResult(
-        githubClient.createWebhook(
-          {
-            path: { owner, name },
-            body: {
-              name: "web",
-              active: true,
-              events: ["push"],
-              config: {
-                url,
-                content_type: "json",
-                secret,
-                insecure_ssl: "0",
-              },
-            },
-          },
-          createGithubHeaders(token),
-        ),
-      );
-    }),
-    updateRepositoryWebhook: layer({
-      input: v.object({
-        token: nonEmptyString,
-        owner: nonEmptyString,
-        name: nonEmptyString,
-        webhookId: nonEmptyString,
-        url: nonEmptyString,
-        secret: nonEmptyString,
-      }),
-    })(async function ({ token, owner, name, webhookId, url, secret }) {
-      return unwrapGithubResult(
-        githubClient.updateWebhook(
-          {
-            path: { owner, name, webhookId },
-            body: {
-              active: true,
-              events: ["push"],
-              config: {
-                url,
-                content_type: "json",
-                secret,
-                insecure_ssl: "0",
-              },
-            },
-          },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.readRepository(
+        { path: { owner, name } },
+        headers,
       );
     }),
     readRepositoryFileContent: layer({
@@ -244,14 +168,13 @@ export const githubService = createService()(function ({ layer, result }) {
         ref: nonEmptyString,
       }),
     })(async function ({ token, owner, name, path, ref }) {
-      return unwrapGithubResult(
-        githubClient.readContent(
-          {
-            path: { owner, name, path },
-            body: { ref },
-          },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.readContent(
+        {
+          path: { owner, name, path },
+          body: { ref },
+        },
+        headers,
       );
     }),
     readAllPullRequestsForCommit: layer({
@@ -262,14 +185,13 @@ export const githubService = createService()(function ({ layer, result }) {
         sha: nonEmptyString,
       }),
     })(async function ({ token, owner, name, sha }) {
-      return unwrapGithubResult(
-        githubClient.readAllPullRequestsForCommit(
-          {
-            path: { owner, name, sha },
-            body: { per_page: 100 },
-          },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.readAllPullRequestsForCommit(
+        {
+          path: { owner, name, sha },
+          body: { per_page: 100 },
+        },
+        headers,
       );
     }),
     createIssueComment: layer({
@@ -281,14 +203,13 @@ export const githubService = createService()(function ({ layer, result }) {
         body: v.string(),
       }),
     })(async function ({ token, owner, name, issueNumber, body }) {
-      return unwrapGithubResult(
-        githubClient.createComment(
-          {
-            path: { owner, name, issueNumber },
-            body: { body },
-          },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.createComment(
+        {
+          path: { owner, name, issueNumber },
+          body: { body },
+        },
+        headers,
       );
     }),
     readGitRef: layer({
@@ -299,11 +220,10 @@ export const githubService = createService()(function ({ layer, result }) {
         ref: nonEmptyString,
       }),
     })(async function ({ token, owner, name, ref }) {
-      return unwrapGithubResult(
-        githubClient.readRef(
-          { path: { owner, name, ref } },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.readRef(
+        { path: { owner, name, ref } },
+        headers,
       );
     }),
     readGitCommit: layer({
@@ -314,11 +234,10 @@ export const githubService = createService()(function ({ layer, result }) {
         sha: nonEmptyString,
       }),
     })(async function ({ token, owner, name, sha }) {
-      return unwrapGithubResult(
-        githubClient.readCommit(
-          { path: { owner, name, sha } },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.readCommit(
+        { path: { owner, name, sha } },
+        headers,
       );
     }),
     createGitTree: layer({
@@ -335,24 +254,23 @@ export const githubService = createService()(function ({ layer, result }) {
         ),
       }),
     })(async function ({ token, owner, name, baseTree, files }) {
-      return unwrapGithubResult(
-        githubClient.createTree(
-          {
-            path: { owner, name },
-            body: {
-              base_tree: baseTree,
-              tree: files.map(function (file) {
-                return {
-                  path: file.path,
-                  mode: "100644",
-                  type: "blob",
-                  content: file.content,
-                };
-              }),
-            },
+      const headers = createGithubHeaders(token);
+      return await githubClient.createTree(
+        {
+          path: { owner, name },
+          body: {
+            base_tree: baseTree,
+            tree: files.map(function (file) {
+              return {
+                path: file.path,
+                mode: "100644",
+                type: "blob",
+                content: file.content,
+              };
+            }),
           },
-          createGithubHeaders(token),
-        ),
+        },
+        headers,
       );
     }),
     createGitCommit: layer({
@@ -365,18 +283,17 @@ export const githubService = createService()(function ({ layer, result }) {
         parents: v.array(nonEmptyString),
       }),
     })(async function ({ token, owner, name, message, tree, parents }) {
-      return unwrapGithubResult(
-        githubClient.createCommit(
-          {
-            path: { owner, name },
-            body: {
-              message,
-              tree,
-              parents,
-            },
+      const headers = createGithubHeaders(token);
+      return await githubClient.createCommit(
+        {
+          path: { owner, name },
+          body: {
+            message,
+            tree,
+            parents,
           },
-          createGithubHeaders(token),
-        ),
+        },
+        headers,
       );
     }),
     createGitRef: layer({
@@ -388,17 +305,16 @@ export const githubService = createService()(function ({ layer, result }) {
         sha: nonEmptyString,
       }),
     })(async function ({ token, owner, name, branch, sha }) {
-      return unwrapGithubResult(
-        githubClient.createRef(
-          {
-            path: { owner, name },
-            body: {
-              ref: `refs/heads/${branch}`,
-              sha,
-            },
+      const headers = createGithubHeaders(token);
+      return await githubClient.createRef(
+        {
+          path: { owner, name },
+          body: {
+            ref: `refs/heads/${branch}`,
+            sha,
           },
-          createGithubHeaders(token),
-        ),
+        },
+        headers,
       );
     }),
     updateGitRef: layer({
@@ -410,14 +326,13 @@ export const githubService = createService()(function ({ layer, result }) {
         sha: nonEmptyString,
       }),
     })(async function ({ token, owner, name, branch, sha }) {
-      return unwrapGithubResult(
-        githubClient.updateRef(
-          {
-            path: { owner, name, branch },
-            body: { sha, force: true },
-          },
-          createGithubHeaders(token),
-        ),
+      const headers = createGithubHeaders(token);
+      return await githubClient.updateRef(
+        {
+          path: { owner, name, branch },
+          body: { sha, force: true },
+        },
+        headers,
       );
     }),
     readAllPullRequestsForHead: layer({
@@ -428,18 +343,17 @@ export const githubService = createService()(function ({ layer, result }) {
         branch: nonEmptyString,
       }),
     })(async function ({ token, owner, name, branch }) {
-      return unwrapGithubResult(
-        githubClient.readAllPullRequestsForHead(
-          {
-            path: { owner, name },
-            body: {
-              state: "open",
-              head: `${owner}:${branch}`,
-              per_page: 100,
-            },
+      const headers = createGithubHeaders(token);
+      return await githubClient.readAllPullRequestsForHead(
+        {
+          path: { owner, name },
+          body: {
+            state: "open",
+            head: `${owner}:${branch}`,
+            per_page: 100,
           },
-          createGithubHeaders(token),
-        ),
+        },
+        headers,
       );
     }),
     createPullRequest: layer({
@@ -453,19 +367,18 @@ export const githubService = createService()(function ({ layer, result }) {
         body: v.string(),
       }),
     })(async function ({ token, owner, name, title, head, base, body }) {
-      return unwrapGithubResult(
-        githubClient.createPullRequest(
-          {
-            path: { owner, name },
-            body: {
-              title,
-              head,
-              base,
-              body,
-            },
+      const headers = createGithubHeaders(token);
+      return await githubClient.createPullRequest(
+        {
+          path: { owner, name },
+          body: {
+            title,
+            head,
+            base,
+            body,
           },
-          createGithubHeaders(token),
-        ),
+        },
+        headers,
       );
     }),
   };

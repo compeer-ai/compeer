@@ -31,18 +31,9 @@ export default {
           }
           const pathname = new URL(request.url).pathname;
           if (pathname === "/githubWebhookExposedService/handle") {
-            context.set("githubWebhookRawBody", await request.text());
-            const signature = request.headers.get("x-hub-signature-256");
-            if (signature) {
-              context.set("githubWebhookSignature", signature);
-            }
-            const event = request.headers.get("x-github-event");
-            if (event) {
-              context.set("githubWebhookEvent", event);
-            }
-            const delivery = request.headers.get("x-github-delivery");
-            if (delivery) {
-              context.set("githubWebhookDelivery", delivery);
+            const authorization = request.headers.get("authorization");
+            if (authorization) {
+              context.set("githubAuthorization", authorization);
             }
           }
           return context;

@@ -100,48 +100,6 @@ const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
       },
       output: githubRepositorySchema,
     }),
-    createWebhook: request.post({
-      path: "repos/:owner/:name/hooks",
-      input: {
-        path: v.object({
-          owner: v.pipe(v.string(), v.minLength(1)),
-          name: v.pipe(v.string(), v.minLength(1)),
-        }),
-        body: v.object({
-          name: v.string(),
-          active: v.boolean(),
-          events: v.array(v.string()),
-          config: v.object({
-            url: v.string(),
-            content_type: v.string(),
-            secret: v.string(),
-            insecure_ssl: v.string(),
-          }),
-        }),
-      },
-      output: githubHookSchema,
-    }),
-    updateWebhook: request.patch({
-      path: "repos/:owner/:name/hooks/:webhookId",
-      input: {
-        path: v.object({
-          owner: v.pipe(v.string(), v.minLength(1)),
-          name: v.pipe(v.string(), v.minLength(1)),
-          webhookId: v.pipe(v.string(), v.minLength(1)),
-        }),
-        body: v.object({
-          active: v.boolean(),
-          events: v.array(v.string()),
-          config: v.object({
-            url: v.string(),
-            content_type: v.string(),
-            secret: v.string(),
-            insecure_ssl: v.string(),
-          }),
-        }),
-      },
-      output: githubHookSchema,
-    }),
     readContent: request.get({
       path: "repos/:owner/:name/contents/:path",
       input: {

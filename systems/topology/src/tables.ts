@@ -38,7 +38,6 @@ export const githubRepositories = sqliteTable("github_repositories", {
   workingDirectories: text("working_directories", { mode: "json" })
     .$type<string[]>()
     .notNull(),
-  webhookId: text("webhook_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

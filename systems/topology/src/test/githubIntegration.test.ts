@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createHmac, generateKeyPairSync } from "node:crypto";
+import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Buffer } from "node:buffer";
@@ -11,6 +11,57 @@ function createPrivateKey(): string {
     modulusLength: 2048,
   });
   return privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+}
+
+function createOidcKey(): {
+  privateKey: KeyObject;
+  jwk: Record<string, string>;
+} {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const exported = publicKey.export({ format: "jwk" }) as {
+    kty: string;
+    n: string;
+    e: string;
+  };
+  return {
+    privateKey,
+    jwk: {
+      kid: "test-key",
+      kty: exported.kty,
+      n: exported.n,
+      e: exported.e,
+      alg: "RS256",
+      use: "sig",
+    },
+  };
+}
+
+function createOidcToken({
+  privateKey,
+  repository,
+}: {
+  privateKey: KeyObject;
+  repository: string;
+}): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }),
+  ).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      iss: "https://token.actions.githubusercontent.com",
+      aud: "compeer-topology",
+      iat: now - 10,
+      exp: now + 600,
+      repository,
+    }),
+  ).toString("base64url");
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${header}.${payload}`);
+  const signature = signer.sign(privateKey).toString("base64url");
+  return `${header}.${payload}.${signature}`;
 }
 
 function createDatabase(): FakeD1Database {
@@ -48,7 +99,7 @@ function createFetchMock(handler: MockHandler) {
     requests.push(request);
     const response = handler(request);
     if (!response) {
-      throw new Error(`Unexpected GitHub request: ${method} ${url}`);
+      throw new Error(`Unexpected request: ${method} ${url}`);
     }
     return response;
   }
@@ -75,7 +126,7 @@ function withEnvironment<T>(
   });
 }
 
-test("onboards a repository with working directories, webhook, and workflow PR", async function () {
+test("onboards a repository with working directories and OIDC workflow PR", async function () {
   const database = createDatabase();
   const privateKey = createPrivateKey();
   const mock = createFetchMock(function (request) {
@@ -105,9 +156,6 @@ test("onboards a repository with working directories, webhook, and workflow PR",
           },
         ],
       });
-    }
-    if (request.method === "POST" && path === "/repos/acme/app/hooks") {
-      return Response.json({ id: 99 });
     }
     if (
       request.method === "GET" &&
@@ -160,7 +208,6 @@ test("onboards a repository with working directories, webhook, and workflow PR",
       {
         GITHUB_APP_ID: "123",
         GITHUB_APP_PRIVATE_KEY: privateKey,
-        GITHUB_WEBHOOK_SECRET: "webhook-secret",
         GITHUB_APP_SLUG: "compeer-topology",
         TOPOLOGY_PUBLIC_URL: "https://topology.example.com",
       },
@@ -190,7 +237,6 @@ test("onboards a repository with working directories, webhook, and workflow PR",
         id: string;
         owner: string;
         name: string;
-        webhookId: string;
         pullRequestUrl: string;
       }[];
     };
@@ -206,18 +252,7 @@ test("onboards a repository with working directories, webhook, and workflow PR",
     expect(responseBody.repositories[0]).toMatchObject({
       owner: "acme",
       name: "app",
-      webhookId: "99",
       pullRequestUrl: "https://github.com/acme/app/pull/1",
-    });
-    const hookRequest = mock.requests.find(function (request) {
-      return request.url.endsWith("/repos/acme/app/hooks");
-    });
-    expect(hookRequest?.body).toMatchObject({
-      events: ["push"],
-      config: {
-        url: "https://topology.example.com/githubWebhookExposedService/handle",
-        secret: "webhook-secret",
-      },
     });
     const treeRequest = mock.requests.find(function (request) {
       return request.url.endsWith("/repos/acme/app/git/trees");
@@ -235,6 +270,10 @@ test("onboards a repository with working directories, webhook, and workflow PR",
     const workflow = treeBody.tree[1]!.content;
     expect(workflow).toContain('--working-directory "apps/api"');
     expect(workflow).toContain('--working-directory "packages/core"');
+    expect(workflow).toContain("id-token: write");
+    expect(workflow).toContain(
+      "https://topology.example.com/githubWebhookExposedService/handle",
+    );
     expect(workflow).not.toContain("package.json");
     const installations = database.sqlite
       .prepare("SELECT * FROM github_installations")
@@ -255,13 +294,11 @@ test("onboards a repository with working directories, webhook, and workflow PR",
       github_repository_id: string;
       installation_id: string;
       working_directories: string;
-      webhook_id: string;
     }[];
     expect(repositories).toHaveLength(1);
     expect(repositories[0]).toMatchObject({
       github_repository_id: "42",
       installation_id: installations[0]!.id,
-      webhook_id: "99",
     });
     expect(repositories[0]!.id).toBe(responseBody.repositories[0]!.id);
     expect(JSON.parse(repositories[0]!.working_directories)).toEqual([
@@ -273,54 +310,31 @@ test("onboards a repository with working directories, webhook, and workflow PR",
   }
 });
 
-test("comments a cloud link when the webhook topology matches the latest revision", async function () {
+test("comments a cloud link when the action topology matches the head revision", async function () {
   const database = createDatabase();
   database.exec(
     "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]')",
   );
   const privateKey = createPrivateKey();
-  const topology = JSON.stringify({
-    revision: "source-sha",
-    workingDirectories: [
-      {
-        workingDirectory: "apps/api",
-        topology: { exposedServices: {} },
-      },
-    ],
+  const oidcKey = createOidcKey();
+  const oidcToken = createOidcToken({
+    privateKey: oidcKey.privateKey,
+    repository: "acme/app",
   });
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
+    if (url.hostname === "token.actions.githubusercontent.com") {
+      return Response.json({ keys: [oidcKey.jwk] });
+    }
     const path = decodeURIComponent(url.pathname);
     if (
       request.method === "POST" &&
       path === "/app/installations/123/access_tokens"
     ) {
       return Response.json({ token: "installation-token" });
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/commits/after-sha/pulls"
-    ) {
-      return Response.json([
-        {
-          number: 7,
-          state: "open",
-          html_url: "https://github.com/acme/app/pull/7",
-        },
-      ]);
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/contents/.compeer/topology.json"
-    ) {
-      return Response.json({
-        type: "file",
-        encoding: "base64",
-        content: Buffer.from(topology).toString("base64"),
-      });
     }
     if (
       request.method === "POST" &&
@@ -336,22 +350,10 @@ test("comments a cloud link when the webhook topology matches the latest revisio
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mock.fetch;
   try {
-    const payload = JSON.stringify({
-      before: "source-sha",
-      after: "after-sha",
-      repository: {
-        id: 42,
-        name: "app",
-        full_name: "acme/app",
-        owner: { login: "acme" },
-      },
-    });
-    const signature = `sha256=${createHmac("sha256", "webhook-secret").update(payload).digest("hex")}`;
     const response = await withEnvironment(
       {
         GITHUB_APP_ID: "123",
         GITHUB_APP_PRIVATE_KEY: privateKey,
-        GITHUB_WEBHOOK_SECRET: "webhook-secret",
       },
       function () {
         return worker.fetch(
@@ -359,10 +361,22 @@ test("comments a cloud link when the webhook topology matches the latest revisio
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "X-Hub-Signature-256": signature,
-              "X-GitHub-Event": "push",
+              Authorization: `Bearer ${oidcToken}`,
             },
-            body: payload,
+            body: JSON.stringify({
+              repository: { owner: "acme", name: "app" },
+              pullRequestNumber: 7,
+              headSha: "source-sha",
+              topology: {
+                revision: "source-sha",
+                workingDirectories: [
+                  {
+                    workingDirectory: "apps/api",
+                    topology: { exposedServices: {} },
+                  },
+                ],
+              },
+            }),
           }),
           { TOPOLOGY_DB: database },
         );
@@ -384,43 +398,32 @@ test("comments a cloud link when the webhook topology matches the latest revisio
   }
 });
 
-test("comments when topology is missing or does not match the latest revision", async function () {
+test("comments when topology is missing or does not match the head revision", async function () {
   const database = createDatabase();
   database.exec(
     "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]')",
   );
   const privateKey = createPrivateKey();
+  const oidcKey = createOidcKey();
+  const oidcToken = createOidcToken({
+    privateKey: oidcKey.privateKey,
+    repository: "acme/app",
+  });
   const comments: string[] = [];
-  let topologyResponse: () => Response;
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
+    if (url.hostname === "token.actions.githubusercontent.com") {
+      return Response.json({ keys: [oidcKey.jwk] });
+    }
     const path = decodeURIComponent(url.pathname);
     if (
       request.method === "POST" &&
       path === "/app/installations/123/access_tokens"
     ) {
       return Response.json({ token: "installation-token" });
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/commits/after-sha/pulls"
-    ) {
-      return Response.json([
-        {
-          number: 7,
-          state: "open",
-          html_url: "https://github.com/acme/app/pull/7",
-        },
-      ]);
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/contents/.compeer/topology.json"
-    ) {
-      return topologyResponse();
     }
     if (
       request.method === "POST" &&
@@ -437,27 +440,20 @@ test("comments when topology is missing or does not match the latest revision", 
   });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mock.fetch;
-  async function sendWebhook() {
-    const payload = JSON.stringify({
-      before: "source-sha",
-      after: "after-sha",
-      repository: {
-        id: 42,
-        name: "app",
-        full_name: "acme/app",
-        owner: { login: "acme" },
-      },
-    });
-    const signature = `sha256=${createHmac("sha256", "webhook-secret").update(payload).digest("hex")}`;
+  async function sendWebhook(topology: unknown) {
     return worker.fetch(
       new Request("http://localhost/githubWebhookExposedService/handle", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Hub-Signature-256": signature,
-          "X-GitHub-Event": "push",
+          Authorization: `Bearer ${oidcToken}`,
         },
-        body: payload,
+        body: JSON.stringify({
+          repository: { owner: "acme", name: "app" },
+          pullRequestNumber: 7,
+          headSha: "source-sha",
+          topology,
+        }),
       }),
       { TOPOLOGY_DB: database },
     );
@@ -467,31 +463,22 @@ test("comments when topology is missing or does not match the latest revision", 
       {
         GITHUB_APP_ID: "123",
         GITHUB_APP_PRIVATE_KEY: privateKey,
-        GITHUB_WEBHOOK_SECRET: "webhook-secret",
       },
       async function () {
-        topologyResponse = function () {
-          return new Response("Not Found", { status: 404 });
-        };
-        expect((await sendWebhook()).status).toBe(200);
-        topologyResponse = function () {
-          return Response.json({
-            type: "file",
-            encoding: "base64",
-            content: Buffer.from(
-              JSON.stringify({
-                revision: "old-sha",
-                workingDirectories: [
-                  {
-                    workingDirectory: "apps/api",
-                    topology: { exposedServices: {} },
-                  },
-                ],
-              }),
-            ).toString("base64"),
-          });
-        };
-        expect((await sendWebhook()).status).toBe(200);
+        expect((await sendWebhook(null)).status).toBe(200);
+        expect(
+          (
+            await sendWebhook({
+              revision: "old-sha",
+              workingDirectories: [
+                {
+                  workingDirectory: "apps/api",
+                  topology: { exposedServices: {} },
+                },
+              ],
+            })
+          ).status,
+        ).toBe(200);
       },
     );
     expect(comments).toEqual([
@@ -503,7 +490,7 @@ test("comments when topology is missing or does not match the latest revision", 
   }
 });
 
-test("rejects webhooks with an invalid signature", async function () {
+test("rejects requests with an invalid GitHub OIDC token", async function () {
   const database = createDatabase();
   const originalFetch = globalThis.fetch;
   const mockFetch = async function (): Promise<Response> {
@@ -511,22 +498,21 @@ test("rejects webhooks with an invalid signature", async function () {
   };
   globalThis.fetch = mockFetch as unknown as typeof fetch;
   try {
-    const response = await withEnvironment(
-      { GITHUB_WEBHOOK_SECRET: "webhook-secret" },
-      function () {
-        return worker.fetch(
-          new Request("http://localhost/githubWebhookExposedService/handle", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Hub-Signature-256": "sha256=invalid",
-              "X-GitHub-Event": "push",
-            },
-            body: "{}",
-          }),
-          { TOPOLOGY_DB: database },
-        );
-      },
+    const response = await worker.fetch(
+      new Request("http://localhost/githubWebhookExposedService/handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer invalid",
+        },
+        body: JSON.stringify({
+          repository: { owner: "acme", name: "app" },
+          pullRequestNumber: 7,
+          headSha: "source-sha",
+          topology: null,
+        }),
+      }),
+      { TOPOLOGY_DB: database },
     );
     expect(response.status).toBe(401);
   } finally {

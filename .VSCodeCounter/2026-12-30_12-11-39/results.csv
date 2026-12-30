@@ -1,0 +1,271 @@
+"filename", "language", "Ignore", "JSON", "JSON with Comments", "Markdown", "Skill", "YAML", "TypeScript", "MS SQL", "Docker", "TypeScript JSX", "XML", "HTML", "PostCSS", "Shell Script", "comment", "blank", "total"
+"/home/liamgrossman/repos/compeer/.agents/skills/do-todos/SKILL.md", "Skill", 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/.agents/skills/exemplify/SKILL.md", "Skill", 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/.agents/skills/grilling/SKILL.md", "Skill", 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 31
+"/home/liamgrossman/repos/compeer/.agents/skills/grilling/agents/openai.yaml", "YAML", 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"/home/liamgrossman/repos/compeer/.agents/skills/impl-issue/SKILL.md", "Skill", 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/.agents/skills/pr-raise/SKILL.md", "Skill", 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/.agents/skills/pr-revise/SKILL.md", "Skill", 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/.changeset/README.md", "Markdown", 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"/home/liamgrossman/repos/compeer/.changeset/config.json", "JSON", 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 17
+"/home/liamgrossman/repos/compeer/.github/codeowners.json", "JSON", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"/home/liamgrossman/repos/compeer/.github/denounced.json", "JSON", 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/.github/karma.json", "JSON", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7
+"/home/liamgrossman/repos/compeer/.github/pull_request_template.md", "Markdown", 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8, 16
+"/home/liamgrossman/repos/compeer/.github/workflows/introspect/README.md", "Markdown", 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 25
+"/home/liamgrossman/repos/compeer/.github/workflows/introspect/action.yml", "YAML", 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 20
+"/home/liamgrossman/repos/compeer/.github/workflows/introspect/introspect.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0, 0, 6, 50
+"/home/liamgrossman/repos/compeer/.github/workflows/issue-codeowners-check.yml", "YAML", 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 35
+"/home/liamgrossman/repos/compeer/.github/workflows/karma-merge.yml", "YAML", 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 49
+"/home/liamgrossman/repos/compeer/.github/workflows/release.yml", "YAML", 0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 58
+"/home/liamgrossman/repos/compeer/.github/workflows/trust-checks.yml", "YAML", 0, 0, 0, 0, 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 76
+"/home/liamgrossman/repos/compeer/.prettierignore", "Ignore", 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"/home/liamgrossman/repos/compeer/AGENTS.md", "Markdown", 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3
+"/home/liamgrossman/repos/compeer/README.md", "Markdown", 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4
+"/home/liamgrossman/repos/compeer/apps/topology/README.md", "Markdown", 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 29
+"/home/liamgrossman/repos/compeer/apps/topology/Spec.md", "Markdown", 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 15
+"/home/liamgrossman/repos/compeer/apps/topology/index.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 1, 14
+"/home/liamgrossman/repos/compeer/apps/topology/package.json", "JSON", 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 39
+"/home/liamgrossman/repos/compeer/apps/topology/public/favicon.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1
+"/home/liamgrossman/repos/compeer/apps/topology/public/icons.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 1, 25
+"/home/liamgrossman/repos/compeer/apps/topology/src/App.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 198, 0, 0, 0, 0, 1, 19, 218
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Asset.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 4, 40
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Badge.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 3, 23
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Breadcrumb.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 4, 40
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Cards.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 2, 16
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/CountedContent.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 2, 17
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Documentation.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 115, 0, 0, 0, 0, 0, 5, 120
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Header.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 2, 22
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/IncrementingNumber.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 7, 35
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/InstanceCard.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 2, 35
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/InstanceStackItem.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 2, 28
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/InstanceStats.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 3, 36
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Link.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 2, 34
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Logo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 1, 19
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Logs.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 3, 26
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Playground.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 4, 63
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Search.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 3, 21
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/SecondaryHeader.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/ServiceSidebar.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 4, 46
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/ServicesSidebar.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 3, 45
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/Stack.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 2, 18
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/UtilitySidebar.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 3, 67
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/ViewToggle.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 3, 20
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/1Password.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/AWS.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 7, 4, 40
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Auth0.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Azure.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 7, 2, 30
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Backstage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Cloudflare.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/CloudflareWorker.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Cloudinary.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Confluence.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Datadog.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Docker.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/GCP.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 7, 2, 30
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Github.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/GithubActions.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Gitlab.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Grafanna.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Jenkins.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Jfrog.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Jira.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Keycloak.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Scalar.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 2, 19
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Splunk.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/StackOverflow.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Stripe.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Swagger.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 2, 19
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Teamcity.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Terraform.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 2, 19
+"/home/liamgrossman/repos/compeer/apps/topology/src/components/icons/Vercel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/hooks/toast.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 3, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/index.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 79, 0, 0, 6, 85
+"/home/liamgrossman/repos/compeer/apps/topology/src/index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 1, 3, 10
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/ExposedServicesPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 0, 0, 0, 0, 0, 2, 99
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/InstancesPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 3, 69
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/LayersPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 0, 0, 3, 48
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/LinksPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 4, 84
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/LogsPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 3, 37
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/PlaygroundPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 2, 21
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/ServicePage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 2, 55
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/ServiceViewPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 2, 36
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/ServicesPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 2, 61
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/TreePage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 124, 0, 0, 0, 0, 0, 4, 128
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/UtilitiesPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 74, 0, 0, 0, 0, 0, 3, 77
+"/home/liamgrossman/repos/compeer/apps/topology/src/pages/UtilityPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 2, 43
+"/home/liamgrossman/repos/compeer/apps/topology/src/utilities/animate.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 3, 39
+"/home/liamgrossman/repos/compeer/apps/topology/src/utilities/clipboard.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/apps/topology/src/utilities/paths.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 4, 27
+"/home/liamgrossman/repos/compeer/apps/topology/tsconfig.app.json", "JSON", 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 28
+"/home/liamgrossman/repos/compeer/apps/topology/tsconfig.json", "JSON with Comments", 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8
+"/home/liamgrossman/repos/compeer/apps/topology/tsconfig.node.json", "JSON", 0, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 24
+"/home/liamgrossman/repos/compeer/apps/topology/vite.config.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 1, 2, 12
+"/home/liamgrossman/repos/compeer/apps/website/README.md", "Markdown", 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 13
+"/home/liamgrossman/repos/compeer/apps/website/docs/blueprint/overview.md", "Markdown", 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/apps/website/docs/foundation/overview.md", "Markdown", 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 53
+"/home/liamgrossman/repos/compeer/apps/website/docs/topology/overview.md", "Markdown", 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/apps/website/package.json", "JSON", 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 39
+"/home/liamgrossman/repos/compeer/apps/website/pnpm-lock.yaml", "YAML", 0, 0, 0, 0, 0, 2138, 0, 0, 0, 0, 0, 0, 0, 0, 0, 565, 2703
+"/home/liamgrossman/repos/compeer/apps/website/src/App.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 2, 12
+"/home/liamgrossman/repos/compeer/apps/website/src/Document.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 2, 17
+"/home/liamgrossman/repos/compeer/apps/website/src/app.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44, 0, 0, 7, 51
+"/home/liamgrossman/repos/compeer/apps/website/src/components/BlueprintLogo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/apps/website/src/components/DocsContents.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 7, 60
+"/home/liamgrossman/repos/compeer/apps/website/src/components/Footer.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 2, 34
+"/home/liamgrossman/repos/compeer/apps/website/src/components/FoundationLogo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/apps/website/src/components/Logo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 1, 18
+"/home/liamgrossman/repos/compeer/apps/website/src/components/Navigation.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 2, 23
+"/home/liamgrossman/repos/compeer/apps/website/src/components/ProductLogo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 2, 14
+"/home/liamgrossman/repos/compeer/apps/website/src/components/TopologyLogo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/apps/website/src/components/icons/Discord.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/website/src/components/icons/Github.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/website/src/components/icons/NPM.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/website/src/global.d.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"/home/liamgrossman/repos/compeer/apps/website/src/layouts/DocsLayout.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 108, 0, 0, 0, 0, 0, 7, 115
+"/home/liamgrossman/repos/compeer/apps/website/src/middleware.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 4, 20
+"/home/liamgrossman/repos/compeer/apps/website/src/models/DocsSection.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/apps/website/src/models/DocumentationEntry.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/apps/website/src/models/DocumentationHeading.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"/home/liamgrossman/repos/compeer/apps/website/src/models/DocumentationPage.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 2, 13
+"/home/liamgrossman/repos/compeer/apps/website/src/models/LlmsTxt.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 3, 13
+"/home/liamgrossman/repos/compeer/apps/website/src/router.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/[...404].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 2, 7
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/[section]/[slug].tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 6, 48
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/[section]/[slug]/llms.txt.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/[section]/llms.txt.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 2, 10
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/blueprint/index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 3, 39
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/foundation/index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 3, 39
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/docs/topology/index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 3, 39
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/index.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 103, 0, 0, 0, 0, 0, 3, 106
+"/home/liamgrossman/repos/compeer/apps/website/src/routes/legal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 1, 4
+"/home/liamgrossman/repos/compeer/apps/website/src/server/documentation.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12
+"/home/liamgrossman/repos/compeer/apps/website/src/server/documentationMetadata.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 124, 0, 0, 0, 0, 0, 0, 0, 0, 9, 133
+"/home/liamgrossman/repos/compeer/apps/website/src/server/llmsTxt.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18
+"/home/liamgrossman/repos/compeer/apps/website/tsconfig.json", "JSON with Comments", 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 21
+"/home/liamgrossman/repos/compeer/apps/website/vite.config.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 51, 0, 0, 0, 0, 0, 0, 0, 0, 3, 54
+"/home/liamgrossman/repos/compeer/bun.lock", "JSON with Comments", 0, 0, 782, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 632, 1414
+"/home/liamgrossman/repos/compeer/install.sh", "Shell Script", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 1, 0, 15
+"/home/liamgrossman/repos/compeer/package.json", "JSON", 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"/home/liamgrossman/repos/compeer/packages/entrypoints/AGENTS.md", "Markdown", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/entrypoints/README.md", "Markdown", 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 145
+"/home/liamgrossman/repos/compeer/packages/entrypoints/cli.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/entrypoints/mcp.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/entrypoints/package.json", "JSON", 0, 48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 49
+"/home/liamgrossman/repos/compeer/packages/entrypoints/server.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/entrypoints/src/cli.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 139, 0, 0, 0, 0, 0, 0, 0, 0, 5, 144
+"/home/liamgrossman/repos/compeer/packages/entrypoints/src/mcp.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 95, 0, 0, 0, 0, 0, 0, 0, 0, 5, 100
+"/home/liamgrossman/repos/compeer/packages/entrypoints/src/server.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 370, 0, 0, 0, 0, 0, 0, 0, 0, 16, 386
+"/home/liamgrossman/repos/compeer/packages/entrypoints/tsconfig.json", "JSON with Comments", 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 26
+"/home/liamgrossman/repos/compeer/packages/framework/AGENTS.md", "Markdown", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/framework/README.md", "Markdown", 0, 0, 0, 334, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 394
+"/home/liamgrossman/repos/compeer/packages/framework/browser.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8
+"/home/liamgrossman/repos/compeer/packages/framework/index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 1, 2, 42
+"/home/liamgrossman/repos/compeer/packages/framework/markdown.d.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"/home/liamgrossman/repos/compeer/packages/framework/package.json", "JSON", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 46
+"/home/liamgrossman/repos/compeer/packages/framework/src/cache.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 96, 0, 0, 0, 0, 0, 0, 0, 0, 11, 107
+"/home/liamgrossman/repos/compeer/packages/framework/src/cleanup.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 1, 23
+"/home/liamgrossman/repos/compeer/packages/framework/src/client.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 288, 0, 0, 0, 0, 0, 0, 0, 0, 11, 299
+"/home/liamgrossman/repos/compeer/packages/framework/src/connectivityClient.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 107, 0, 0, 0, 0, 0, 0, 0, 4, 9, 120
+"/home/liamgrossman/repos/compeer/packages/framework/src/context.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 124, 0, 0, 0, 0, 0, 0, 0, 0, 21, 145
+"/home/liamgrossman/repos/compeer/packages/framework/src/dependencies.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, 0, 0, 0, 0, 0, 12, 142
+"/home/liamgrossman/repos/compeer/packages/framework/src/documentation.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/packages/framework/src/exposedResult.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 52, 0, 0, 0, 0, 0, 0, 0, 0, 4, 56
+"/home/liamgrossman/repos/compeer/packages/framework/src/exposedService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 402, 0, 0, 0, 0, 0, 0, 0, 0, 13, 415
+"/home/liamgrossman/repos/compeer/packages/framework/src/externalResult.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 4, 15
+"/home/liamgrossman/repos/compeer/packages/framework/src/inject.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 4, 31
+"/home/liamgrossman/repos/compeer/packages/framework/src/loggers.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 51, 0, 0, 0, 0, 0, 0, 0, 0, 6, 57
+"/home/liamgrossman/repos/compeer/packages/framework/src/matcher.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0, 12, 122
+"/home/liamgrossman/repos/compeer/packages/framework/src/middleware.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 11, 99
+"/home/liamgrossman/repos/compeer/packages/framework/src/middlewareResult.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 3, 10
+"/home/liamgrossman/repos/compeer/packages/framework/src/objectSchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 2, 11
+"/home/liamgrossman/repos/compeer/packages/framework/src/primitives.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"/home/liamgrossman/repos/compeer/packages/framework/src/repository.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 182, 0, 0, 0, 0, 0, 0, 0, 0, 24, 206
+"/home/liamgrossman/repos/compeer/packages/framework/src/result.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 4, 15
+"/home/liamgrossman/repos/compeer/packages/framework/src/service.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 372, 0, 0, 0, 0, 0, 0, 0, 0, 13, 385
+"/home/liamgrossman/repos/compeer/packages/framework/src/serviceInterface.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 10, 109
+"/home/liamgrossman/repos/compeer/packages/framework/src/utility.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 152, 0, 0, 0, 0, 0, 0, 0, 0, 8, 160
+"/home/liamgrossman/repos/compeer/packages/framework/tsconfig.json", "JSON with Comments", 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 31
+"/home/liamgrossman/repos/compeer/packages/services/AGENTS.md", "Markdown", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/services/README.md", "Markdown", 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 14
+"/home/liamgrossman/repos/compeer/packages/services/index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2
+"/home/liamgrossman/repos/compeer/packages/services/package.json", "JSON", 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 41
+"/home/liamgrossman/repos/compeer/packages/services/src/inMemoryCacheService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 2, 30
+"/home/liamgrossman/repos/compeer/packages/services/tsconfig.json", "JSON with Comments", 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 26
+"/home/liamgrossman/repos/compeer/packages/ui/README.md", "Markdown", 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 13
+"/home/liamgrossman/repos/compeer/packages/ui/default.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 145, 0, 0, 5, 150
+"/home/liamgrossman/repos/compeer/packages/ui/package.json", "JSON", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 25
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Accordion.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 9, 69
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Animated.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 0, 0, 6, 60
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Article.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 2, 18
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Aside.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 5, 20
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Border.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 87, 0, 0, 0, 0, 0, 9, 96
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Box.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 2, 9
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Button.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 4, 33
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Card.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 0, 5, 60
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Collapsible.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 8, 56
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Container.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 5, 16
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Data.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 2, 16
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Divide.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 4, 31
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Divider.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Field.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 0, 0, 6, 54
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Gap.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 5, 44
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Grid.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 0, 0, 0, 5, 41
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Header.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 6, 48
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Heading.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 6, 49
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Menu.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 47, 0, 0, 0, 0, 0, 10, 57
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/OrderedList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 4, 29
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Padded.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 5, 32
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Paginated.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 0, 0, 0, 0, 0, 10, 93
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Pagination.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 49, 0, 0, 0, 0, 0, 6, 55
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Paragraph.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 43, 0, 0, 0, 0, 0, 6, 49
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Row.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Section.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Spaced.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 0, 0, 0, 0, 0, 8, 90
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Stack.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 42, 0, 0, 0, 0, 0, 5, 47
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Text.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 6, 25
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/Toast.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 84, 0, 0, 0, 0, 0, 8, 92
+"/home/liamgrossman/repos/compeer/packages/ui/src/components/UnorderedList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 0, 0, 0, 4, 25
+"/home/liamgrossman/repos/compeer/packages/ui/src/hooks/useToggle.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 0, 9, 48
+"/home/liamgrossman/repos/compeer/packages/ui/src/index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 1, 33
+"/home/liamgrossman/repos/compeer/packages/ui/src/types.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5
+"/home/liamgrossman/repos/compeer/packages/ui/tsconfig.json", "JSON with Comments", 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 14
+"/home/liamgrossman/repos/compeer/systems/topology/Dockerfile", "Docker", 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 3, 10
+"/home/liamgrossman/repos/compeer/systems/topology/README.md", "Markdown", 0, 0, 0, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 71
+"/home/liamgrossman/repos/compeer/systems/topology/compose.yaml", "YAML", 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8
+"/home/liamgrossman/repos/compeer/systems/topology/drizzle.config.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/systems/topology/drizzle/0000_create_github_tables.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 2, 0, 28
+"/home/liamgrossman/repos/compeer/systems/topology/drizzle/meta/0000_snapshot.json", "JSON", 0, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 196
+"/home/liamgrossman/repos/compeer/systems/topology/drizzle/meta/_journal.json", "JSON", 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 14
+"/home/liamgrossman/repos/compeer/systems/topology/package.json", "JSON", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 25
+"/home/liamgrossman/repos/compeer/systems/topology/src/clients/githubAppClient.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 307, 0, 0, 0, 0, 0, 0, 0, 0, 13, 320
+"/home/liamgrossman/repos/compeer/systems/topology/src/database.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"/home/liamgrossman/repos/compeer/systems/topology/src/index.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"/home/liamgrossman/repos/compeer/systems/topology/src/middlewares/githubWebhookMiddleware.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 0, 2, 41
+"/home/liamgrossman/repos/compeer/systems/topology/src/models/introspectionStorage.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4
+"/home/liamgrossman/repos/compeer/systems/topology/src/repositories/githubInstallationRepository.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 0, 0, 0, 0, 0, 3, 71
+"/home/liamgrossman/repos/compeer/systems/topology/src/repositories/githubRepositoryRepository.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 3, 79
+"/home/liamgrossman/repos/compeer/systems/topology/src/schemas/databaseContextSchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9
+"/home/liamgrossman/repos/compeer/systems/topology/src/schemas/introspectionStorageSchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 2, 14
+"/home/liamgrossman/repos/compeer/systems/topology/src/schemas/serverContextSchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 2, 13
+"/home/liamgrossman/repos/compeer/systems/topology/src/schemas/topologySchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 3, 26
+"/home/liamgrossman/repos/compeer/systems/topology/src/schemas/workingDirectoriesSchema.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 27, 0, 0, 0, 0, 0, 0, 0, 0, 2, 29
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/environmentVariablesService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 0, 2, 20
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/githubConfigurationService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 2, 32
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/githubOnboardingExposedService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 476, 0, 0, 0, 0, 0, 0, 0, 0, 5, 481
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/githubService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 464, 0, 0, 0, 0, 0, 0, 0, 0, 9, 473
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/githubWebhookExposedService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 252, 0, 0, 0, 0, 0, 0, 0, 0, 4, 256
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/introspectionExposedService.test.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 0, 0, 0, 0, 0, 3, 57
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/introspectionExposedService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 2, 27
+"/home/liamgrossman/repos/compeer/systems/topology/src/services/keyValueService.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 0, 2, 27
+"/home/liamgrossman/repos/compeer/systems/topology/src/tables.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 3, 49
+"/home/liamgrossman/repos/compeer/systems/topology/src/test/fakeD1.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 58, 0, 0, 0, 0, 0, 0, 0, 0, 11, 69
+"/home/liamgrossman/repos/compeer/systems/topology/src/test/githubIntegration.test.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 526, 0, 0, 0, 0, 0, 0, 0, 0, 10, 536
+"/home/liamgrossman/repos/compeer/systems/topology/src/utilities/githubWebhookSignature.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 35, 0, 0, 0, 0, 0, 0, 0, 0, 3, 38
+"/home/liamgrossman/repos/compeer/systems/topology/src/utilities/normalizeWorkingDirectories.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0, 0, 2, 28
+"/home/liamgrossman/repos/compeer/systems/topology/src/utilities/onboardingWorkflow.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 2, 68
+"/home/liamgrossman/repos/compeer/systems/topology/src/utilities/topologyComment.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 2, 34
+"/home/liamgrossman/repos/compeer/systems/topology/src/worker.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 52, 0, 0, 0, 0, 0, 0, 0, 0, 3, 55
+"/home/liamgrossman/repos/compeer/systems/topology/tsconfig.json", "JSON with Comments", 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 15
+"/home/liamgrossman/repos/compeer/systems/topology/wrangler.jsonc", "JSON with Comments", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 22
+"Total", "-", 5, 556, 924, 632, 43, 2347, 6271, 26, 7, 3638, 25, 13, 268, 14, 45, 2309, 17123

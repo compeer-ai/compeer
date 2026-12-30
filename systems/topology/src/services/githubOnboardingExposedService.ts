@@ -80,7 +80,6 @@ export const githubOnboardingExposedService = createExposedService({
             id: v.string(),
             owner: v.string(),
             name: v.string(),
-            webhookId: v.string(),
             pullRequestUrl: v.string(),
           }),
         ),
@@ -278,15 +277,6 @@ export const githubOnboardingExposedService = createExposedService({
           privateKeyError ?? "GITHUB_APP_PRIVATE_KEY is not set",
         );
       }
-      const [webhookSecret, webhookSecretError] =
-        await services.githubConfigurationService.retrieve({
-          key: "GITHUB_WEBHOOK_SECRET",
-        });
-      if (webhookSecretError !== null || webhookSecret === null) {
-        return result.internalServerError(
-          webhookSecretError ?? "GITHUB_WEBHOOK_SECRET is not set",
-        );
-      }
       const [publicUrl, publicUrlError] =
         await services.githubConfigurationService.retrieve({
           key: "TOPOLOGY_PUBLIC_URL",
@@ -307,6 +297,7 @@ export const githubOnboardingExposedService = createExposedService({
       }
       const [workflow, workflowError] = await utilities.onboardingWorkflow({
         workingDirectories,
+        publicUrl,
       });
       if (workflowError !== null || workflow === null) {
         return result.internalServerError(
@@ -382,57 +373,10 @@ export const githubOnboardingExposedService = createExposedService({
           storeInstallationError ?? "Unable to store GitHub installation",
         );
       }
-      const webhookUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
       const results = [];
       for (const repository of selectedRepositories) {
         const owner = repository.owner.login;
         const name = repository.name;
-        const [existing, existingError] =
-          await repositories.githubRepositoryRepository.findByGithubId({
-            githubRepositoryId: String(repository.id),
-          });
-        if (existingError !== null) {
-          return result.internalServerError(existingError);
-        }
-        let webhookId: string;
-        if (existing?.webhookId) {
-          const [hook, hookError] =
-            await services.githubService.updateRepositoryWebhook({
-              token,
-              owner,
-              name,
-              webhookId: existing.webhookId,
-              url: webhookUrl,
-              secret: webhookSecret,
-            });
-          if (hookError !== null || hook === null) {
-            return result.badGateway(
-              formatGithubError(
-                hookError,
-                "Unable to update repository webhook",
-              ),
-            );
-          }
-          webhookId = String(hook.id);
-        } else {
-          const [hook, hookError] =
-            await services.githubService.createRepositoryWebhook({
-              token,
-              owner,
-              name,
-              url: webhookUrl,
-              secret: webhookSecret,
-            });
-          if (hookError !== null || hook === null) {
-            return result.badGateway(
-              formatGithubError(
-                hookError,
-                "Unable to create repository webhook",
-              ),
-            );
-          }
-          webhookId = String(hook.id);
-        }
         const [repositoryRow, repositoryError] =
           await repositories.githubRepositoryRepository.upsert({
             githubRepositoryId: String(repository.id),
@@ -442,7 +386,6 @@ export const githubOnboardingExposedService = createExposedService({
             fullName: repository.full_name,
             defaultBranch: repository.default_branch,
             workingDirectories,
-            webhookId,
           });
         if (repositoryError !== null || repositoryRow === null) {
           return result.internalServerError(
@@ -466,7 +409,6 @@ export const githubOnboardingExposedService = createExposedService({
           id: repositoryRow.id,
           owner,
           name,
-          webhookId,
           pullRequestUrl,
         });
       }

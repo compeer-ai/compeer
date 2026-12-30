@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "08e26129-201b-4dce-bd54-bda4a756f422",
+  "id": "108cfbb1-5bac-4b3c-b54e-94e295f5896f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "github_installations": {
@@ -128,13 +128,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "webhook_id": {
-          "name": "webhook_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "created_at": {

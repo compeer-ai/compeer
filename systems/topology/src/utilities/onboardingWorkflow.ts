@@ -1,12 +1,15 @@
 import { createUtility } from "@compeer-ai/framework";
 import * as v from "valibot";
+import { githubOidcAudience } from "@/constants";
 import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
 
 export const onboardingWorkflow = createUtility(
   v.object({
     workingDirectories: workingDirectoriesSchema,
+    publicUrl: v.pipe(v.string(), v.minLength(1)),
   }),
-)(function ({ workingDirectories }, { result }) {
+)(function ({ workingDirectories, publicUrl }, { result }) {
+  const topologyUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
   const directoryArguments = workingDirectories
     .map(function (directory, index) {
       const continuation = index < workingDirectories.length - 1 ? " \\" : "";
@@ -21,6 +24,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: compeer-topology-\${{ github.event.pull_request.number }}
@@ -62,6 +66,24 @@ ${directoryArguments}
           git add .compeer/topology.json
           git commit -m "chore: update topology [skip ci]"
           git push
+
+      - name: Send topology
+        env:
+          TOPOLOGY_URL: "${topologyUrl}"
+          TOPOLOGY_OIDC_AUDIENCE: "${githubOidcAudience}"
+        run: |
+          OIDC_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=\${TOPOLOGY_OIDC_AUDIENCE}" | jq -r '.value')
+          jq -n \
+            --arg owner "\${{ github.repository_owner }}" \
+            --arg name "\${{ github.event.pull_request.head.repo.name }}" \
+            --argjson pullRequestNumber "\${{ github.event.pull_request.number }}" \
+            --arg headSha "\${{ github.event.pull_request.head.sha }}" \
+            --slurpfile topology .compeer/topology.json \
+            '{repository: {owner: $owner, name: $name}, pullRequestNumber: $pullRequestNumber, headSha: $headSha, topology: $topology[0]}' > /tmp/topology-payload.json
+          curl -fsS -X POST "$TOPOLOGY_URL" \
+            -H "Authorization: Bearer $OIDC_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @/tmp/topology-payload.json
 `;
   return result.ok(workflow);
 });

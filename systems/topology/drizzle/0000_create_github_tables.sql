@@ -18,7 +18,6 @@ CREATE TABLE `github_repositories` (
 	`full_name` text NOT NULL,
 	`default_branch` text NOT NULL,
 	`working_directories` text NOT NULL,
-	`webhook_id` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	FOREIGN KEY (`installation_id`) REFERENCES `github_installations`(`id`) ON UPDATE no action ON DELETE no action
