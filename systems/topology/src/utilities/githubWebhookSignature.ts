@@ -9,7 +9,7 @@ export const githubWebhookSignature = createUtility(
     secret: v.string(),
   }),
 )(async function ({ payload, signature, secret }, { result }) {
-  function timingSafeEqual(left: string, right: string): boolean {
+  function isTimingSafeEqual(left: string, right: string): boolean {
     if (left.length !== right.length) {
       return false;
     }
@@ -33,5 +33,5 @@ export const githubWebhookSignature = createUtility(
   );
   const signed = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
   const expected = `sha256=${Buffer.from(signed).toString("hex")}`;
-  return result.ok(timingSafeEqual(expected, signature));
+  return result.ok(isTimingSafeEqual(expected, signature));
 });

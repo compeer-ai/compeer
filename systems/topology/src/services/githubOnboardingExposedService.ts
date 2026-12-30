@@ -61,13 +61,7 @@ export const githubOnboardingExposedService = createExposedService({
     }),
     onboard: layer({
       input: v.object({
-        installationId: v.pipe(
-          v.union([v.string(), v.number()]),
-          v.transform(function (value) {
-            return String(value);
-          }),
-          v.regex(/^[0-9]+$/, "installationId must be numeric"),
-        ),
+        installationId: v.union([v.string(), v.number()]),
         repositories: v.optional(
           v.array(
             v.object({
@@ -265,6 +259,7 @@ export const githubOnboardingExposedService = createExposedService({
         return result.ok(pullRequest.html_url);
       }
 
+      const installationId = String(input.installationId);
       const [appId, appIdError] =
         await services.githubConfigurationService.retrieve({
           key: "GITHUB_APP_ID",
@@ -322,7 +317,7 @@ export const githubOnboardingExposedService = createExposedService({
         await services.githubService.readGithubInstallation({
           appId,
           privateKey,
-          installationId: input.installationId,
+          installationId: installationId,
         });
       if (installationError !== null || installation === null) {
         return result.badGateway(
@@ -336,7 +331,7 @@ export const githubOnboardingExposedService = createExposedService({
         await services.githubService.createGithubInstallationToken({
           appId,
           privateKey,
-          installationId: input.installationId,
+          installationId: installationId,
         });
       if (tokenError !== null || token === null) {
         return result.badGateway(
@@ -362,7 +357,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
           if (!repository) {
             return result.badRequest(
-              `Repository "${selector.owner}/${selector.name}" is not accessible to installation ${input.installationId}`,
+              `Repository "${selector.owner}/${selector.name}" is not accessible to installation ${installationId}`,
             );
           }
           selectedRepositories.push(repository);
