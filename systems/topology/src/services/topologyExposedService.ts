@@ -1,7 +1,7 @@
 import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { topologyRepository } from "@/repositories/topologyRepository";
-import { storedTopologySchema } from "@/schemas/pullRequestTopologySchema";
+import { storedTopologySchema } from "@/schemas/storedTopologySchema";
 import { workerCacheService } from "@/services/workerCacheService";
 
 export const topologyExposedService = createExposedService({
