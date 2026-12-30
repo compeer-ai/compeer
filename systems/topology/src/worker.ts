@@ -25,18 +25,9 @@ export default {
           if (env?.TOPOLOGY_DB) {
             context.set("db", createDatabase(env.TOPOLOGY_DB));
           }
-          const workerCacheStorage = (
-            globalThis as { caches?: WorkerCacheStorage }
-          ).caches;
-          if (workerCacheStorage) {
-            if (workerCacheStorage.default) {
-              context.set("workerCache", workerCacheStorage.default);
-            } else if (typeof workerCacheStorage.open === "function") {
-              context.set(
-                "workerCache",
-                await workerCacheStorage.open("compeer-topology"),
-              );
-            }
+          const { caches } = globalThis as { caches?: WorkerCacheStorage };
+          if (caches?.default) {
+            context.set("workerCache", caches.default);
           }
           const pathname = new URL(request.url).pathname;
           if (pathname === "/githubWebhookExposedService/handle") {

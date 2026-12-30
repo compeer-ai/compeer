@@ -6,5 +6,4 @@ export type WorkerCache = {
 
 export type WorkerCacheStorage = {
   default?: WorkerCache;
-  open?: (name: string) => Promise<WorkerCache>;
 };
