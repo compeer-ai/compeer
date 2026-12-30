@@ -1,8 +1,14 @@
-import { createRepository, inject } from "@compeer-ai/framework";
+import {
+  createRepository,
+  createRepositorySchemas,
+  inject,
+} from "@compeer-ai/framework";
 import { eq } from "drizzle-orm";
 import * as v from "valibot";
 import { databaseContextSchema } from "@/schemas/databaseContextSchema";
 import { githubInstallations } from "@/tables";
+
+const installationSchemas = createRepositorySchemas(githubInstallations);
 
 export const githubInstallationRepository = inject({
   context: databaseContextSchema,
@@ -13,7 +19,7 @@ export const githubInstallationRepository = inject({
     result,
   }) {
     return {
-      findById: query(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
+      findById: query(v.pick(installationSchemas.selectSchema, ["id"]))(
         async function ({ db, table }, { id }) {
           const [firstRow] = await db
             .select()
@@ -23,9 +29,7 @@ export const githubInstallationRepository = inject({
         },
       ),
       findByGithubId: query(
-        v.object({
-          githubInstallationId: v.pipe(v.string(), v.minLength(1)),
-        }),
+        v.pick(installationSchemas.selectSchema, ["githubInstallationId"]),
       )(async function ({ db, table }, { githubInstallationId }) {
         const [firstRow] = await db
           .select()
@@ -34,12 +38,12 @@ export const githubInstallationRepository = inject({
         return result.ok(firstRow);
       }),
       upsert: query(
-        v.object({
-          githubInstallationId: v.pipe(v.string(), v.minLength(1)),
-          accountId: v.pipe(v.string(), v.minLength(1)),
-          accountLogin: v.pipe(v.string(), v.minLength(1)),
-          accountType: v.pipe(v.string(), v.minLength(1)),
-        }),
+        v.pick(installationSchemas.insertSchema, [
+          "githubInstallationId",
+          "accountId",
+          "accountLogin",
+          "accountType",
+        ]),
       )(async function ({ db, table }, input) {
         const [existing] = await db
           .select()

@@ -1,26 +1,45 @@
 import { createExposedService, type Context } from "@compeer-ai/framework";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
-import {
-  createGithubInstallationToken,
-  createIssueComment,
-  readRepositoryFileContent,
-  readAllPullRequestsForCommit,
-} from "@/clients/githubAppClient";
 import { githubWebhookMiddleware } from "@/middlewares/githubWebhookMiddleware";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { topologySchema } from "@/schemas/topologySchema";
 import { githubConfigurationService } from "@/services/githubConfigurationService";
+import { githubService } from "@/services/githubService";
 import { topologyComment } from "@/utilities/topologyComment";
 
 export const githubWebhookExposedService = createExposedService({
   middleware: [githubWebhookMiddleware],
   repositories: { githubInstallationRepository, githubRepositoryRepository },
-  services: { githubConfigurationService },
+  services: { githubConfigurationService, githubService },
   utilities: { topologyComment },
 })(function ({ layer, result }) {
+  function formatGithubError(error: unknown, fallback: string): string {
+    if (error === null || error === undefined) {
+      return fallback;
+    }
+    if (typeof error === "object" && "status" in error && "error" in error) {
+      const external = error as { status: number | null; error: unknown };
+      const detail =
+        typeof external.error === "string"
+          ? external.error
+          : JSON.stringify(external.error);
+      return `${fallback} (${external.status ?? "network"}): ${detail}`;
+    }
+    return `${fallback}: ${typeof error === "string" ? error : JSON.stringify(error)}`;
+  }
+
+  function isNotFoundError(error: unknown): boolean {
+    return (
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      (error as { status?: unknown }).status === 404
+    );
+  }
+
   return {
     handle: layer({
       input: v.looseObject({}),
@@ -40,26 +59,24 @@ export const githubWebhookExposedService = createExposedService({
       if (!rawBody) {
         return result.badRequest("Missing GitHub webhook payload");
       }
-      let payloadJson: unknown;
-      try {
-        payloadJson = JSON.parse(rawBody);
-      } catch {
-        return result.badRequest("Invalid GitHub webhook payload");
-      }
       const parsedPayload = v.safeParse(
-        v.object({
-          before: v.string(),
-          after: v.string(),
-          repository: v.object({
-            id: v.number(),
-            name: v.string(),
-            full_name: v.string(),
-            owner: v.object({
-              login: v.string(),
+        v.pipe(
+          v.string(),
+          v.parseJson(),
+          v.object({
+            before: v.string(),
+            after: v.string(),
+            repository: v.object({
+              id: v.number(),
+              name: v.string(),
+              full_name: v.string(),
+              owner: v.object({
+                login: v.string(),
+              }),
             }),
           }),
-        }),
-        payloadJson,
+        ),
+        rawBody,
       );
       if (!parsedPayload.success) {
         return result.badRequest(parsedPayload.issues);
@@ -67,7 +84,7 @@ export const githubWebhookExposedService = createExposedService({
       const payload = parsedPayload.output;
       const [repository, repositoryError] =
         await repositories.githubRepositoryRepository.findByGithubId({
-          id: String(payload.repository.id),
+          githubRepositoryId: String(payload.repository.id),
         });
       if (repositoryError !== null) {
         return result.internalServerError(repositoryError);
@@ -102,56 +119,61 @@ export const githubWebhookExposedService = createExposedService({
           privateKeyError ?? "GITHUB_APP_PRIVATE_KEY is not set",
         );
       }
-      let token: string;
-      let pullRequests;
-      let topologyContent: string | null;
-      try {
-        token = await createGithubInstallationToken({
+      const [token, tokenError] =
+        await services.githubService.createGithubInstallationToken({
           appId,
           privateKey,
           installationId: installation.githubInstallationId,
         });
-        pullRequests = await readAllPullRequestsForCommit({
+      if (tokenError !== null || token === null) {
+        return result.badGateway(
+          formatGithubError(tokenError, "Unable to create installation token"),
+        );
+      }
+      const [pullRequests, pullRequestsError] =
+        await services.githubService.readAllPullRequestsForCommit({
           token,
           owner: repository.owner,
           name: repository.name,
           sha: payload.after,
         });
-        if (pullRequests.length === 0) {
-          return result.ok({ handled: true, commented: false });
-        }
-        const [file, fileError] = await readRepositoryFileContent({
+      if (pullRequestsError !== null || pullRequests === null) {
+        return result.badGateway(
+          formatGithubError(
+            pullRequestsError,
+            "Unable to read pull requests for commit",
+          ),
+        );
+      }
+      if (pullRequests.length === 0) {
+        return result.ok({ handled: true, commented: false });
+      }
+      const [file, fileError] =
+        await services.githubService.readRepositoryFileContent({
           token,
           owner: repository.owner,
           name: repository.name,
           path: ".compeer/topology.json",
           ref: payload.after,
         });
-        if (fileError !== null) {
-          if (fileError.status === 404) {
-            topologyContent = null;
-          } else {
-            return result.badGateway(
-              typeof fileError.error === "string"
-                ? fileError.error
-                : JSON.stringify(fileError.error),
-            );
-          }
-        } else if (
-          file.type !== "file" ||
-          !file.content ||
-          file.encoding !== "base64"
-        ) {
+      let topologyContent: string | null;
+      if (fileError !== null && fileError !== undefined) {
+        if (isNotFoundError(fileError)) {
           topologyContent = null;
         } else {
-          topologyContent = Buffer.from(file.content, "base64").toString(
-            "utf8",
+          return result.badGateway(
+            formatGithubError(fileError, "Unable to read topology file"),
           );
         }
-      } catch (error) {
-        return result.badGateway(
-          error instanceof Error ? error.message : String(error),
-        );
+      } else if (
+        file === null ||
+        file.type !== "file" ||
+        !file.content ||
+        file.encoding !== "base64"
+      ) {
+        topologyContent = null;
+      } else {
+        topologyContent = Buffer.from(file.content, "base64").toString("utf8");
       }
       const pullRequest =
         pullRequests.find(function (item) {
@@ -160,11 +182,10 @@ export const githubWebhookExposedService = createExposedService({
       if (!pullRequest) {
         return result.ok({ handled: true, commented: false });
       }
-      const [commentBody, commentError] = await (async function () {
-        if (topologyContent === null) {
-          return utilities.topologyComment({ status: "missing" });
-        }
-        const topologyFileSchema = v.object({
+      const topologyFileSchema = v.pipe(
+        v.string(),
+        v.parseJson(),
+        v.object({
           revision: v.pipe(v.string(), v.minLength(1)),
           workingDirectories: v.array(
             v.object({
@@ -172,50 +193,60 @@ export const githubWebhookExposedService = createExposedService({
               topology: topologySchema,
             }),
           ),
+        }),
+      );
+      let commentBody: string | null = null;
+      let commentError: unknown = null;
+      if (topologyContent === null) {
+        [commentBody, commentError] = await utilities.topologyComment({
+          status: "missing",
         });
-        let topologyFile: v.InferOutput<typeof topologyFileSchema> | null =
-          null;
-        try {
-          const parsed = v.safeParse(
-            topologyFileSchema,
-            JSON.parse(topologyContent),
-          );
-          topologyFile = parsed.success ? parsed.output : null;
-        } catch {
-          topologyFile = null;
+      } else {
+        const parsedTopologyFile = v.safeParse(
+          topologyFileSchema,
+          topologyContent,
+        );
+        if (!parsedTopologyFile.success) {
+          [commentBody, commentError] = await utilities.topologyComment({
+            status: "stale",
+          });
+        } else {
+          const matchesLatestRevision =
+            parsedTopologyFile.output.revision === payload.before ||
+            parsedTopologyFile.output.revision === payload.after;
+          if (!matchesLatestRevision) {
+            [commentBody, commentError] = await utilities.topologyComment({
+              status: "stale",
+            });
+          } else {
+            [commentBody, commentError] = await utilities.topologyComment({
+              status: "matched",
+              owner: repository.owner,
+              name: repository.name,
+              revision: parsedTopologyFile.output.revision,
+            });
+          }
         }
-        if (topologyFile === null) {
-          return utilities.topologyComment({ status: "stale" });
-        }
-        const matchesLatestRevision =
-          topologyFile.revision === payload.before ||
-          topologyFile.revision === payload.after;
-        if (!matchesLatestRevision) {
-          return utilities.topologyComment({ status: "stale" });
-        }
-        return utilities.topologyComment({
-          status: "matched",
-          owner: repository.owner,
-          name: repository.name,
-          revision: topologyFile.revision,
-        });
-      })();
+      }
       if (commentError !== null || commentBody === null) {
         return result.internalServerError(
           commentError ?? "Unable to build topology comment",
         );
       }
-      try {
-        await createIssueComment({
+      const [, commentCreationError] =
+        await services.githubService.createIssueComment({
           token,
           owner: repository.owner,
           name: repository.name,
           issueNumber: pullRequest.number,
           body: commentBody,
         });
-      } catch (error) {
+      if (commentCreationError !== null) {
         return result.badGateway(
-          error instanceof Error ? error.message : String(error),
+          formatGithubError(
+            commentCreationError,
+            "Unable to create issue comment",
+          ),
         );
       }
       return result.ok({ handled: true, commented: true });

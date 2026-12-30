@@ -1,8 +1,14 @@
-import { createRepository, inject } from "@compeer-ai/framework";
+import {
+  createRepository,
+  createRepositorySchemas,
+  inject,
+} from "@compeer-ai/framework";
 import { eq } from "drizzle-orm";
 import * as v from "valibot";
 import { databaseContextSchema } from "@/schemas/databaseContextSchema";
 import { githubRepositories } from "@/tables";
+
+const repositorySchemas = createRepositorySchemas(githubRepositories);
 
 export const githubRepositoryRepository = inject({
   context: databaseContextSchema,
@@ -14,16 +20,16 @@ export const githubRepositoryRepository = inject({
   }) {
     return {
       findByGithubId: query(
-        v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
-      )(async function ({ db, table }, { id }) {
+        v.pick(repositorySchemas.selectSchema, ["githubRepositoryId"]),
+      )(async function ({ db, table }, { githubRepositoryId }) {
         const [firstRow] = await db
           .select()
           .from(table)
-          .where(eq(table.githubRepositoryId, id));
+          .where(eq(table.githubRepositoryId, githubRepositoryId));
         return result.ok(firstRow);
       }),
       findByFullName: query(
-        v.object({ fullName: v.pipe(v.string(), v.minLength(1)) }),
+        v.pick(repositorySchemas.selectSchema, ["fullName"]),
       )(async function ({ db, table }, { fullName }) {
         const [firstRow] = await db
           .select()
@@ -32,16 +38,16 @@ export const githubRepositoryRepository = inject({
         return result.ok(firstRow);
       }),
       upsert: query(
-        v.object({
-          githubRepositoryId: v.pipe(v.string(), v.minLength(1)),
-          installationId: v.pipe(v.string(), v.minLength(1)),
-          owner: v.pipe(v.string(), v.minLength(1)),
-          name: v.pipe(v.string(), v.minLength(1)),
-          fullName: v.pipe(v.string(), v.minLength(1)),
-          defaultBranch: v.pipe(v.string(), v.minLength(1)),
-          workingDirectories: v.pipe(v.array(v.string()), v.minLength(1)),
-          webhookId: v.optional(v.pipe(v.string(), v.minLength(1))),
-        }),
+        v.pick(repositorySchemas.insertSchema, [
+          "githubRepositoryId",
+          "installationId",
+          "owner",
+          "name",
+          "fullName",
+          "defaultBranch",
+          "workingDirectories",
+          "webhookId",
+        ]),
       )(async function ({ db, table }, input) {
         const [existing] = await db
           .select()
