@@ -16,7 +16,7 @@ function createPrivateKey(): string {
 function createDatabase(): FakeD1Database {
   const database = new FakeD1Database();
   const migration = readFileSync(
-    join(import.meta.dir, "../../drizzle/0000_next_rhodey.sql"),
+    join(import.meta.dir, "../../drizzle/0000_create_github_tables.sql"),
     "utf8",
   );
   for (const statement of migration.split("--> statement-breakpoint")) {

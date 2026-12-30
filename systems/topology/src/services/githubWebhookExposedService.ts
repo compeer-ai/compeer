@@ -1,8 +1,4 @@
-import {
-  createExposedService,
-  type Context,
-  type Result,
-} from "@compeer-ai/framework";
+import { createExposedService, type Context } from "@compeer-ai/framework";
 import * as v from "valibot";
 import {
   createGithubInstallationToken,
@@ -14,29 +10,13 @@ import { githubWebhookMiddleware } from "@/middlewares/githubWebhookMiddleware";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { topologySchema } from "@/schemas/topologySchema";
-import { environmentVariablesService } from "@/services/environmentVariablesService";
+import { githubConfigurationService } from "@/services/githubConfigurationService";
 import { topologyComment } from "@/utilities/topologyComment";
-
-async function requireEnvironmentVariable(
-  service: {
-    retrieve: (input: { key: string }) => Promise<Result<string, unknown>>;
-  },
-  key: string,
-) {
-  const [value, error] = await service.retrieve({ key });
-  if (error !== null) {
-    return [null, error] as const;
-  }
-  if (value === null) {
-    return [null, `Environment variable "${key}" is not set`] as const;
-  }
-  return [value, null] as const;
-}
 
 export const githubWebhookExposedService = createExposedService({
   middleware: [githubWebhookMiddleware],
   repositories: { githubRepositoryRepository },
-  services: { environmentVariablesService },
+  services: { githubConfigurationService },
   utilities: { topologyComment },
 })(function ({ layer, result }) {
   return {
@@ -93,19 +73,19 @@ export const githubWebhookExposedService = createExposedService({
       if (!repository) {
         return result.ok({ handled: false, commented: false });
       }
-      const [appId, appIdError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "GITHUB_APP_ID",
-      );
+      const [appId, appIdError] =
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_APP_ID",
+        });
       if (appIdError !== null || appId === null) {
         return result.internalServerError(
           appIdError ?? "GITHUB_APP_ID is not set",
         );
       }
-      const [privateKey, privateKeyError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "GITHUB_APP_PRIVATE_KEY",
-      );
+      const [privateKey, privateKeyError] =
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_APP_PRIVATE_KEY",
+        });
       if (privateKeyError !== null || privateKey === null) {
         return result.internalServerError(
           privateKeyError ?? "GITHUB_APP_PRIVATE_KEY is not set",

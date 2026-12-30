@@ -1,6 +1,6 @@
 import { createMiddleware, inject } from "@compeer-ai/framework";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
-import { environmentVariablesService } from "@/services/environmentVariablesService";
+import { githubConfigurationService } from "@/services/githubConfigurationService";
 import { githubWebhookSignature } from "@/utilities/githubWebhookSignature";
 
 export const githubWebhookMiddleware = inject({
@@ -16,7 +16,7 @@ export const githubWebhookMiddleware = inject({
     if (!payload || !signature) {
       return middlewareResult.unauthorized("Missing GitHub webhook signature");
     }
-    const [secret, secretError] = await environmentVariablesService.retrieve(
+    const [secret, secretError] = await githubConfigurationService.retrieve(
       { key: "GITHUB_WEBHOOK_SECRET" },
       context,
     );

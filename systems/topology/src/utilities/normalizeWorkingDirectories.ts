@@ -1,0 +1,24 @@
+import { createUtility } from "@compeer-ai/framework";
+import * as v from "valibot";
+import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
+
+export const normalizeWorkingDirectories = createUtility(
+  v.object({
+    workingDirectories: workingDirectoriesSchema,
+  }),
+)(function ({ workingDirectories }, { result }) {
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const directory of workingDirectories) {
+    const value = directory
+      .trim()
+      .replace(/^\.\/+/, "")
+      .replace(/\/+$/, "");
+    const finalValue = value === "" ? "." : value;
+    if (!seen.has(finalValue)) {
+      seen.add(finalValue);
+      normalized.push(finalValue);
+    }
+  }
+  return result.ok(normalized);
+});

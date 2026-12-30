@@ -1,9 +1,16 @@
+import { createClient, type ExternalResult } from "@compeer-ai/framework";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
 
-const githubApiBaseUrl = "https://api.github.com";
-
-type Fetch = typeof fetch;
+const github = createClient({
+  baseUrl: new URL("https://api.github.com/"),
+})(function ({ request }) {
+  return {
+    get: request.get,
+    post: request.post,
+    patch: request.patch,
+  };
+});
 
 const githubRepositorySchema = v.object({
   id: v.number(),
@@ -83,27 +90,26 @@ export async function getGithubInstallation({
   appId,
   privateKey,
   installationId,
-  fetchImpl = fetch,
 }: {
   appId: string;
   privateKey: string;
   installationId: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubInstallation> {
   const jwt = await createGithubAppJwt({ appId, privateKey });
-  return requestJson(
-    jwt,
-    `/app/installations/${encodeURIComponent(installationId)}`,
-    undefined,
-    fetchImpl,
-    v.object({
-      id: v.number(),
-      account: v.object({
+  return assertGithubResult(
+    await github.get({
+      path: `app/installations/${encodeURIComponent(installationId)}`,
+      input: null,
+      output: v.object({
         id: v.number(),
-        login: v.string(),
-        type: v.string(),
+        account: v.object({
+          id: v.number(),
+          login: v.string(),
+          type: v.string(),
+        }),
       }),
-    }),
+    })({ headers: githubHeaders(jwt) }),
+    "get installation",
   );
 }
 
@@ -111,34 +117,33 @@ export async function createGithubInstallationToken({
   appId,
   privateKey,
   installationId,
-  fetchImpl = fetch,
 }: {
   appId: string;
   privateKey: string;
   installationId: string;
-  fetchImpl?: Fetch;
 }): Promise<string> {
   const jwt = await createGithubAppJwt({ appId, privateKey });
-  const response = await requestJson(
-    jwt,
-    `/app/installations/${encodeURIComponent(installationId)}/access_tokens`,
-    { method: "POST" },
-    fetchImpl,
-    v.object({ token: v.string() }),
+  const response = assertGithubResult(
+    await github.post({
+      path: `app/installations/${encodeURIComponent(installationId)}/access_tokens`,
+      input: null,
+      output: v.object({ token: v.string() }),
+    })({ headers: githubHeaders(jwt) }),
+    "create installation token",
   );
   return response.token;
 }
 
 export async function listInstallationRepositories(
   token: string,
-  fetchImpl: Fetch = fetch,
 ): Promise<GithubRepository[]> {
-  const response = await requestJson(
-    token,
-    "/installation/repositories?per_page=100",
-    undefined,
-    fetchImpl,
-    v.object({ repositories: v.array(githubRepositorySchema) }),
+  const response = assertGithubResult(
+    await github.get({
+      path: "installation/repositories",
+      input: v.object({ per_page: v.number() }),
+      output: v.object({ repositories: v.array(githubRepositorySchema) }),
+    })({ per_page: 100 }, { headers: githubHeaders(token) }),
+    "list installation repositories",
   );
   return response.repositories;
 }
@@ -147,19 +152,18 @@ export async function getRepository({
   token,
   owner,
   name,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubRepository> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-    undefined,
-    fetchImpl,
-    githubRepositorySchema,
+  return assertGithubResult(
+    await github.get({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+      input: null,
+      output: githubRepositorySchema,
+    })({ headers: githubHeaders(token) }),
+    "get repository",
   );
 }
 
@@ -169,21 +173,30 @@ export async function createRepositoryWebhook({
   name,
   url,
   secret,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   url: string;
   secret: string;
-  fetchImpl?: Fetch;
 }): Promise<{ id: number }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks`,
-    {
-      method: "POST",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks`,
+      input: v.object({
+        name: v.string(),
+        active: v.boolean(),
+        events: v.array(v.string()),
+        config: v.object({
+          url: v.string(),
+          content_type: v.string(),
+          secret: v.string(),
+          insecure_ssl: v.string(),
+        }),
+      }),
+      output: githubHookSchema,
+    })(
+      {
         name: "web",
         active: true,
         events: ["push"],
@@ -193,10 +206,10 @@ export async function createRepositoryWebhook({
           secret,
           insecure_ssl: "0",
         },
-      }),
-    },
-    fetchImpl,
-    githubHookSchema,
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "create repository webhook",
   );
 }
 
@@ -207,7 +220,6 @@ export async function updateRepositoryWebhook({
   webhookId,
   url,
   secret,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
@@ -215,14 +227,23 @@ export async function updateRepositoryWebhook({
   webhookId: string;
   url: string;
   secret: string;
-  fetchImpl?: Fetch;
 }): Promise<{ id: number }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks/${encodeURIComponent(webhookId)}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.patch({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks/${encodeURIComponent(webhookId)}`,
+      input: v.object({
+        active: v.boolean(),
+        events: v.array(v.string()),
+        config: v.object({
+          url: v.string(),
+          content_type: v.string(),
+          secret: v.string(),
+          insecure_ssl: v.string(),
+        }),
+      }),
+      output: githubHookSchema,
+    })(
+      {
         active: true,
         events: ["push"],
         config: {
@@ -231,10 +252,10 @@ export async function updateRepositoryWebhook({
           secret,
           insecure_ssl: "0",
         },
-      }),
-    },
-    fetchImpl,
-    githubHookSchema,
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "update repository webhook",
   );
 }
 
@@ -244,14 +265,12 @@ export async function getRepositoryFileContent({
   name,
   path,
   ref,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   path: string;
   ref: string;
-  fetchImpl?: Fetch;
 }): Promise<string | null> {
   const encodedPath = path
     .split("/")
@@ -259,33 +278,21 @@ export async function getRepositoryFileContent({
       return encodeURIComponent(segment);
     })
     .join("/");
-  const response = await fetchImpl(
-    `${githubApiBaseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`,
-    {
-      headers: githubHeaders(token),
-    },
-  );
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`GitHub API ${response.status} ${path}: ${body}`);
-  }
-  const parsed = v.safeParse(
-    v.object({
+  const [data, error] = await github.get({
+    path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodedPath}`,
+    input: v.object({ ref: v.string() }),
+    output: v.object({
       type: v.optional(v.string()),
       content: v.optional(v.string()),
       encoding: v.optional(v.string()),
     }),
-    await response.json(),
-  );
-  if (!parsed.success) {
-    throw new Error(
-      `Invalid GitHub content response for ${path}: ${JSON.stringify(parsed.issues)}`,
-    );
+  })({ ref }, { headers: githubHeaders(token) });
+  if (error !== null) {
+    if (error.status === 404) {
+      return null;
+    }
+    throwGithubError("get repository content", error);
   }
-  const data = parsed.output;
   if (data.type !== "file" || !data.content || data.encoding !== "base64") {
     return null;
   }
@@ -297,21 +304,21 @@ export async function listPullRequestsForCommit({
   owner,
   name,
   sha,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   sha: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubPullRequest[]> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits/${encodeURIComponent(sha)}/pulls?per_page=100`,
-    undefined,
-    fetchImpl,
-    v.array(githubPullRequestSchema),
+  const response = assertGithubResult(
+    await github.get({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits/${encodeURIComponent(sha)}/pulls`,
+      input: v.object({ per_page: v.number() }),
+      output: v.string(),
+    })({ per_page: 100 }, { headers: githubHeaders(token) }),
+    "list pull requests for commit",
   );
+  return parseGithubPullRequests(response);
 }
 
 export async function createIssueComment({
@@ -320,27 +327,23 @@ export async function createIssueComment({
   name,
   issueNumber,
   body,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   issueNumber: number;
   body: string;
-  fetchImpl?: Fetch;
 }): Promise<{ id: number; html_url: string }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues/${issueNumber}/comments`,
-    {
-      method: "POST",
-      body: JSON.stringify({ body }),
-    },
-    fetchImpl,
-    v.object({
-      id: v.number(),
-      html_url: v.string(),
-    }),
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues/${issueNumber}/comments`,
+      input: v.object({ body: v.string() }),
+      output: v.object({
+        id: v.number(),
+        html_url: v.string(),
+      }),
+    })({ body }, { headers: githubHeaders(token) }),
+    "create issue comment",
   );
 }
 
@@ -349,13 +352,11 @@ export async function getGitRef({
   owner,
   name,
   ref,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   ref: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubRef | null> {
   const encodedRef = ref
     .split("/")
@@ -363,34 +364,23 @@ export async function getGitRef({
       return encodeURIComponent(segment);
     })
     .join("/");
-  const response = await fetchImpl(
-    `${githubApiBaseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/ref/${encodedRef}`,
-    {
-      headers: githubHeaders(token),
-    },
-  );
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`GitHub API ${response.status} ref ${ref}: ${body}`);
-  }
-  const parsed = v.safeParse(
-    v.object({
+  const [data, error] = await github.get({
+    path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/ref/${encodedRef}`,
+    input: null,
+    output: v.object({
       ref: v.string(),
       object: v.object({
         sha: v.string(),
       }),
     }),
-    await response.json(),
-  );
-  if (!parsed.success) {
-    throw new Error(
-      `Invalid GitHub ref response for ${ref}: ${JSON.stringify(parsed.issues)}`,
-    );
+  })({ headers: githubHeaders(token) });
+  if (error !== null) {
+    if (error.status === 404) {
+      return null;
+    }
+    throwGithubError("get git ref", error);
   }
-  return parsed.output;
+  return data;
 }
 
 export async function getGitCommit({
@@ -398,25 +388,24 @@ export async function getGitCommit({
   owner,
   name,
   sha,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   sha: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubCommit> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits/${encodeURIComponent(sha)}`,
-    undefined,
-    fetchImpl,
-    v.object({
-      sha: v.string(),
-      tree: v.object({
+  return assertGithubResult(
+    await github.get({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits/${encodeURIComponent(sha)}`,
+      input: null,
+      output: v.object({
         sha: v.string(),
+        tree: v.object({
+          sha: v.string(),
+        }),
       }),
-    }),
+    })({ headers: githubHeaders(token) }),
+    "get git commit",
   );
 }
 
@@ -426,21 +415,30 @@ export async function createGitTree({
   name,
   baseTree,
   files,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   baseTree: string;
   files: { path: string; content: string }[];
-  fetchImpl?: Fetch;
 }): Promise<{ sha: string }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/trees`,
-    {
-      method: "POST",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/trees`,
+      input: v.object({
+        base_tree: v.string(),
+        tree: v.array(
+          v.object({
+            path: v.string(),
+            mode: v.string(),
+            type: v.string(),
+            content: v.string(),
+          }),
+        ),
+      }),
+      output: v.object({ sha: v.string() }),
+    })(
+      {
         base_tree: baseTree,
         tree: files.map(function (file) {
           return {
@@ -450,10 +448,10 @@ export async function createGitTree({
             content: file.content,
           };
         }),
-      }),
-    },
-    fetchImpl,
-    v.object({ sha: v.string() }),
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "create git tree",
   );
 }
 
@@ -464,7 +462,6 @@ export async function createGitCommit({
   message,
   tree,
   parents,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
@@ -472,21 +469,25 @@ export async function createGitCommit({
   message: string;
   tree: string;
   parents: string[];
-  fetchImpl?: Fetch;
 }): Promise<{ sha: string }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits`,
-    {
-      method: "POST",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits`,
+      input: v.object({
+        message: v.string(),
+        tree: v.string(),
+        parents: v.array(v.string()),
+      }),
+      output: v.object({ sha: v.string() }),
+    })(
+      {
         message,
         tree,
         parents,
-      }),
-    },
-    fetchImpl,
-    v.object({ sha: v.string() }),
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "create git commit",
   );
 }
 
@@ -496,27 +497,29 @@ export async function createGitRef({
   name,
   branch,
   sha,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   branch: string;
   sha: string;
-  fetchImpl?: Fetch;
 }): Promise<unknown> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs`,
-    {
-      method: "POST",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs`,
+      input: v.object({
+        ref: v.string(),
+        sha: v.string(),
+      }),
+      output: v.object({ ref: v.string() }),
+    })(
+      {
         ref: `refs/heads/${branch}`,
         sha,
-      }),
-    },
-    fetchImpl,
-    v.object({ ref: v.string() }),
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "create git ref",
   );
 }
 
@@ -526,14 +529,12 @@ export async function updateGitRef({
   name,
   branch,
   sha,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   branch: string;
   sha: string;
-  fetchImpl?: Fetch;
 }): Promise<unknown> {
   const encodedBranch = branch
     .split("/")
@@ -541,15 +542,13 @@ export async function updateGitRef({
       return encodeURIComponent(segment);
     })
     .join("/");
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs/heads/${encodedBranch}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({ sha, force: true }),
-    },
-    fetchImpl,
-    v.object({ ref: v.string() }),
+  return assertGithubResult(
+    await github.patch({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs/heads/${encodedBranch}`,
+      input: v.object({ sha: v.string(), force: v.boolean() }),
+      output: v.object({ ref: v.string() }),
+    })({ sha, force: true }, { headers: githubHeaders(token) }),
+    "update git ref",
   );
 }
 
@@ -558,22 +557,28 @@ export async function listPullRequestsForHead({
   owner,
   name,
   branch,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
   name: string;
   branch: string;
-  fetchImpl?: Fetch;
 }): Promise<GithubPullRequest[]> {
-  const head = `${owner}:${branch}`;
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls?state=open&head=${encodeURIComponent(head)}`,
-    undefined,
-    fetchImpl,
-    v.array(githubPullRequestSchema),
+  const response = assertGithubResult(
+    await github.get({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
+      input: v.object({
+        state: v.string(),
+        head: v.string(),
+        per_page: v.number(),
+      }),
+      output: v.string(),
+    })(
+      { state: "open", head: `${owner}:${branch}`, per_page: 100 },
+      { headers: githubHeaders(token) },
+    ),
+    "list pull requests for head",
   );
+  return parseGithubPullRequests(response);
 }
 
 export async function createPullRequest({
@@ -584,7 +589,6 @@ export async function createPullRequest({
   head,
   base,
   body,
-  fetchImpl = fetch,
 }: {
   token: string;
   owner: string;
@@ -593,25 +597,30 @@ export async function createPullRequest({
   head: string;
   base: string;
   body: string;
-  fetchImpl?: Fetch;
 }): Promise<{ number: number; html_url: string }> {
-  return requestJson(
-    token,
-    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
-    {
-      method: "POST",
-      body: JSON.stringify({
+  return assertGithubResult(
+    await github.post({
+      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
+      input: v.object({
+        title: v.string(),
+        head: v.string(),
+        base: v.string(),
+        body: v.string(),
+      }),
+      output: v.object({
+        number: v.number(),
+        html_url: v.string(),
+      }),
+    })(
+      {
         title,
         head,
         base,
         body,
-      }),
-    },
-    fetchImpl,
-    v.object({
-      number: v.number(),
-      html_url: v.string(),
-    }),
+      },
+      { headers: githubHeaders(token) },
+    ),
+    "create pull request",
   );
 }
 
@@ -624,38 +633,41 @@ function githubHeaders(token: string): Record<string, string> {
   };
 }
 
-async function requestJson<
-  S extends v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>,
->(
-  token: string,
-  path: string,
-  init: RequestInit | undefined,
-  fetchImpl: Fetch,
-  schema: S,
-): Promise<v.InferOutput<S>> {
-  const headers = githubHeaders(token);
-  const response = await fetchImpl(`${githubApiBaseUrl}${path}`, {
-    ...init,
-    headers: {
-      ...headers,
-      ...((init?.headers as Record<string, string> | undefined) ?? {}),
-      "Content-Type": "application/json",
-    },
-  });
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`GitHub API ${response.status} ${path}: ${body}`);
+function parseGithubPullRequests(response: string): GithubPullRequest[] {
+  let body: unknown;
+  try {
+    body = JSON.parse(response);
+  } catch {
+    throw new Error("GitHub API returned invalid pull request JSON");
   }
-  if (response.status === 204) {
-    return undefined as v.InferOutput<S>;
-  }
-  const parsed = v.safeParse(schema, await response.json());
+  const parsed = v.safeParse(v.array(githubPullRequestSchema), body);
   if (!parsed.success) {
     throw new Error(
-      `Invalid GitHub API response for ${path}: ${JSON.stringify(parsed.issues)}`,
+      `Invalid GitHub pull request response: ${JSON.stringify(parsed.issues)}`,
     );
   }
   return parsed.output;
+}
+
+function assertGithubResult<T>(
+  result: ExternalResult<T, unknown>,
+  operation: string,
+): T {
+  const [value, error] = result;
+  if (error !== null) {
+    throwGithubError(operation, error);
+  }
+  return value;
+}
+
+function throwGithubError(
+  operation: string,
+  error: { status: number | null; error: unknown },
+): never {
+  const detail =
+    typeof error.error === "string" ? error.error : JSON.stringify(error.error);
+  const status = error.status !== null ? ` (${error.status})` : "";
+  throw new Error(`GitHub API ${operation} failed${status}: ${detail}`);
 }
 
 async function importPrivateKey(privateKey: string): Promise<CryptoKey> {

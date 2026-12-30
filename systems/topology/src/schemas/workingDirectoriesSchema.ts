@@ -17,23 +17,6 @@ export function isValidWorkingDirectory(value: string): boolean {
   });
 }
 
-export function normalizeWorkingDirectories(directories: string[]): string[] {
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-  for (const directory of directories) {
-    const value = directory
-      .trim()
-      .replace(/^\.\/+/, "")
-      .replace(/\/+$/, "");
-    const finalValue = value === "" ? "." : value;
-    if (!seen.has(finalValue)) {
-      seen.add(finalValue);
-      normalized.push(finalValue);
-    }
-  }
-  return normalized;
-}
-
 export const workingDirectoriesSchema = v.pipe(
   v.array(
     v.pipe(

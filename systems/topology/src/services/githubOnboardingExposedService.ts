@@ -1,4 +1,4 @@
-import { createExposedService, type Result } from "@compeer-ai/framework";
+import { createExposedService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import {
   createGitCommit,
@@ -19,141 +19,123 @@ import {
 } from "@/clients/githubAppClient";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
-import { environmentVariablesService } from "@/services/environmentVariablesService";
+import { githubConfigurationService } from "@/services/githubConfigurationService";
+import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
+import { normalizeWorkingDirectories } from "@/utilities/normalizeWorkingDirectories";
 import { onboardingWorkflow } from "@/utilities/onboardingWorkflow";
-import {
-  normalizeWorkingDirectories,
-  workingDirectoriesSchema,
-} from "@/schemas/workingDirectoriesSchema";
-
-async function requireEnvironmentVariable(
-  service: {
-    retrieve: (input: { key: string }) => Promise<Result<string, unknown>>;
-  },
-  key: string,
-): Promise<Result<string, unknown>> {
-  const [value, error] = await service.retrieve({ key });
-  if (error !== null) {
-    return [null, error];
-  }
-  if (value === null) {
-    return [null, `Environment variable "${key}" is not set`];
-  }
-  return [value, null];
-}
-
-async function raiseOnboardingPullRequest({
-  token,
-  owner,
-  name,
-  defaultBranch,
-  workflow,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  defaultBranch: string;
-  workflow: string;
-}): Promise<string> {
-  const branch = "compeer/onboarding";
-  const defaultRef = await getGitRef({
-    token,
-    owner,
-    name,
-    ref: `heads/${defaultBranch}`,
-  });
-  if (defaultRef === null) {
-    throw new Error(`Default branch "${defaultBranch}" was not found`);
-  }
-  const existingBranch = await getGitRef({
-    token,
-    owner,
-    name,
-    ref: `heads/${branch}`,
-  });
-  const parentSha = existingBranch?.object.sha ?? defaultRef.object.sha;
-  const parentCommit = await getGitCommit({
-    token,
-    owner,
-    name,
-    sha: parentSha,
-  });
-  const tree = await createGitTree({
-    token,
-    owner,
-    name,
-    baseTree: parentCommit.tree.sha,
-    files: [
-      { path: ".compeer/.gitkeep", content: "" },
-      {
-        path: ".github/workflows/compeer-topology.yml",
-        content: workflow,
-      },
-    ],
-  });
-  const commit = await createGitCommit({
-    token,
-    owner,
-    name,
-    message: "chore: add Compeer topology workflow",
-    tree: tree.sha,
-    parents: [parentSha],
-  });
-  if (existingBranch !== null) {
-    await updateGitRef({
-      token,
-      owner,
-      name,
-      branch,
-      sha: commit.sha,
-    });
-  } else {
-    await createGitRef({
-      token,
-      owner,
-      name,
-      branch,
-      sha: commit.sha,
-    });
-  }
-  const existingPullRequests = await listPullRequestsForHead({
-    token,
-    owner,
-    name,
-    branch,
-  });
-  if (existingPullRequests[0]) {
-    return existingPullRequests[0].html_url;
-  }
-  const pullRequest = await createPullRequest({
-    token,
-    owner,
-    name,
-    title: "chore: add Compeer topology workflow",
-    head: branch,
-    base: defaultBranch,
-    body: "Adds the Compeer topology GitHub Action and the `.compeer` directory.",
-  });
-  return pullRequest.html_url;
-}
 
 export const githubOnboardingExposedService = createExposedService({
   repositories: {
     githubInstallationRepository,
     githubRepositoryRepository,
   },
-  services: { environmentVariablesService },
-  utilities: { onboardingWorkflow },
+  services: { githubConfigurationService },
+  utilities: { normalizeWorkingDirectories, onboardingWorkflow },
 })(function ({ layer, result }) {
+  async function raiseOnboardingPullRequest({
+    token,
+    owner,
+    name,
+    defaultBranch,
+    workflow,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    defaultBranch: string;
+    workflow: string;
+  }): Promise<string> {
+    const branch = "compeer/onboarding";
+    const defaultRef = await getGitRef({
+      token,
+      owner,
+      name,
+      ref: `heads/${defaultBranch}`,
+    });
+    if (defaultRef === null) {
+      throw new Error(`Default branch "${defaultBranch}" was not found`);
+    }
+    const existingBranch = await getGitRef({
+      token,
+      owner,
+      name,
+      ref: `heads/${branch}`,
+    });
+    const parentSha = existingBranch?.object.sha ?? defaultRef.object.sha;
+    const parentCommit = await getGitCommit({
+      token,
+      owner,
+      name,
+      sha: parentSha,
+    });
+    const tree = await createGitTree({
+      token,
+      owner,
+      name,
+      baseTree: parentCommit.tree.sha,
+      files: [
+        { path: ".compeer/.gitkeep", content: "" },
+        {
+          path: ".github/workflows/compeer-topology.yml",
+          content: workflow,
+        },
+      ],
+    });
+    const commit = await createGitCommit({
+      token,
+      owner,
+      name,
+      message: "chore: add Compeer topology workflow",
+      tree: tree.sha,
+      parents: [parentSha],
+    });
+    if (existingBranch !== null) {
+      await updateGitRef({
+        token,
+        owner,
+        name,
+        branch,
+        sha: commit.sha,
+      });
+    } else {
+      await createGitRef({
+        token,
+        owner,
+        name,
+        branch,
+        sha: commit.sha,
+      });
+    }
+    const existingPullRequests = await listPullRequestsForHead({
+      token,
+      owner,
+      name,
+      branch,
+    });
+    if (existingPullRequests[0]) {
+      return existingPullRequests[0].html_url;
+    }
+    const pullRequest = await createPullRequest({
+      token,
+      owner,
+      name,
+      title: "chore: add Compeer topology workflow",
+      head: branch,
+      base: defaultBranch,
+      body: "Adds the Compeer topology GitHub Action and the `.compeer` directory.",
+    });
+    return pullRequest.html_url;
+  }
+
   return {
     getInstallUrl: layer({
       input: v.object({}),
       output: v.object({ url: v.string() }),
     })(async function (_input, { services }) {
-      const [slug, slugError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "GITHUB_APP_SLUG",
-      );
+      const [slug, slugError] =
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_APP_SLUG",
+        });
       if (slugError !== null || slug === null) {
         return result.internalServerError(
           slugError ?? "GITHUB_APP_SLUG is not set",
@@ -196,46 +178,51 @@ export const githubOnboardingExposedService = createExposedService({
         ),
       }),
     })(async function (input, { repositories, services, utilities }) {
-      const [appId, appIdError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "GITHUB_APP_ID",
-      );
+      const [appId, appIdError] =
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_APP_ID",
+        });
       if (appIdError !== null || appId === null) {
         return result.internalServerError(
           appIdError ?? "GITHUB_APP_ID is not set",
         );
       }
-      const [privateKey, privateKeyError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "GITHUB_APP_PRIVATE_KEY",
-      );
+      const [privateKey, privateKeyError] =
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_APP_PRIVATE_KEY",
+        });
       if (privateKeyError !== null || privateKey === null) {
         return result.internalServerError(
           privateKeyError ?? "GITHUB_APP_PRIVATE_KEY is not set",
         );
       }
       const [webhookSecret, webhookSecretError] =
-        await requireEnvironmentVariable(
-          services.environmentVariablesService,
-          "GITHUB_WEBHOOK_SECRET",
-        );
+        await services.githubConfigurationService.retrieve({
+          key: "GITHUB_WEBHOOK_SECRET",
+        });
       if (webhookSecretError !== null || webhookSecret === null) {
         return result.internalServerError(
           webhookSecretError ?? "GITHUB_WEBHOOK_SECRET is not set",
         );
       }
-      const [publicUrl, publicUrlError] = await requireEnvironmentVariable(
-        services.environmentVariablesService,
-        "TOPOLOGY_PUBLIC_URL",
-      );
+      const [publicUrl, publicUrlError] =
+        await services.githubConfigurationService.retrieve({
+          key: "TOPOLOGY_PUBLIC_URL",
+        });
       if (publicUrlError !== null || publicUrl === null) {
         return result.internalServerError(
           publicUrlError ?? "TOPOLOGY_PUBLIC_URL is not set",
         );
       }
-      const workingDirectories = normalizeWorkingDirectories(
-        input.workingDirectories,
-      );
+      const [workingDirectories, workingDirectoriesError] =
+        await utilities.normalizeWorkingDirectories({
+          workingDirectories: input.workingDirectories,
+        });
+      if (workingDirectoriesError !== null || workingDirectories === null) {
+        return result.internalServerError(
+          workingDirectoriesError ?? "Unable to normalize working directories",
+        );
+      }
       const [workflow, workflowError] = await utilities.onboardingWorkflow({
         workingDirectories,
       });
