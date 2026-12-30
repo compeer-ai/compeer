@@ -1,22 +1,35 @@
 import * as v from "valibot";
 import { externalResult, type ExternalResult } from "./externalResult";
+import type { ObjectSchema } from "./objectSchema";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
+type SplitInput = {
+  path?: ObjectSchema;
+  body?: Schema;
+};
+type InputSchema = Schema | SplitInput | null;
+type OutputSchema = Schema | undefined;
 type HeadersInit = NonNullable<ConstructorParameters<typeof Headers>[0]>;
 type RequestOptions = {
   headers?: HeadersInit;
   abortController?: AbortController;
 };
-type RequestSchema = Schema | null;
-type RequestValue<S extends RequestSchema> = S extends Schema
+type RequestValue<S extends InputSchema> = S extends Schema
   ? v.InferInput<S>
-  : never;
-type ResponseValue<S extends RequestSchema | undefined> = S extends Schema
+  : S extends SplitInput
+    ? (S extends { path: infer P extends ObjectSchema }
+        ? { path: v.InferInput<P> }
+        : { path?: undefined }) &
+        (S extends { body: infer B extends Schema }
+          ? { body: v.InferInput<B> }
+          : { body?: undefined })
+    : never;
+type ResponseValue<S extends OutputSchema> = S extends Schema
   ? v.InferOutput<S>
   : undefined;
 type RequestFunction<
-  I extends RequestSchema,
-  O extends RequestSchema | undefined,
+  I extends InputSchema,
+  O extends OutputSchema,
 > = I extends null
   ? (
       options?: RequestOptions,
@@ -43,18 +56,30 @@ enum Method {
 
 const QUERY_VALUE_SCHEMA = v.union([v.string(), v.number(), v.boolean()]);
 const LEADING_SLASHES = /^\/+/;
+const PATH_PARAMETER = /:([A-Za-z0-9_]+)/g;
+const BRACED_PATH_PARAMETER = /\{([A-Za-z0-9_]+)\}/g;
 
-function schemaMimeType(schema: RequestSchema): RequestMimeType | null {
-  if (schema === null) {
-    return null;
-  }
+function isSplitInput(value: unknown): value is SplitInput {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !("type" in value) &&
+    ("path" in value || "body" in value)
+  );
+}
+
+function schemaMimeType(schema: Schema): RequestMimeType {
   if (schema.type === "string") {
     return RequestMimeType.TEXT;
   }
   if (
-    ["object", "loose_object", "strict_object", "object_with_rest"].includes(
-      schema.type,
-    )
+    [
+      "object",
+      "loose_object",
+      "strict_object",
+      "object_with_rest",
+      "array",
+    ].includes(schema.type)
   ) {
     return RequestMimeType.JSON;
   }
@@ -78,6 +103,32 @@ function appendQuery(url: URL, value: unknown) {
   }
 }
 
+function resolvePath(
+  template: string,
+  parameters: Record<string, unknown> | undefined,
+): string {
+  if (parameters === undefined) {
+    return template;
+  }
+  function replaceParameter(key: string): string {
+    if (!Object.hasOwn(parameters!, key)) {
+      throw new TypeError(`Missing path parameter: ${key}`);
+    }
+    const value = parameters![key];
+    if (value === null || value === undefined) {
+      throw new TypeError(`Missing path parameter: ${key}`);
+    }
+    return encodeURIComponent(String(value));
+  }
+  return template
+    .replace(PATH_PARAMETER, function (_match, key: string) {
+      return replaceParameter(key);
+    })
+    .replace(BRACED_PATH_PARAMETER, function (_match, key: string) {
+      return replaceParameter(key);
+    });
+}
+
 export function createClient({ baseUrl }: { baseUrl: URL }) {
   const base = new URL(baseUrl);
   if (!base.pathname.endsWith("/")) {
@@ -86,43 +137,75 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
 
   function defineMethod<M extends Method>(method: M) {
     function defineRequest<
-      I extends RequestSchema,
-      O extends RequestSchema | undefined = undefined,
+      I extends InputSchema,
+      O extends OutputSchema = undefined,
     >(definition: {
       path: string;
       input: M extends Method.HEAD ? null : I;
       output?: O;
     }): RequestFunction<M extends Method.HEAD ? null : I, O> {
-      const inputType = schemaMimeType(definition.input);
       const outputType =
         definition.output === undefined ||
-        definition.output?.type === "undefined"
+        (definition.output as Schema | undefined)?.type === "undefined"
           ? null
-          : schemaMimeType(definition.output);
+          : schemaMimeType(definition.output as Schema);
       async function executeRequest(
         inputOrOptions?: unknown,
         requestOptions?: RequestOptions,
       ): Promise<ExternalResult<unknown, unknown>> {
         let options = requestOptions;
+        let pathParameters: Record<string, unknown> | undefined;
+        let bodyValue: unknown;
+        let bodySchema: Schema | null = null;
         if (definition.input === null) {
           options = inputOrOptions as RequestOptions | undefined;
-        }
-        let value: unknown;
-        if (definition.input !== null) {
+        } else if (isSplitInput(definition.input)) {
+          const splitInput = inputOrOptions as
+            { path?: unknown; body?: unknown } | undefined;
+          if (definition.input.path !== undefined) {
+            const parsedPath = v.safeParse(
+              definition.input.path,
+              splitInput?.path,
+            );
+            if (!parsedPath.success) {
+              return externalResult.error(parsedPath.issues);
+            }
+            pathParameters = parsedPath.output as Record<string, unknown>;
+          }
+          if (definition.input.body !== undefined) {
+            const parsedBody = v.safeParse(
+              definition.input.body,
+              splitInput?.body,
+            );
+            if (!parsedBody.success) {
+              return externalResult.error(parsedBody.issues);
+            }
+            bodyValue = parsedBody.output;
+            bodySchema = definition.input.body;
+          }
+        } else {
           const parsed = v.safeParse(definition.input, inputOrOptions);
           if (!parsed.success) {
             return externalResult.error(parsed.issues);
           }
-          value = parsed.output;
+          bodyValue = parsed.output;
+          bodySchema = definition.input;
+        }
+        let inputType: RequestMimeType | null = null;
+        if (bodySchema !== null) {
+          inputType = schemaMimeType(bodySchema);
         }
         let response: Response;
         try {
           const url = new URL(
-            definition.path.replace(LEADING_SLASHES, ""),
+            resolvePath(definition.path, pathParameters).replace(
+              LEADING_SLASHES,
+              "",
+            ),
             base,
           );
-          if (method === Method.GET && definition.input !== null) {
-            appendQuery(url, value);
+          if (method === Method.GET && bodyValue !== undefined) {
+            appendQuery(url, bodyValue);
           }
           const headers = new Headers(options?.headers);
           if (outputType !== null && !headers.has("Accept")) {
@@ -132,15 +215,15 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
             method !== Method.GET &&
             method !== Method.HEAD &&
             inputType !== null;
-          if (hasBody && !headers.has("Content-Type")) {
+          if (hasBody && inputType !== null && !headers.has("Content-Type")) {
             headers.set("Content-Type", inputType);
           }
           let body: string | undefined;
           if (hasBody) {
             if (inputType === RequestMimeType.TEXT) {
-              body = String(value);
+              body = String(bodyValue);
             } else {
-              body = JSON.stringify(value);
+              body = JSON.stringify(bodyValue);
             }
           }
           response = await globalThis.fetch(url, {
@@ -177,7 +260,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         } catch (error) {
           return externalResult.errorWithStatus(response.status)(error);
         }
-        const parsed = v.safeParse(definition.output, body);
+        const parsed = v.safeParse(definition.output as Schema, body);
         if (!parsed.success) {
           return externalResult.errorWithStatus(response.status)(parsed.issues);
         }

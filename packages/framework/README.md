@@ -316,12 +316,11 @@ cases as its error.
 
 `createClient` defines typed HTTP requests using `request.get`, `request.head`,
 `request.post`, `request.put`, `request.patch`, `request.delete`, and
-`request.options`. Each takes a path and expected response format
-(`application/json` or `text/plain`). Inputs and JSON outputs are validated and
-transformed with Valibot schemas.
+`request.options`. Inputs and outputs are validated and transformed with
+Valibot schemas.
 
 ```ts
-import { createClient, RequestMimeType } from "@compeer-ai/framework";
+import { createClient } from "@compeer-ai/framework";
 import * as v from "valibot";
 
 const controller = new AbortController();
@@ -329,24 +328,26 @@ const client = createClient({
   baseUrl: new URL("https://api.example.com/v1/"),
 })(function ({ request }) {
   return {
-    greet: request.post(
-      "/greetService/greet",
-      RequestMimeType.JSON,
-    )({
-      input: v.object({ name: v.string() }),
+    greet: request.post({
+      path: "greetService/greet",
+      input: { body: v.object({ name: v.string() }) },
       output: v.object({ greeting: v.string() }),
     }),
-    search: request.get(
-      "/search",
-      RequestMimeType.TEXT,
-    )({
-      input: v.object({ query: v.string() }),
+    search: request.get({
+      path: "search",
+      input: { body: v.object({ query: v.string() }) },
+      output: v.string(),
+    }),
+    readRepository: request.get({
+      path: "repos/:owner/:name",
+      input: { path: v.object({ owner: v.string(), name: v.string() }) },
+      output: v.object({ id: v.number() }),
     }),
   };
 });
 
 const [value, error] = await client.greet(
-  { name: "Ada" },
+  { body: { name: "Ada" } },
   { headers: { Authorization: "Bearer token" }, abortController: controller },
 );
 if (error !== null) {
@@ -354,16 +355,30 @@ if (error !== null) {
 } else {
   console.log(value.greeting);
 }
-const [text] = await client.search({ query: "Ada" });
+const [text] = await client.search({ body: { query: "Ada" } });
+const [repository] = await client.readRepository({
+  path: { owner: "acme", name: "app" },
+});
 // Call controller.abort() to cancel the request using that controller.
 ```
 
-GET requests require an input schema whose parsed output is an object. Its
-string, number, and boolean properties become URL search parameters; arrays
-produce repeated parameters, and null or undefined values are omitted. HEAD
-has no input schema. Other methods send validated input as JSON. Text responses
-return a string without an output schema. For HEAD and 204/205 responses,
-JSON validates `undefined` (use `v.undefined()`), and text returns `""`.
+`input` can be `null`, a Valibot schema, or a `{ path, body }` object:
+
+- `path` validates parameters interpolated into `:param` or `{param}` segments
+  in the request path. Values are URL-encoded.
+- `body` validates the request payload. For GET requests, its string, number,
+  and boolean properties become URL search parameters (arrays produce repeated
+  parameters, and null or undefined values are omitted). Other methods send it
+  as JSON or text.
+- With `input: null`, the request takes only call options.
+- With a plain schema, it is treated as the request body (or GET query params),
+  preserving the original behavior.
+
+Output handling is selected from the output schema:
+
+- `undefined` or `v.undefined()`: no response parsing.
+- `v.string()`: response is read as text.
+- Object or array schemas: response is parsed as JSON and validated.
 
 Paths are resolved relative to the base URL, including its path prefix. Each
 call can supply `headers` (a `HeadersInit`) and an `abortController`. The
