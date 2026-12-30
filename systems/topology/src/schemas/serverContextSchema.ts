@@ -1,10 +1,10 @@
 import * as v from "valibot";
 import { databaseContextSchema } from "@/schemas/databaseContextSchema";
-import { introspectionStorageSchema } from "@/schemas/introspectionStorageSchema";
+import { workerCacheSchema } from "@/schemas/workerCacheSchema";
 
 export const serverContextSchema = v.object({
-  ...introspectionStorageSchema.entries,
   ...databaseContextSchema.entries,
+  ...workerCacheSchema.entries,
   githubAuthorization: v.optional(v.string()),
   githubOidcRepository: v.optional(v.string()),
 });
