@@ -5,7 +5,7 @@ import {
   createGithubInstallationToken,
   createIssueComment,
   readRepositoryFileContent,
-  listPullRequestsForCommit,
+  readAllPullRequestsForCommit,
 } from "@/clients/githubAppClient";
 import { githubWebhookMiddleware } from "@/middlewares/githubWebhookMiddleware";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
@@ -111,7 +111,7 @@ export const githubWebhookExposedService = createExposedService({
           privateKey,
           installationId: installation.githubInstallationId,
         });
-        pullRequests = await listPullRequestsForCommit({
+        pullRequests = await readAllPullRequestsForCommit({
           token,
           owner: repository.owner,
           name: repository.name,

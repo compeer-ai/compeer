@@ -12,8 +12,8 @@ import {
   readGithubInstallation,
   type GithubInstallation,
   type GithubRepository,
-  listInstallationRepositories,
-  listPullRequestsForHead,
+  readAllInstallationRepositories,
+  readAllPullRequestsForHead,
   updateGitRef,
   updateRepositoryWebhook,
 } from "@/clients/githubAppClient";
@@ -118,14 +118,15 @@ export const githubOnboardingExposedService = createExposedService({
         sha: commit.sha,
       });
     }
-    const existingPullRequests = await listPullRequestsForHead({
+    const existingPullRequests = await readAllPullRequestsForHead({
       token,
       owner,
       name,
       branch,
     });
-    if (existingPullRequests[0]) {
-      return existingPullRequests[0].html_url;
+    const [existingPullRequest] = existingPullRequests;
+    if (existingPullRequest) {
+      return existingPullRequest.html_url;
     }
     const pullRequest = await createPullRequest({
       token,
@@ -257,7 +258,7 @@ export const githubOnboardingExposedService = createExposedService({
           privateKey,
           installationId: input.installationId,
         });
-        installationRepositories = await listInstallationRepositories(token);
+        installationRepositories = await readAllInstallationRepositories(token);
       } catch (error) {
         return result.badGateway(
           error instanceof Error ? error.message : String(error),
