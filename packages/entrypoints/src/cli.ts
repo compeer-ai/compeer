@@ -649,53 +649,6 @@ function printFailure(message: string): void {
   process.exit(1);
 }
 
-function createCLIService(
-  services: Record<string, ExposedService>,
-  serviceInfos: ServiceInfo[],
-) {
-  return createService()(function ({ layer, result: serviceResult }) {
-    return {
-      resolve: layer({
-        input: v.object({
-          argv: v.array(v.string()),
-        }),
-      })(function ({ argv }) {
-        const resolved = resolveArguments(argv, services);
-        return serviceResult.ok(resolved);
-      }),
-      parseInput: layer({
-        input: v.object({
-          serviceName: v.string(),
-          layerName: v.string(),
-          args: v.array(v.string()),
-        }),
-      })(function ({ serviceName, layerName, args }) {
-        const service = serviceInfos.find(function (serviceInfo) {
-          return serviceInfo.name === serviceName;
-        });
-        if (!service) {
-          return serviceResult.error(`unknown command '${serviceName}'`);
-        }
-        const layerInfo = service.layers.find(function (layerInfo) {
-          return layerInfo.name === layerName;
-        });
-        if (!layerInfo) {
-          return serviceResult.error(`unknown command '${layerName}'`);
-        }
-        const [parsed, parseError] = parseLayerInput(layerInfo, args);
-        if (parseError !== null) {
-          return serviceResult.error(parseError);
-        }
-        const input: Record<string, unknown> = {};
-        for (const item of parsed) {
-          input[item.key] = item.value;
-        }
-        return serviceResult.ok(input);
-      }),
-    };
-  });
-}
-
 function createProgram(
   services: Record<string, ExposedService>,
   execute: (
@@ -706,7 +659,6 @@ function createProgram(
   ) => Promise<ExposedResult<unknown, unknown>>,
 ): CLIProgram {
   const serviceInfos = createServiceInfos(services);
-  const cliService = createCLIService(services, serviceInfos);
 
   function findServiceInfo(name: string): ServiceInfo | undefined {
     return serviceInfos.find(function (service) {
@@ -799,18 +751,14 @@ function createProgram(
       printHelp(createLayerHelp(programName, service, layer));
       return;
     }
-    const [input, inputError] = await cliService.parseInput({
-      serviceName,
-      layerName,
-      args: rest,
-    });
-    if (inputError !== null || input === null) {
-      if (typeof inputError === "string") {
-        printFailure(inputError);
-      } else {
-        printFailure(JSON.stringify(inputError));
-      }
+    const [parsed, parseError] = parseLayerInput(layer, rest);
+    if (parseError !== null) {
+      printFailure(parseError);
       return;
+    }
+    const input: Record<string, unknown> = {};
+    for (const item of parsed) {
+      input[item.key] = item.value;
     }
     const [value, error] = await execute(
       serviceName,
@@ -825,25 +773,38 @@ function createProgram(
     console.log(JSON.stringify(value));
   }
 
-  const program: CLIProgram = {
+  const program = createService()(function ({ layer, result: serviceResult }) {
+    return {
+      parse: layer({
+        input: v.object({
+          argv: v.array(v.string()),
+        }),
+      })(async function ({ argv }) {
+        const { args, programName } = resolveArguments(argv, services);
+        await runCommand(programName, args);
+        return serviceResult.ok(undefined);
+      }),
+    };
+  });
+
+  const cliProgram: CLIProgram = {
     parseAsync: async function (argv: string[] = process.argv) {
-      const [resolved, resolveError] = await cliService.resolve({ argv });
-      if (resolveError !== null || resolved === null) {
-        printFailure(JSON.stringify(resolveError));
-        return program;
+      const [, error] = await program.parse({ argv });
+      if (error !== null) {
+        printFailure(JSON.stringify(error));
+        return cliProgram;
       }
-      await runCommand(resolved.programName, resolved.args);
-      return program;
+      return cliProgram;
     },
     parse: function (argv: string[] = process.argv) {
-      void program.parseAsync(argv);
-      return program;
+      void cliProgram.parseAsync(argv);
+      return cliProgram;
     },
     helpInformation: function () {
       return createRootHelp("cli", serviceInfos);
     },
   };
-  return program;
+  return cliProgram;
 }
 
 export function createCLI<S extends Record<string, ExposedService>>(
