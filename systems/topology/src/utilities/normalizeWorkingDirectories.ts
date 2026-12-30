@@ -1,9 +1,7 @@
 import { createUtility } from "@compeer-ai/framework";
 import * as v from "valibot";
+import { leadingDotSlashPattern, trailingSlashPattern } from "@/constants";
 import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
-
-const leadingDotSlashPattern = /^\.\/+/;
-const trailingSlashPattern = /\/+$/;
 
 export const normalizeWorkingDirectories = createUtility(
   v.object({

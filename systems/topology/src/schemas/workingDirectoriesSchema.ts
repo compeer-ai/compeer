@@ -1,4 +1,9 @@
 import * as v from "valibot";
+import {
+  leadingDotSlashPattern,
+  trailingSlashPattern,
+  workingDirectoryCharactersPattern,
+} from "@/constants";
 
 export const workingDirectoriesSchema = v.pipe(
   v.array(
@@ -7,14 +12,16 @@ export const workingDirectoriesSchema = v.pipe(
       v.trim(),
       v.minLength(1),
       v.check(function (value) {
-        const normalized = value.replace(/^\.\/+/, "").replace(/\/+$/, "");
+        const normalized = value
+          .replace(leadingDotSlashPattern, "")
+          .replace(trailingSlashPattern, "");
         if (normalized === "" || normalized === ".") {
           return true;
         }
         if (
           normalized.startsWith("/") ||
           normalized.includes("\\") ||
-          !/^[A-Za-z0-9._/-]+$/.test(normalized)
+          !workingDirectoryCharactersPattern.test(normalized)
         ) {
           return false;
         }

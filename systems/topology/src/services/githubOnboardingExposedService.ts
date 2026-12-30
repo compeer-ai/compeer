@@ -18,12 +18,14 @@ export const githubOnboardingExposedService = createExposedService({
   utilities: { normalizeWorkingDirectories, onboardingWorkflow },
 })(function ({ layer, result }) {
   function isNotFoundError(error: unknown): boolean {
-    return (
-      typeof error === "object" &&
-      error !== null &&
-      "status" in error &&
-      (error as { status?: unknown }).status === 404
+    const parsed = v.safeParse(
+      v.object({
+        status: v.nullable(v.number()),
+        error: v.unknown(),
+      }),
+      error,
     );
+    return parsed.success && parsed.output.status === 404;
   }
 
   return {

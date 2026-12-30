@@ -1,9 +1,10 @@
 import * as v from "valibot";
 import { externalResult, type ExternalResult } from "./externalResult";
+import type { ObjectSchema } from "./objectSchema";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type SplitInput = {
-  path?: Schema;
+  path?: ObjectSchema;
   body?: Schema;
 };
 type InputSchema = Schema | SplitInput | null;
@@ -16,7 +17,7 @@ type RequestOptions = {
 type RequestValue<S extends InputSchema> = S extends Schema
   ? v.InferInput<S>
   : S extends SplitInput
-    ? (S extends { path: infer P extends Schema }
+    ? (S extends { path: infer P extends ObjectSchema }
         ? { path: v.InferInput<P> }
         : { path?: undefined }) &
         (S extends { body: infer B extends Schema }
@@ -59,12 +60,12 @@ const PATH_PARAMETER = /:([A-Za-z0-9_]+)/g;
 const BRACED_PATH_PARAMETER = /\{([A-Za-z0-9_]+)\}/g;
 
 function isSplitInput(value: unknown): value is SplitInput {
-  if (value === null || typeof value !== "object" || "type" in value) {
-    return false;
-  }
-  return Object.keys(value).every(function (key) {
-    return key === "path" || key === "body";
-  });
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !("type" in value) &&
+    ("path" in value || "body" in value)
+  );
 }
 
 function schemaMimeType(schema: Schema): RequestMimeType {
@@ -168,15 +169,6 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
             );
             if (!parsedPath.success) {
               return externalResult.error(parsedPath.issues);
-            }
-            if (
-              parsedPath.output === null ||
-              typeof parsedPath.output !== "object" ||
-              Array.isArray(parsedPath.output)
-            ) {
-              return externalResult.error(
-                new TypeError("Path input must be an object"),
-              );
             }
             pathParameters = parsedPath.output as Record<string, unknown>;
           }
