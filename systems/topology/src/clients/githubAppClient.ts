@@ -24,33 +24,41 @@ const githubHookSchema = v.object({
   id: v.number(),
 });
 
-const githubInstallationSchema = v.object({
-  id: v.number(),
-  account: v.object({
-    id: v.number(),
-    login: v.string(),
-    type: v.string(),
-  }),
-});
+export type GithubInstallation = {
+  id: number;
+  account: {
+    id: number;
+    login: string;
+    type: string;
+  };
+};
 
-const githubRefSchema = v.object({
-  ref: v.string(),
-  object: v.object({
-    sha: v.string(),
-  }),
-});
+export type GithubRepository = v.InferOutput<typeof githubRepositorySchema>;
 
-const githubCommitSchema = v.object({
-  sha: v.string(),
-  tree: v.object({
-    sha: v.string(),
-  }),
-});
+export type GithubPullRequest = v.InferOutput<typeof githubPullRequestSchema>;
+
+export type GithubRef = {
+  ref: string;
+  object: {
+    sha: string;
+  };
+};
+
+export type GithubCommit = {
+  sha: string;
+  tree: {
+    sha: string;
+  };
+};
+
+type GithubRequestContext = {
+  headers: Record<string, string>;
+};
 
 const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
   request,
 }) {
-  return {
+  const requests = {
     readInstallation: request.get({
       path: "app/installations/:installationId",
       input: {
@@ -58,7 +66,14 @@ const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
           installationId: v.pipe(v.string(), v.minLength(1)),
         }),
       },
-      output: githubInstallationSchema,
+      output: v.object({
+        id: v.number(),
+        account: v.object({
+          id: v.number(),
+          login: v.string(),
+          type: v.string(),
+        }),
+      }),
     }),
     createAccessToken: request.post({
       path: "app/installations/:installationId/access_tokens",
@@ -180,7 +195,12 @@ const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
           ref: v.pipe(v.string(), v.minLength(1)),
         }),
       },
-      output: githubRefSchema,
+      output: v.object({
+        ref: v.string(),
+        object: v.object({
+          sha: v.string(),
+        }),
+      }),
     }),
     readCommit: request.get({
       path: "repos/:owner/:name/git/commits/:sha",
@@ -191,7 +211,12 @@ const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
           sha: v.pipe(v.string(), v.minLength(1)),
         }),
       },
-      output: githubCommitSchema,
+      output: v.object({
+        sha: v.string(),
+        tree: v.object({
+          sha: v.string(),
+        }),
+      }),
     }),
     createTree: request.post({
       path: "repos/:owner/:name/git/trees",
@@ -290,540 +315,573 @@ const githubClient = createClient({ baseUrl: githubApiBaseUrl })(function ({
       }),
     }),
   };
+
+  function createGithubRequestContext(token: string): GithubRequestContext {
+    return {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "compeer-topology",
+      },
+    };
+  }
+
+  function throwGithubError(
+    operation: string,
+    error: { status: number | null; error: unknown },
+  ): never {
+    const detail =
+      typeof error.error === "string"
+        ? error.error
+        : JSON.stringify(error.error);
+    const status = error.status !== null ? ` (${error.status})` : "";
+    throw new Error(`GitHub API ${operation} failed${status}: ${detail}`);
+  }
+
+  function assertGithubResult<T>(
+    result: ExternalResult<T, unknown>,
+    operation: string,
+  ): T {
+    const [value, error] = result;
+    if (error !== null) {
+      throwGithubError(operation, error);
+    }
+    return value;
+  }
+
+  async function importPrivateKey(privateKey: string): Promise<CryptoKey> {
+    const normalized = privateKey.replaceAll("\\n", "\n");
+    const base64 = normalized
+      .replace(/-----BEGIN [^-]+-----/g, "")
+      .replace(/-----END [^-]+-----/g, "")
+      .replace(/\s+/g, "");
+    const der = new Uint8Array(Buffer.from(base64, "base64"));
+    return crypto.subtle.importKey(
+      "pkcs8",
+      der,
+      {
+        name: "RSASSA-PKCS1-v1_5",
+        hash: "SHA-256",
+      },
+      false,
+      ["sign"],
+    );
+  }
+
+  function base64UrlEncode(value: string): string {
+    return base64UrlEncodeBytes(new TextEncoder().encode(value));
+  }
+
+  function base64UrlEncodeBytes(value: Uint8Array): string {
+    return Buffer.from(value).toString("base64url");
+  }
+
+  async function createGithubAppJwt({
+    appId,
+    privateKey,
+    now = Math.floor(Date.now() / 1000),
+  }: {
+    appId: string;
+    privateKey: string;
+    now?: number;
+  }): Promise<string> {
+    const header = base64UrlEncode(
+      JSON.stringify({ alg: "RS256", typ: "JWT" }),
+    );
+    const payload = base64UrlEncode(
+      JSON.stringify({
+        iat: now - 60,
+        exp: now + 540,
+        iss: appId,
+      }),
+    );
+    const unsignedToken = `${header}.${payload}`;
+    const key = await importPrivateKey(privateKey);
+    const signature = await crypto.subtle.sign(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      new TextEncoder().encode(unsignedToken),
+    );
+    return `${unsignedToken}.${base64UrlEncodeBytes(new Uint8Array(signature))}`;
+  }
+
+  async function readGithubInstallation({
+    appId,
+    privateKey,
+    installationId,
+  }: {
+    appId: string;
+    privateKey: string;
+    installationId: string;
+  }): Promise<GithubInstallation> {
+    const jwt = await createGithubAppJwt({ appId, privateKey });
+    const context = createGithubRequestContext(jwt);
+    return assertGithubResult(
+      await requests.readInstallation({ path: { installationId } }, context),
+      "get installation",
+    );
+  }
+
+  async function createGithubInstallationToken({
+    appId,
+    privateKey,
+    installationId,
+  }: {
+    appId: string;
+    privateKey: string;
+    installationId: string;
+  }): Promise<string> {
+    const jwt = await createGithubAppJwt({ appId, privateKey });
+    const context = createGithubRequestContext(jwt);
+    const response = assertGithubResult(
+      await requests.createAccessToken({ path: { installationId } }, context),
+      "create installation token",
+    );
+    return response.token;
+  }
+
+  async function listInstallationRepositories(
+    token: string,
+  ): Promise<GithubRepository[]> {
+    const context = createGithubRequestContext(token);
+    const response = assertGithubResult(
+      await requests.listRepositories({ body: { per_page: 100 } }, context),
+      "list installation repositories",
+    );
+    return response.repositories;
+  }
+
+  async function readRepository({
+    token,
+    owner,
+    name,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+  }): Promise<GithubRepository> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.readRepository({ path: { owner, name } }, context),
+      "get repository",
+    );
+  }
+
+  async function createRepositoryWebhook({
+    token,
+    owner,
+    name,
+    url,
+    secret,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    url: string;
+    secret: string;
+  }): Promise<{ id: number }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createWebhook(
+        {
+          path: { owner, name },
+          body: {
+            name: "web",
+            active: true,
+            events: ["push"],
+            config: {
+              url,
+              content_type: "json",
+              secret,
+              insecure_ssl: "0",
+            },
+          },
+        },
+        context,
+      ),
+      "create repository webhook",
+    );
+  }
+
+  async function updateRepositoryWebhook({
+    token,
+    owner,
+    name,
+    webhookId,
+    url,
+    secret,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    webhookId: string;
+    url: string;
+    secret: string;
+  }): Promise<{ id: number }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.updateWebhook(
+        {
+          path: { owner, name, webhookId },
+          body: {
+            active: true,
+            events: ["push"],
+            config: {
+              url,
+              content_type: "json",
+              secret,
+              insecure_ssl: "0",
+            },
+          },
+        },
+        context,
+      ),
+      "update repository webhook",
+    );
+  }
+
+  async function readRepositoryFileContent({
+    token,
+    owner,
+    name,
+    path,
+    ref,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    path: string;
+    ref: string;
+  }): Promise<
+    ExternalResult<
+      {
+        type?: string;
+        content?: string;
+        encoding?: string;
+      },
+      unknown
+    >
+  > {
+    const context = createGithubRequestContext(token);
+    return await requests.readContent(
+      {
+        path: { owner, name, path },
+        body: { ref },
+      },
+      context,
+    );
+  }
+
+  async function listPullRequestsForCommit({
+    token,
+    owner,
+    name,
+    sha,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    sha: string;
+  }): Promise<GithubPullRequest[]> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.listPullRequestsForCommit(
+        {
+          path: { owner, name, sha },
+          body: { per_page: 100 },
+        },
+        context,
+      ),
+      "list pull requests for commit",
+    );
+  }
+
+  async function createIssueComment({
+    token,
+    owner,
+    name,
+    issueNumber,
+    body,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    issueNumber: number;
+    body: string;
+  }): Promise<{ id: number; html_url: string }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createComment(
+        {
+          path: { owner, name, issueNumber },
+          body: { body },
+        },
+        context,
+      ),
+      "create issue comment",
+    );
+  }
+
+  async function readGitRef({
+    token,
+    owner,
+    name,
+    ref,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    ref: string;
+  }): Promise<ExternalResult<GithubRef, unknown>> {
+    const context = createGithubRequestContext(token);
+    return await requests.readRef({ path: { owner, name, ref } }, context);
+  }
+
+  async function readGitCommit({
+    token,
+    owner,
+    name,
+    sha,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    sha: string;
+  }): Promise<GithubCommit> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.readCommit({ path: { owner, name, sha } }, context),
+      "get git commit",
+    );
+  }
+
+  async function createGitTree({
+    token,
+    owner,
+    name,
+    baseTree,
+    files,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    baseTree: string;
+    files: { path: string; content: string }[];
+  }): Promise<{ sha: string }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createTree(
+        {
+          path: { owner, name },
+          body: {
+            base_tree: baseTree,
+            tree: files.map(function (file) {
+              return {
+                path: file.path,
+                mode: "100644",
+                type: "blob",
+                content: file.content,
+              };
+            }),
+          },
+        },
+        context,
+      ),
+      "create git tree",
+    );
+  }
+
+  async function createGitCommit({
+    token,
+    owner,
+    name,
+    message,
+    tree,
+    parents,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    message: string;
+    tree: string;
+    parents: string[];
+  }): Promise<{ sha: string }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createCommit(
+        {
+          path: { owner, name },
+          body: {
+            message,
+            tree,
+            parents,
+          },
+        },
+        context,
+      ),
+      "create git commit",
+    );
+  }
+
+  async function createGitRef({
+    token,
+    owner,
+    name,
+    branch,
+    sha,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    branch: string;
+    sha: string;
+  }): Promise<unknown> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createRef(
+        {
+          path: { owner, name },
+          body: {
+            ref: `refs/heads/${branch}`,
+            sha,
+          },
+        },
+        context,
+      ),
+      "create git ref",
+    );
+  }
+
+  async function updateGitRef({
+    token,
+    owner,
+    name,
+    branch,
+    sha,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    branch: string;
+    sha: string;
+  }): Promise<unknown> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.updateRef(
+        {
+          path: { owner, name, branch },
+          body: { sha, force: true },
+        },
+        context,
+      ),
+      "update git ref",
+    );
+  }
+
+  async function listPullRequestsForHead({
+    token,
+    owner,
+    name,
+    branch,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    branch: string;
+  }): Promise<GithubPullRequest[]> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.listPullRequestsForHead(
+        {
+          path: { owner, name },
+          body: {
+            state: "open",
+            head: `${owner}:${branch}`,
+            per_page: 100,
+          },
+        },
+        context,
+      ),
+      "list pull requests for head",
+    );
+  }
+
+  async function createPullRequest({
+    token,
+    owner,
+    name,
+    title,
+    head,
+    base,
+    body,
+  }: {
+    token: string;
+    owner: string;
+    name: string;
+    title: string;
+    head: string;
+    base: string;
+    body: string;
+  }): Promise<{ number: number; html_url: string }> {
+    const context = createGithubRequestContext(token);
+    return assertGithubResult(
+      await requests.createPullRequest(
+        {
+          path: { owner, name },
+          body: {
+            title,
+            head,
+            base,
+            body,
+          },
+        },
+        context,
+      ),
+      "create pull request",
+    );
+  }
+
+  return {
+    ...requests,
+    createGithubAppJwt,
+    readGithubInstallation,
+    createGithubInstallationToken,
+    listInstallationRepositories,
+    readRepository,
+    createRepositoryWebhook,
+    updateRepositoryWebhook,
+    readRepositoryFileContent,
+    listPullRequestsForCommit,
+    createIssueComment,
+    readGitRef,
+    readGitCommit,
+    createGitTree,
+    createGitCommit,
+    createGitRef,
+    updateGitRef,
+    listPullRequestsForHead,
+    createPullRequest,
+  };
 });
 
-export type GithubInstallation = v.InferOutput<typeof githubInstallationSchema>;
-
-export type GithubRepository = v.InferOutput<typeof githubRepositorySchema>;
-
-export type GithubPullRequest = v.InferOutput<typeof githubPullRequestSchema>;
-
-export type GithubRef = v.InferOutput<typeof githubRefSchema>;
-
-export type GithubCommit = v.InferOutput<typeof githubCommitSchema>;
-
-export async function createGithubAppJwt({
-  appId,
-  privateKey,
-  now = Math.floor(Date.now() / 1000),
-}: {
-  appId: string;
-  privateKey: string;
-  now?: number;
-}): Promise<string> {
-  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64UrlEncode(
-    JSON.stringify({
-      iat: now - 60,
-      exp: now + 540,
-      iss: appId,
-    }),
-  );
-  const unsignedToken = `${header}.${payload}`;
-  const key = await importPrivateKey(privateKey);
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    new TextEncoder().encode(unsignedToken),
-  );
-  return `${unsignedToken}.${base64UrlEncodeBytes(new Uint8Array(signature))}`;
-}
-
-export async function readGithubInstallation({
-  appId,
-  privateKey,
-  installationId,
-}: {
-  appId: string;
-  privateKey: string;
-  installationId: string;
-}): Promise<GithubInstallation> {
-  const jwt = await createGithubAppJwt({ appId, privateKey });
-  const context = createGithubRequestContext(jwt);
-  return assertGithubResult(
-    await githubClient.readInstallation({ path: { installationId } }, context),
-    "get installation",
-  );
-}
-
-export async function createGithubInstallationToken({
-  appId,
-  privateKey,
-  installationId,
-}: {
-  appId: string;
-  privateKey: string;
-  installationId: string;
-}): Promise<string> {
-  const jwt = await createGithubAppJwt({ appId, privateKey });
-  const context = createGithubRequestContext(jwt);
-  const response = assertGithubResult(
-    await githubClient.createAccessToken({ path: { installationId } }, context),
-    "create installation token",
-  );
-  return response.token;
-}
-
-export async function listInstallationRepositories(
-  token: string,
-): Promise<GithubRepository[]> {
-  const context = createGithubRequestContext(token);
-  const response = assertGithubResult(
-    await githubClient.listRepositories({ body: { per_page: 100 } }, context),
-    "list installation repositories",
-  );
-  return response.repositories;
-}
-
-export async function readRepository({
-  token,
-  owner,
-  name,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-}): Promise<GithubRepository> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.readRepository({ path: { owner, name } }, context),
-    "get repository",
-  );
-}
-
-export async function createRepositoryWebhook({
-  token,
-  owner,
-  name,
-  url,
-  secret,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  url: string;
-  secret: string;
-}): Promise<{ id: number }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createWebhook(
-      {
-        path: { owner, name },
-        body: {
-          name: "web",
-          active: true,
-          events: ["push"],
-          config: {
-            url,
-            content_type: "json",
-            secret,
-            insecure_ssl: "0",
-          },
-        },
-      },
-      context,
-    ),
-    "create repository webhook",
-  );
-}
-
-export async function updateRepositoryWebhook({
-  token,
-  owner,
-  name,
-  webhookId,
-  url,
-  secret,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  webhookId: string;
-  url: string;
-  secret: string;
-}): Promise<{ id: number }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.updateWebhook(
-      {
-        path: { owner, name, webhookId },
-        body: {
-          active: true,
-          events: ["push"],
-          config: {
-            url,
-            content_type: "json",
-            secret,
-            insecure_ssl: "0",
-          },
-        },
-      },
-      context,
-    ),
-    "update repository webhook",
-  );
-}
-
-export async function readRepositoryFileContent({
-  token,
-  owner,
-  name,
-  path,
-  ref,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  path: string;
-  ref: string;
-}): Promise<
-  ExternalResult<
-    {
-      type?: string;
-      content?: string;
-      encoding?: string;
-    },
-    unknown
-  >
-> {
-  const context = createGithubRequestContext(token);
-  return await githubClient.readContent(
-    {
-      path: { owner, name, path },
-      body: { ref },
-    },
-    context,
-  );
-}
-
-export async function listPullRequestsForCommit({
-  token,
-  owner,
-  name,
-  sha,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  sha: string;
-}): Promise<GithubPullRequest[]> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.listPullRequestsForCommit(
-      {
-        path: { owner, name, sha },
-        body: { per_page: 100 },
-      },
-      context,
-    ),
-    "list pull requests for commit",
-  );
-}
-
-export async function createIssueComment({
-  token,
-  owner,
-  name,
-  issueNumber,
-  body,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  issueNumber: number;
-  body: string;
-}): Promise<{ id: number; html_url: string }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createComment(
-      {
-        path: { owner, name, issueNumber },
-        body: { body },
-      },
-      context,
-    ),
-    "create issue comment",
-  );
-}
-
-export async function readGitRef({
-  token,
-  owner,
-  name,
-  ref,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  ref: string;
-}): Promise<ExternalResult<GithubRef, unknown>> {
-  const context = createGithubRequestContext(token);
-  return await githubClient.readRef({ path: { owner, name, ref } }, context);
-}
-
-export async function readGitCommit({
-  token,
-  owner,
-  name,
-  sha,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  sha: string;
-}): Promise<GithubCommit> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.readCommit({ path: { owner, name, sha } }, context),
-    "get git commit",
-  );
-}
-
-export async function createGitTree({
-  token,
-  owner,
-  name,
-  baseTree,
-  files,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  baseTree: string;
-  files: { path: string; content: string }[];
-}): Promise<{ sha: string }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createTree(
-      {
-        path: { owner, name },
-        body: {
-          base_tree: baseTree,
-          tree: files.map(function (file) {
-            return {
-              path: file.path,
-              mode: "100644",
-              type: "blob",
-              content: file.content,
-            };
-          }),
-        },
-      },
-      context,
-    ),
-    "create git tree",
-  );
-}
-
-export async function createGitCommit({
-  token,
-  owner,
-  name,
-  message,
-  tree,
-  parents,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  message: string;
-  tree: string;
-  parents: string[];
-}): Promise<{ sha: string }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createCommit(
-      {
-        path: { owner, name },
-        body: {
-          message,
-          tree,
-          parents,
-        },
-      },
-      context,
-    ),
-    "create git commit",
-  );
-}
-
-export async function createGitRef({
-  token,
-  owner,
-  name,
-  branch,
-  sha,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  branch: string;
-  sha: string;
-}): Promise<unknown> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createRef(
-      {
-        path: { owner, name },
-        body: {
-          ref: `refs/heads/${branch}`,
-          sha,
-        },
-      },
-      context,
-    ),
-    "create git ref",
-  );
-}
-
-export async function updateGitRef({
-  token,
-  owner,
-  name,
-  branch,
-  sha,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  branch: string;
-  sha: string;
-}): Promise<unknown> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.updateRef(
-      {
-        path: { owner, name, branch },
-        body: { sha, force: true },
-      },
-      context,
-    ),
-    "update git ref",
-  );
-}
-
-export async function listPullRequestsForHead({
-  token,
-  owner,
-  name,
-  branch,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  branch: string;
-}): Promise<GithubPullRequest[]> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.listPullRequestsForHead(
-      {
-        path: { owner, name },
-        body: {
-          state: "open",
-          head: `${owner}:${branch}`,
-          per_page: 100,
-        },
-      },
-      context,
-    ),
-    "list pull requests for head",
-  );
-}
-
-export async function createPullRequest({
-  token,
-  owner,
-  name,
-  title,
-  head,
-  base,
-  body,
-}: {
-  token: string;
-  owner: string;
-  name: string;
-  title: string;
-  head: string;
-  base: string;
-  body: string;
-}): Promise<{ number: number; html_url: string }> {
-  const context = createGithubRequestContext(token);
-  return assertGithubResult(
-    await githubClient.createPullRequest(
-      {
-        path: { owner, name },
-        body: {
-          title,
-          head,
-          base,
-          body,
-        },
-      },
-      context,
-    ),
-    "create pull request",
-  );
-}
-
-type GithubRequestContext = {
-  headers: Record<string, string>;
-};
-
-function createGithubRequestContext(token: string): GithubRequestContext {
-  return {
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "compeer-topology",
-    },
-  };
-}
-
-function assertGithubResult<T>(
-  result: ExternalResult<T, unknown>,
-  operation: string,
-): T {
-  const [value, error] = result;
-  if (error !== null) {
-    throwGithubError(operation, error);
-  }
-  return value;
-}
-
-function throwGithubError(
-  operation: string,
-  error: { status: number | null; error: unknown },
-): never {
-  const detail =
-    typeof error.error === "string" ? error.error : JSON.stringify(error.error);
-  const status = error.status !== null ? ` (${error.status})` : "";
-  throw new Error(`GitHub API ${operation} failed${status}: ${detail}`);
-}
-
-async function importPrivateKey(privateKey: string): Promise<CryptoKey> {
-  const normalized = privateKey.replaceAll("\\n", "\n");
-  const base64 = normalized
-    .replace(/-----BEGIN [^-]+-----/g, "")
-    .replace(/-----END [^-]+-----/g, "")
-    .replace(/\s+/g, "");
-  const der = new Uint8Array(Buffer.from(base64, "base64"));
-  return crypto.subtle.importKey(
-    "pkcs8",
-    der,
-    {
-      name: "RSASSA-PKCS1-v1_5",
-      hash: "SHA-256",
-    },
-    false,
-    ["sign"],
-  );
-}
-
-function base64UrlEncode(value: string): string {
-  return base64UrlEncodeBytes(new TextEncoder().encode(value));
-}
-
-function base64UrlEncodeBytes(value: Uint8Array): string {
-  return Buffer.from(value).toString("base64url");
-}
+export const createGithubAppJwt = githubClient.createGithubAppJwt;
+export const readGithubInstallation = githubClient.readGithubInstallation;
+export const createGithubInstallationToken =
+  githubClient.createGithubInstallationToken;
+export const listInstallationRepositories =
+  githubClient.listInstallationRepositories;
+export const readRepository = githubClient.readRepository;
+export const createRepositoryWebhook = githubClient.createRepositoryWebhook;
+export const updateRepositoryWebhook = githubClient.updateRepositoryWebhook;
+export const readRepositoryFileContent = githubClient.readRepositoryFileContent;
+export const listPullRequestsForCommit = githubClient.listPullRequestsForCommit;
+export const createIssueComment = githubClient.createIssueComment;
+export const readGitRef = githubClient.readGitRef;
+export const readGitCommit = githubClient.readGitCommit;
+export const createGitTree = githubClient.createGitTree;
+export const createGitCommit = githubClient.createGitCommit;
+export const createGitRef = githubClient.createGitRef;
+export const updateGitRef = githubClient.updateGitRef;
+export const listPullRequestsForHead = githubClient.listPullRequestsForHead;
+export const createPullRequest = githubClient.createPullRequest;
