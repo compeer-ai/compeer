@@ -88,7 +88,7 @@ both schema fields are `null`.
 
 ## CLI
 
-`createCLI` builds a Commander program from exposed services. Call `parseAsync`
+`createCLI` builds a CLI program from exposed services. Call `parseAsync`
 to run it:
 
 ```ts
@@ -103,7 +103,9 @@ Input schemas must be objects. Field names become long options (camelCase become
 kebab-case); strings and numbers are passed as text, booleans accept `--flag`,
 `--flag true`, or `--flag false`, and objects, arrays, and other values use JSON.
 The layer validates the resulting input, including required fields and defaults.
-Results are printed as JSON; exposed errors go to stderr with a nonzero exit code.
+Use `--help` on any command to list the options generated from the layer schema,
+including their types, required status, and defaults. Results are printed as JSON;
+exposed errors go to stderr with a nonzero exit code.
 
 `createServer` also provides a CLI factory with the same commands and options.
 Pass the hosted server's base URL to send each invocation over HTTP:
@@ -116,7 +118,7 @@ const cli = server.createServerCLI("https://api.example.com");
 await cli.parseAsync(process.argv);
 ```
 
-Each call to `createServerCLI` creates a fresh Commander program, which can be
+Each call to `createServerCLI` creates a fresh CLI program, which can be
 configured independently. A base URL with a path is supported for servers
 hosted behind a path prefix.
 
