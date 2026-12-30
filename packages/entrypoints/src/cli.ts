@@ -67,11 +67,17 @@ type ParsedOption = {
   value: unknown;
 };
 
-export type CLIProgram = {
-  parseAsync: (argv?: string[]) => Promise<CLIProgram>;
-  parse: (argv?: string[]) => CLIProgram;
+export type CLIRuntime = {
+  parseAsync: (argv?: string[]) => Promise<CLIRuntime>;
+  parse: (argv?: string[]) => CLIRuntime;
   helpInformation: () => string;
 };
+
+type CLIServiceFailure =
+  { kind: "cli"; message: string } | { kind: "execution"; error: unknown };
+
+type CLIServiceOutcome =
+  { kind: "help"; text: string } | { kind: "output"; value: unknown };
 
 const WRAPPER_SCHEMA_TYPES = new Set([
   "optional",
@@ -649,7 +655,264 @@ function printFailure(message: string): void {
   process.exit(1);
 }
 
-function createProgram(
+function toErrorMessage(error: unknown): string {
+  if (typeof error === "string") {
+    return error;
+  }
+  return JSON.stringify(error);
+}
+
+function isCLIServiceFailure(error: unknown): error is CLIServiceFailure {
+  if (error === null || typeof error !== "object" || !("kind" in error)) {
+    return false;
+  }
+  return error.kind === "cli" || error.kind === "execution";
+}
+
+function createCLIService(
+  services: Record<string, ExposedService>,
+  serviceInfos: ServiceInfo[],
+  execute: (
+    serviceName: string,
+    layerName: string,
+    layer: Layer,
+    input: Record<string, unknown>,
+  ) => Promise<ExposedResult<unknown, unknown>>,
+) {
+  return createService()(function ({ layer, result: serviceResult }) {
+    function findServiceInfo(name: string): ServiceInfo | undefined {
+      return serviceInfos.find(function (service) {
+        return service.name === name;
+      });
+    }
+
+    function findLayerInfo(
+      service: ServiceInfo,
+      name: string,
+    ): LayerInfo | undefined {
+      return service.layers.find(function (layerInfo) {
+        return layerInfo.name === name;
+      });
+    }
+
+    const resolveLayer = layer({
+      input: v.object({
+        argv: v.array(v.string()),
+      }),
+    })(function ({ argv }) {
+      const resolved = resolveArguments(argv, services);
+      return serviceResult.ok(resolved);
+    });
+
+    const helpLayer = layer({
+      input: v.object({
+        programName: v.string(),
+        serviceName: v.optional(v.string()),
+        layerName: v.optional(v.string()),
+      }),
+    })(function ({ programName, serviceName, layerName }) {
+      if (serviceName === undefined) {
+        return serviceResult.ok(createRootHelp(programName, serviceInfos));
+      }
+      const service = findServiceInfo(serviceName);
+      if (!service) {
+        return serviceResult.error(`unknown command '${serviceName}'`);
+      }
+      if (layerName === undefined) {
+        return serviceResult.ok(createServiceHelp(programName, service));
+      }
+      const layerInfo = findLayerInfo(service, layerName);
+      if (!layerInfo) {
+        return serviceResult.error(`unknown command '${layerName}'`);
+      }
+      return serviceResult.ok(createLayerHelp(programName, service, layerInfo));
+    });
+
+    const parseInputLayer = layer({
+      input: v.object({
+        serviceName: v.string(),
+        layerName: v.string(),
+        args: v.array(v.string()),
+      }),
+    })(function ({ serviceName, layerName, args }) {
+      const service = findServiceInfo(serviceName);
+      if (!service) {
+        return serviceResult.error(`unknown command '${serviceName}'`);
+      }
+      const layerInfo = findLayerInfo(service, layerName);
+      if (!layerInfo) {
+        return serviceResult.error(`unknown command '${layerName}'`);
+      }
+      const [parsed, parseError] = parseLayerInput(layerInfo, args);
+      if (parseError !== null) {
+        return serviceResult.error(parseError);
+      }
+      const input: Record<string, unknown> = {};
+      for (const item of parsed) {
+        input[item.key] = item.value;
+      }
+      return serviceResult.ok(input);
+    });
+
+    async function getHelpOutcome(
+      programName: string,
+      serviceName?: string,
+      layerName?: string,
+    ): Promise<Result<CLIServiceOutcome, CLIServiceFailure>> {
+      const [text, helpError] = await helpLayer({
+        programName,
+        serviceName,
+        layerName,
+      });
+      if (helpError !== null || text === null) {
+        return serviceResult.error({
+          kind: "cli",
+          message: toErrorMessage(helpError),
+        });
+      }
+      return serviceResult.ok({ kind: "help", text });
+    }
+
+    const runLayer = layer({
+      input: v.object({
+        argv: v.array(v.string()),
+      }),
+    })(async function ({
+      argv,
+    }): Promise<Result<CLIServiceOutcome, CLIServiceFailure>> {
+      const [resolved, resolveError] = await resolveLayer({ argv });
+      if (resolveError !== null || resolved === null) {
+        return serviceResult.error({
+          kind: "cli",
+          message: toErrorMessage(resolveError),
+        });
+      }
+      const { args, programName } = resolved;
+      const first = args[0];
+      if (first === undefined || first === "--help" || first === "-h") {
+        return await getHelpOutcome(programName);
+      }
+      if (first === "help") {
+        const serviceName = args[1];
+        if (serviceName === undefined) {
+          return await getHelpOutcome(programName);
+        }
+        const layerName = args[2];
+        return await getHelpOutcome(programName, serviceName, layerName);
+      }
+      const serviceName = first;
+      if (serviceName.startsWith("-")) {
+        return serviceResult.error({
+          kind: "cli",
+          message: `unknown option '${serviceName}'`,
+        });
+      }
+      if (!isKnownService(services, serviceName)) {
+        return serviceResult.error({
+          kind: "cli",
+          message: `unknown command '${serviceName}'`,
+        });
+      }
+      const service = findServiceInfo(serviceName);
+      if (!service) {
+        return serviceResult.error({
+          kind: "cli",
+          message: `unknown command '${serviceName}'`,
+        });
+      }
+      if (args.length === 1 || isHelpFlag(args[1] ?? "")) {
+        return await getHelpOutcome(programName, serviceName);
+      }
+      if (args[1] === "help") {
+        const layerName = args[2];
+        if (layerName === undefined) {
+          return await getHelpOutcome(programName, serviceName);
+        }
+        return await getHelpOutcome(programName, serviceName, layerName);
+      }
+      const layerName = args[1] ?? "";
+      const layerInfo = findLayerInfo(service, layerName);
+      if (!layerInfo || !isKnownLayer(services, serviceName, layerName)) {
+        return serviceResult.error({
+          kind: "cli",
+          message: `unknown command '${layerName}'`,
+        });
+      }
+      const rest = args.slice(2);
+      if (containsHelpFlag(rest)) {
+        return await getHelpOutcome(programName, serviceName, layerName);
+      }
+      const [input, inputError] = await parseInputLayer({
+        serviceName,
+        layerName,
+        args: rest,
+      });
+      if (inputError !== null || input === null) {
+        return serviceResult.error({
+          kind: "cli",
+          message: toErrorMessage(inputError),
+        });
+      }
+      const [value, error] = await execute(
+        serviceName,
+        layerName,
+        layerInfo.layer,
+        input,
+      );
+      if (error !== null) {
+        return serviceResult.error({ kind: "execution", error: error.error });
+      }
+      return serviceResult.ok({ kind: "output", value });
+    });
+
+    return {
+      resolve: resolveLayer,
+      help: helpLayer,
+      parseInput: parseInputLayer,
+      run: runLayer,
+    };
+  });
+}
+
+function createRuntime(
+  cliService: ReturnType<typeof createCLIService>,
+  serviceInfos: ServiceInfo[],
+): CLIRuntime {
+  const cliRuntime: CLIRuntime = {
+    parseAsync: async function (argv: string[] = process.argv) {
+      const [outcome, error] = await cliService.run({ argv });
+      if (error !== null || outcome === null) {
+        if (isCLIServiceFailure(error)) {
+          if (error.kind === "cli") {
+            printFailure(error.message);
+          } else {
+            console.error(JSON.stringify(error.error));
+            process.exit(1);
+          }
+          return cliRuntime;
+        }
+        printFailure(toErrorMessage(error));
+        return cliRuntime;
+      }
+      if (outcome.kind === "help") {
+        printHelp(outcome.text);
+        return cliRuntime;
+      }
+      console.log(JSON.stringify(outcome.value));
+      return cliRuntime;
+    },
+    parse: function (argv: string[] = process.argv) {
+      void cliRuntime.parseAsync(argv);
+      return cliRuntime;
+    },
+    helpInformation: function () {
+      return createRootHelp("cli", serviceInfos);
+    },
+  };
+  return cliRuntime;
+}
+
+function createCLIRuntime(
   services: Record<string, ExposedService>,
   execute: (
     serviceName: string,
@@ -657,154 +920,10 @@ function createProgram(
     layer: Layer,
     input: Record<string, unknown>,
   ) => Promise<ExposedResult<unknown, unknown>>,
-): CLIProgram {
+): CLIRuntime {
   const serviceInfos = createServiceInfos(services);
-
-  function findServiceInfo(name: string): ServiceInfo | undefined {
-    return serviceInfos.find(function (service) {
-      return service.name === name;
-    });
-  }
-
-  function findLayerInfo(
-    service: ServiceInfo,
-    name: string,
-  ): LayerInfo | undefined {
-    return service.layers.find(function (layer) {
-      return layer.name === name;
-    });
-  }
-
-  async function runCommand(
-    programName: string,
-    args: string[],
-  ): Promise<void> {
-    const first = args[0];
-    if (first === undefined || first === "--help" || first === "-h") {
-      printHelp(createRootHelp(programName, serviceInfos));
-      return;
-    }
-    if (first === "help") {
-      const serviceName = args[1];
-      if (serviceName === undefined) {
-        printHelp(createRootHelp(programName, serviceInfos));
-        return;
-      }
-      const service = findServiceInfo(serviceName);
-      if (!service) {
-        printFailure(`unknown command '${serviceName}'`);
-        return;
-      }
-      const layerName = args[2];
-      if (layerName === undefined) {
-        printHelp(createServiceHelp(programName, service));
-        return;
-      }
-      const layer = findLayerInfo(service, layerName);
-      if (!layer) {
-        printFailure(`unknown command '${layerName}'`);
-        return;
-      }
-      printHelp(createLayerHelp(programName, service, layer));
-      return;
-    }
-    const serviceName = first;
-    if (serviceName.startsWith("-")) {
-      printFailure(`unknown option '${serviceName}'`);
-      return;
-    }
-    if (!isKnownService(services, serviceName)) {
-      printFailure(`unknown command '${serviceName}'`);
-      return;
-    }
-    const service = findServiceInfo(serviceName);
-    if (!service) {
-      printFailure(`unknown command '${serviceName}'`);
-      return;
-    }
-    if (args.length === 1 || isHelpFlag(args[1] ?? "")) {
-      printHelp(createServiceHelp(programName, service));
-      return;
-    }
-    if (args[1] === "help") {
-      const layerName = args[2];
-      if (layerName === undefined) {
-        printHelp(createServiceHelp(programName, service));
-        return;
-      }
-      const layer = findLayerInfo(service, layerName);
-      if (!layer) {
-        printFailure(`unknown command '${layerName}'`);
-        return;
-      }
-      printHelp(createLayerHelp(programName, service, layer));
-      return;
-    }
-    const layerName = args[1] ?? "";
-    const layer = findLayerInfo(service, layerName);
-    if (!layer || !isKnownLayer(services, serviceName, layerName)) {
-      printFailure(`unknown command '${layerName}'`);
-      return;
-    }
-    const rest = args.slice(2);
-    if (containsHelpFlag(rest)) {
-      printHelp(createLayerHelp(programName, service, layer));
-      return;
-    }
-    const [parsed, parseError] = parseLayerInput(layer, rest);
-    if (parseError !== null) {
-      printFailure(parseError);
-      return;
-    }
-    const input: Record<string, unknown> = {};
-    for (const item of parsed) {
-      input[item.key] = item.value;
-    }
-    const [value, error] = await execute(
-      serviceName,
-      layerName,
-      layer.layer,
-      input,
-    );
-    if (error !== null) {
-      console.error(JSON.stringify(error.error));
-      process.exit(1);
-    }
-    console.log(JSON.stringify(value));
-  }
-
-  const program = createService()(function ({ layer, result: serviceResult }) {
-    return {
-      parse: layer({
-        input: v.object({
-          argv: v.array(v.string()),
-        }),
-      })(async function ({ argv }) {
-        const { args, programName } = resolveArguments(argv, services);
-        await runCommand(programName, args);
-        return serviceResult.ok(undefined);
-      }),
-    };
-  });
-
-  const cliProgram: CLIProgram = {
-    parseAsync: async function (argv: string[] = process.argv) {
-      const [, error] = await program.parse({ argv });
-      if (error !== null) {
-        printFailure(JSON.stringify(error));
-        return cliProgram;
-      }
-      return cliProgram;
-    },
-    parse: function (argv: string[] = process.argv) {
-      void cliProgram.parseAsync(argv);
-      return cliProgram;
-    },
-    helpInformation: function () {
-      return createRootHelp("cli", serviceInfos);
-    },
-  };
-  return cliProgram;
+  const cliService = createCLIService(services, serviceInfos, execute);
+  return createRuntime(cliService, serviceInfos);
 }
 
 export function createCLI<S extends Record<string, ExposedService>>(
@@ -829,5 +948,5 @@ export function buildCLI(
     input: Record<string, unknown>,
   ) => Promise<ExposedResult<unknown, unknown>>,
 ) {
-  return createProgram(services, execute);
+  return createCLIRuntime(services, execute);
 }

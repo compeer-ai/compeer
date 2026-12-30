@@ -88,7 +88,7 @@ both schema fields are `null`.
 
 ## CLI
 
-`createCLI` builds a CLI program from exposed services. Call `parseAsync`
+`createCLI` builds a CLI runtime from exposed services. Call `parseAsync`
 to run it:
 
 ```ts
@@ -118,7 +118,7 @@ const cli = server.createServerCLI("https://api.example.com");
 await cli.parseAsync(process.argv);
 ```
 
-Each call to `createServerCLI` creates a fresh CLI program, which can be
+Each call to `createServerCLI` creates a fresh CLI runtime, which can be
 configured independently. A base URL with a path is supported for servers
 hosted behind a path prefix.
 
