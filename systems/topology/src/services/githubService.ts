@@ -44,15 +44,17 @@ export const githubService = createService()(function ({ layer, result }) {
     return Buffer.from(value).toString("base64url");
   }
 
-  async function createAppJwt({
+  const createGithubAppJwt = layer({
+    input: v.object({
+      appId: nonEmptyString,
+      privateKey: nonEmptyString,
+      now: v.optional(v.number()),
+    }),
+  })(async function ({
     appId,
     privateKey,
     now = Math.floor(Date.now() / 1000),
-  }: {
-    appId: string;
-    privateKey: string;
-    now?: number;
-  }): Promise<Result<string, string>> {
+  }) {
     try {
       const header = base64UrlEncode(
         JSON.stringify({ alg: "RS256", typ: "JWT" }),
@@ -79,18 +81,10 @@ export const githubService = createService()(function ({ layer, result }) {
         error instanceof Error ? error.message : String(error),
       );
     }
-  }
+  });
 
   return {
-    createGithubAppJwt: layer({
-      input: v.object({
-        appId: nonEmptyString,
-        privateKey: nonEmptyString,
-        now: v.optional(v.number()),
-      }),
-    })(async function (input) {
-      return createAppJwt(input);
-    }),
+    createGithubAppJwt,
     readGithubInstallation: layer({
       input: v.object({
         appId: nonEmptyString,
@@ -98,7 +92,7 @@ export const githubService = createService()(function ({ layer, result }) {
         installationId: nonEmptyString,
       }),
     })(async function ({ appId, privateKey, installationId }) {
-      const [jwt, jwtError] = await createAppJwt({ appId, privateKey });
+      const [jwt, jwtError] = await createGithubAppJwt({ appId, privateKey });
       if (jwtError !== null || jwt === null) {
         return result.error(jwtError ?? "Unable to create GitHub App JWT");
       }
@@ -115,7 +109,7 @@ export const githubService = createService()(function ({ layer, result }) {
         installationId: nonEmptyString,
       }),
     })(async function ({ appId, privateKey, installationId }) {
-      const [jwt, jwtError] = await createAppJwt({ appId, privateKey });
+      const [jwt, jwtError] = await createGithubAppJwt({ appId, privateKey });
       if (jwtError !== null || jwt === null) {
         return result.error(jwtError ?? "Unable to create GitHub App JWT");
       }
