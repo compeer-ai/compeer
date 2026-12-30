@@ -273,15 +273,17 @@ export const githubOnboardingExposedService = createExposedService({
           "No repositories are available for onboarding",
         );
       }
-      const [, installationError] =
+      const [installationRow, installationError] =
         await repositories.githubInstallationRepository.upsert({
-          id: String(installation.id),
+          githubInstallationId: String(installation.id),
           accountId: String(installation.account.id),
           accountLogin: installation.account.login,
           accountType: installation.account.type,
         });
-      if (installationError !== null) {
-        return result.internalServerError(installationError);
+      if (installationError !== null || installationRow === null) {
+        return result.internalServerError(
+          installationError ?? "Unable to store GitHub installation",
+        );
       }
       const webhookUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
       const results = [];
@@ -322,10 +324,10 @@ export const githubOnboardingExposedService = createExposedService({
             error instanceof Error ? error.message : String(error),
           );
         }
-        const [, repositoryError] =
+        const [repositoryRow, repositoryError] =
           await repositories.githubRepositoryRepository.upsert({
-            id: String(repository.id),
-            installationId: String(installation.id),
+            githubRepositoryId: String(repository.id),
+            installationId: installationRow.id,
             owner,
             name,
             fullName: repository.full_name,
@@ -333,8 +335,10 @@ export const githubOnboardingExposedService = createExposedService({
             workingDirectories,
             webhookId,
           });
-        if (repositoryError !== null) {
-          return result.internalServerError(repositoryError);
+        if (repositoryError !== null || repositoryRow === null) {
+          return result.internalServerError(
+            repositoryError ?? "Unable to store GitHub repository",
+          );
         }
         let pullRequestUrl: string;
         try {
@@ -351,7 +355,7 @@ export const githubOnboardingExposedService = createExposedService({
           );
         }
         results.push({
-          id: String(repository.id),
+          id: repositoryRow.id,
           owner,
           name,
           webhookId,

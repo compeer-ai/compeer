@@ -2,7 +2,12 @@ import { sql } from "drizzle-orm";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const githubInstallations = sqliteTable("github_installations", {
-  id: text("id").primaryKey(),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(function () {
+      return crypto.randomUUID();
+    }),
+  githubInstallationId: text("github_installation_id").notNull().unique(),
   accountId: text("account_id").notNull(),
   accountLogin: text("account_login").notNull(),
   accountType: text("account_type").notNull(),
@@ -15,7 +20,12 @@ export const githubInstallations = sqliteTable("github_installations", {
 });
 
 export const githubRepositories = sqliteTable("github_repositories", {
-  id: text("id").primaryKey(),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(function () {
+      return crypto.randomUUID();
+    }),
+  githubRepositoryId: text("github_repository_id").notNull().unique(),
   installationId: text("installation_id")
     .notNull()
     .references(function () {

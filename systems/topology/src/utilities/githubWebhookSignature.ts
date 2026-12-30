@@ -9,6 +9,17 @@ export const githubWebhookSignature = createUtility(
     secret: v.string(),
   }),
 )(async function ({ payload, signature, secret }, { result }) {
+  function timingSafeEqual(left: string, right: string): boolean {
+    if (left.length !== right.length) {
+      return false;
+    }
+    let difference = 0;
+    for (let index = 0; index < left.length; index += 1) {
+      difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+    }
+    return difference === 0;
+  }
+
   if (!signature.startsWith("sha256=")) {
     return result.ok(false);
   }
@@ -24,14 +35,3 @@ export const githubWebhookSignature = createUtility(
   const expected = `sha256=${Buffer.from(signed).toString("hex")}`;
   return result.ok(timingSafeEqual(expected, signature));
 });
-
-function timingSafeEqual(left: string, right: string): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  let difference = 0;
-  for (let index = 0; index < left.length; index += 1) {
-    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
-  }
-  return difference === 0;
-}

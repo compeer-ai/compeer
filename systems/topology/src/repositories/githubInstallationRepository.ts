@@ -19,9 +19,20 @@ export const githubInstallationRepository = inject({
           return result.ok(rows[0]);
         },
       ),
+      findByGithubId: query(
+        v.object({
+          githubInstallationId: v.pipe(v.string(), v.minLength(1)),
+        }),
+      )(async function ({ db, table }, { githubInstallationId }) {
+        const rows = await db
+          .select()
+          .from(table)
+          .where(eq(table.githubInstallationId, githubInstallationId));
+        return result.ok(rows[0]);
+      }),
       upsert: query(
         v.object({
-          id: v.pipe(v.string(), v.minLength(1)),
+          githubInstallationId: v.pipe(v.string(), v.minLength(1)),
           accountId: v.pipe(v.string(), v.minLength(1)),
           accountLogin: v.pipe(v.string(), v.minLength(1)),
           accountType: v.pipe(v.string(), v.minLength(1)),
@@ -30,7 +41,7 @@ export const githubInstallationRepository = inject({
         const rows = await db
           .select()
           .from(table)
-          .where(eq(table.id, input.id));
+          .where(eq(table.githubInstallationId, input.githubInstallationId));
         if (rows[0]) {
           const updated = await db
             .update(table)
@@ -40,7 +51,7 @@ export const githubInstallationRepository = inject({
               accountType: input.accountType,
               updatedAt: new Date(),
             })
-            .where(eq(table.id, input.id))
+            .where(eq(table.id, rows[0].id))
             .returning();
           return result.ok(updated[0]);
         }

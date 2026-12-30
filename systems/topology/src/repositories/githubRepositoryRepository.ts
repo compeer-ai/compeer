@@ -16,7 +16,10 @@ export const githubRepositoryRepository = inject({
       findByGithubId: query(
         v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
       )(async function ({ db, table }, { id }) {
-        const rows = await db.select().from(table).where(eq(table.id, id));
+        const rows = await db
+          .select()
+          .from(table)
+          .where(eq(table.githubRepositoryId, id));
         return result.ok(rows[0]);
       }),
       findByFullName: query(
@@ -30,7 +33,7 @@ export const githubRepositoryRepository = inject({
       }),
       upsert: query(
         v.object({
-          id: v.pipe(v.string(), v.minLength(1)),
+          githubRepositoryId: v.pipe(v.string(), v.minLength(1)),
           installationId: v.pipe(v.string(), v.minLength(1)),
           owner: v.pipe(v.string(), v.minLength(1)),
           name: v.pipe(v.string(), v.minLength(1)),
@@ -43,7 +46,7 @@ export const githubRepositoryRepository = inject({
         const rows = await db
           .select()
           .from(table)
-          .where(eq(table.id, input.id));
+          .where(eq(table.githubRepositoryId, input.githubRepositoryId));
         if (rows[0]) {
           const updated = await db
             .update(table)
@@ -57,7 +60,7 @@ export const githubRepositoryRepository = inject({
               webhookId: input.webhookId,
               updatedAt: new Date(),
             })
-            .where(eq(table.id, input.id))
+            .where(eq(table.id, rows[0].id))
             .returning();
           return result.ok(updated[0]);
         }

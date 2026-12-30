@@ -7,6 +7,7 @@ import {
   listPullRequestsForCommit,
 } from "@/clients/githubAppClient";
 import { githubWebhookMiddleware } from "@/middlewares/githubWebhookMiddleware";
+import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { topologySchema } from "@/schemas/topologySchema";
@@ -15,7 +16,7 @@ import { topologyComment } from "@/utilities/topologyComment";
 
 export const githubWebhookExposedService = createExposedService({
   middleware: [githubWebhookMiddleware],
-  repositories: { githubRepositoryRepository },
+  repositories: { githubInstallationRepository, githubRepositoryRepository },
   services: { githubConfigurationService },
   utilities: { topologyComment },
 })(function ({ layer, result }) {
@@ -73,6 +74,15 @@ export const githubWebhookExposedService = createExposedService({
       if (!repository) {
         return result.ok({ handled: false, commented: false });
       }
+      const [installation, installationError] =
+        await repositories.githubInstallationRepository.findById({
+          id: repository.installationId,
+        });
+      if (installationError !== null || !installation) {
+        return result.internalServerError(
+          installationError ?? "GitHub installation was not found",
+        );
+      }
       const [appId, appIdError] =
         await services.githubConfigurationService.retrieve({
           key: "GITHUB_APP_ID",
@@ -98,7 +108,7 @@ export const githubWebhookExposedService = createExposedService({
         token = await createGithubInstallationToken({
           appId,
           privateKey,
-          installationId: repository.installationId,
+          installationId: installation.githubInstallationId,
         });
         pullRequests = await listPullRequestsForCommit({
           token,

@@ -183,18 +183,31 @@ test("onboards a repository with working directories, webhook, and workflow PR",
       },
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      installationId: "123",
-      workingDirectories: ["apps/api", "packages/core"],
-      repositories: [
-        {
-          id: "42",
-          owner: "acme",
-          name: "app",
-          webhookId: "99",
-          pullRequestUrl: "https://github.com/acme/app/pull/1",
-        },
-      ],
+    const responseBody = (await response.json()) as {
+      installationId: string;
+      workingDirectories: string[];
+      repositories: {
+        id: string;
+        owner: string;
+        name: string;
+        webhookId: string;
+        pullRequestUrl: string;
+      }[];
+    };
+    expect(responseBody.installationId).toBe("123");
+    expect(responseBody.workingDirectories).toEqual([
+      "apps/api",
+      "packages/core",
+    ]);
+    expect(responseBody.repositories).toHaveLength(1);
+    expect(responseBody.repositories[0]!.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(responseBody.repositories[0]).toMatchObject({
+      owner: "acme",
+      name: "app",
+      webhookId: "99",
+      pullRequestUrl: "https://github.com/acme/app/pull/1",
     });
     const hookRequest = mock.requests.find(function (request) {
       return request.url.endsWith("/repos/acme/app/hooks");
@@ -225,26 +238,32 @@ test("onboards a repository with working directories, webhook, and workflow PR",
     expect(workflow).not.toContain("package.json");
     const installations = database.sqlite
       .prepare("SELECT * FROM github_installations")
-      .all() as { id: string; account_login: string }[];
+      .all() as {
+      id: string;
+      github_installation_id: string;
+      account_login: string;
+    }[];
     expect(installations).toHaveLength(1);
     expect(installations[0]).toMatchObject({
-      id: "123",
+      github_installation_id: "123",
       account_login: "acme",
     });
     const repositories = database.sqlite
       .prepare("SELECT * FROM github_repositories")
       .all() as {
       id: string;
+      github_repository_id: string;
       installation_id: string;
       working_directories: string;
       webhook_id: string;
     }[];
     expect(repositories).toHaveLength(1);
     expect(repositories[0]).toMatchObject({
-      id: "42",
-      installation_id: "123",
+      github_repository_id: "42",
+      installation_id: installations[0]!.id,
       webhook_id: "99",
     });
+    expect(repositories[0]!.id).toBe(responseBody.repositories[0]!.id);
     expect(JSON.parse(repositories[0]!.working_directories)).toEqual([
       "apps/api",
       "packages/core",
@@ -257,10 +276,10 @@ test("onboards a repository with working directories, webhook, and workflow PR",
 test("comments a cloud link when the webhook topology matches the latest revision", async function () {
   const database = createDatabase();
   database.exec(
-    "INSERT INTO github_installations (id, account_id, account_login, account_type) VALUES ('123', '1', 'acme', 'Organization')",
+    "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('42', '123', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
   );
   const privateKey = createPrivateKey();
   const topology = JSON.stringify({
@@ -368,10 +387,10 @@ test("comments a cloud link when the webhook topology matches the latest revisio
 test("comments when topology is missing or does not match the latest revision", async function () {
   const database = createDatabase();
   database.exec(
-    "INSERT INTO github_installations (id, account_id, account_login, account_type) VALUES ('123', '1', 'acme', 'Organization')",
+    "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('42', '123', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories, webhook_id) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]', '99')",
   );
   const privateKey = createPrivateKey();
   const comments: string[] = [];

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "deed7646-e11c-491f-ae49-b62b618bd9a1",
+  "id": "08e26129-201b-4dce-bd54-bda4a756f422",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "github_installations": {
@@ -11,6 +11,13 @@
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "github_installation_id": {
+          "name": "github_installation_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -52,7 +59,13 @@
           "default": "(unixepoch() * 1000)"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "github_installations_github_installation_id_unique": {
+          "name": "github_installations_github_installation_id_unique",
+          "columns": ["github_installation_id"],
+          "isUnique": true
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -65,6 +78,13 @@
           "name": "id",
           "type": "text",
           "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "github_repository_id": {
+          "name": "github_repository_id",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -135,6 +155,11 @@
         }
       },
       "indexes": {
+        "github_repositories_github_repository_id_unique": {
+          "name": "github_repositories_github_repository_id_unique",
+          "columns": ["github_repository_id"],
+          "isUnique": true
+        },
         "github_repositories_full_name_unique": {
           "name": "github_repositories_full_name_unique",
           "columns": ["full_name"],
