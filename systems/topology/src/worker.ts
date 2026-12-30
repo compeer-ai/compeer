@@ -6,6 +6,7 @@ import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { githubOnboardingExposedService } from "@/services/githubOnboardingExposedService";
 import { githubWebhookExposedService } from "@/services/githubWebhookExposedService";
 import { introspectionExposedService } from "@/services/introspectionExposedService";
+import { topologyExposedService } from "@/services/topologyExposedService";
 
 type WorkerEnvironment = {
   INTROSPECTIONS?: IntrospectionStorage;
@@ -19,6 +20,7 @@ export default {
         githubOnboardingExposedService,
         githubWebhookExposedService,
         introspectionExposedService,
+        topologyExposedService,
       },
       {
         context: async function (request) {
