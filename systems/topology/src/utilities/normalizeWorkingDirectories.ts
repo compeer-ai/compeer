@@ -14,7 +14,10 @@ export const normalizeWorkingDirectories = createUtility(
       .trim()
       .replace(/^\.\/+/, "")
       .replace(/\/+$/, "");
-    const finalValue = value === "" ? "." : value;
+    let finalValue = value;
+    if (finalValue === "") {
+      finalValue = ".";
+    }
     if (!seen.has(finalValue)) {
       seen.add(finalValue);
       normalized.push(finalValue);
