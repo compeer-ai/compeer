@@ -122,7 +122,7 @@ function describeValibotType(schema: unknown): string | undefined {
   return shape.type;
 }
 
-function getValibotDescription(schema: unknown): string | undefined {
+function deriveValibotDescription(schema: unknown): string | undefined {
   if (schema === null || typeof schema !== "object") {
     return undefined;
   }
@@ -132,14 +132,14 @@ function getValibotDescription(schema: unknown): string | undefined {
   }
   const shape = schema as ValibotSchemaShape;
   if (shape.wrapped) {
-    const wrappedDescription = getValibotDescription(shape.wrapped);
+    const wrappedDescription = deriveValibotDescription(shape.wrapped);
     if (wrappedDescription !== undefined) {
       return wrappedDescription;
     }
   }
   if (shape.pipe) {
     for (const item of shape.pipe) {
-      const pipeDescription = getValibotDescription(item);
+      const pipeDescription = deriveValibotDescription(item);
       if (pipeDescription !== undefined) {
         return pipeDescription;
       }
@@ -195,7 +195,7 @@ function createOptionInfo(
   valibotSchema: unknown,
 ): OptionInfo {
   const flag = toFlag(key);
-  const valibotDescription = getValibotDescription(valibotSchema);
+  const valibotDescription = deriveValibotDescription(valibotSchema);
   let description = property.description;
   if (description === undefined) {
     description = valibotDescription;
