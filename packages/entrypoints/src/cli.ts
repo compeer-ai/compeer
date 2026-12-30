@@ -72,11 +72,6 @@ export type CLIProgram = {
   helpInformation: () => string;
 };
 
-const CAMEL_CASE_BOUNDARY_PATTERN = /([a-z0-9])([A-Z])/g;
-const CLI_FLAG_PATTERN = /^[a-z][a-z0-9-]*$/;
-const EXECUTABLE_PATTERN = /(?:^|[\\/])(?:node|bun)(?:\.exe)?$/;
-const SCRIPT_EXTENSION_PATTERN = /\.[cm]?[jt]sx?$/;
-const PATH_SEPARATOR_PATTERN = /[\\/]/;
 const WRAPPER_SCHEMA_TYPES = new Set([
   "optional",
   "exactOptional",
@@ -89,8 +84,10 @@ const WRAPPER_SCHEMA_TYPES = new Set([
 ]);
 
 function toFlag(key: string): string {
-  const flag = key.replace(CAMEL_CASE_BOUNDARY_PATTERN, "$1-$2").toLowerCase();
-  if (!CLI_FLAG_PATTERN.test(flag) || flag === "help") {
+  const camelCaseBoundaryPattern = /([a-z0-9])([A-Z])/g;
+  const cliFlagPattern = /^[a-z][a-z0-9-]*$/;
+  const flag = key.replace(camelCaseBoundaryPattern, "$1-$2").toLowerCase();
+  if (!cliFlagPattern.test(flag) || flag === "help") {
     throw new Error(`Cannot expose input field ${key} as a CLI option.`);
   }
   return flag;
@@ -436,19 +433,22 @@ function looksLikeExecutable(value: string | undefined): boolean {
   if (value === undefined) {
     return false;
   }
-  return EXECUTABLE_PATTERN.test(value);
+  const executablePattern = /(?:^|[\\/])(?:node|bun)(?:\.exe)?$/;
+  return executablePattern.test(value);
 }
 
 function getProgramName(path: string | undefined): string {
   if (path === undefined) {
     return "cli";
   }
-  const parts = path.split(PATH_SEPARATOR_PATTERN);
+  const pathSeparatorPattern = /[\\/]/;
+  const scriptExtensionPattern = /\.[cm]?[jt]sx?$/;
+  const parts = path.split(pathSeparatorPattern);
   const lastPart = parts[parts.length - 1];
   if (lastPart === undefined || lastPart === "") {
     return "cli";
   }
-  const stripped = lastPart.replace(SCRIPT_EXTENSION_PATTERN, "");
+  const stripped = lastPart.replace(scriptExtensionPattern, "");
   if (stripped === "") {
     return "cli";
   }
