@@ -2,15 +2,7 @@ import { createClient, type ExternalResult } from "@compeer-ai/framework";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
 
-const github = createClient({
-  baseUrl: new URL("https://api.github.com/"),
-})(function ({ request }) {
-  return {
-    get: request.get,
-    post: request.post,
-    patch: request.patch,
-  };
-});
+const githubApiBaseUrl = new URL("https://api.github.com/");
 
 const githubRepositorySchema = v.object({
   id: v.number(),
@@ -95,20 +87,27 @@ export async function getGithubInstallation({
   privateKey: string;
   installationId: string;
 }): Promise<GithubInstallation> {
-  const jwt = await createGithubAppJwt({ appId, privateKey });
-  return assertGithubResult(
-    await github.get({
-      path: `app/installations/${encodeURIComponent(installationId)}`,
-      input: null,
-      output: v.object({
-        id: v.number(),
-        account: v.object({
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      getInstallation: request.get({
+        path: `app/installations/${encodeURIComponent(installationId)}`,
+        input: null,
+        output: v.object({
           id: v.number(),
-          login: v.string(),
-          type: v.string(),
+          account: v.object({
+            id: v.number(),
+            login: v.string(),
+            type: v.string(),
+          }),
         }),
       }),
-    })({ headers: githubHeaders(jwt) }),
+    };
+  });
+  const jwt = await createGithubAppJwt({ appId, privateKey });
+  return assertGithubResult(
+    await client.getInstallation({ headers: githubHeaders(jwt) }),
     "get installation",
   );
 }
@@ -122,13 +121,20 @@ export async function createGithubInstallationToken({
   privateKey: string;
   installationId: string;
 }): Promise<string> {
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createAccessToken: request.post({
+        path: `app/installations/${encodeURIComponent(installationId)}/access_tokens`,
+        input: null,
+        output: v.object({ token: v.string() }),
+      }),
+    };
+  });
   const jwt = await createGithubAppJwt({ appId, privateKey });
   const response = assertGithubResult(
-    await github.post({
-      path: `app/installations/${encodeURIComponent(installationId)}/access_tokens`,
-      input: null,
-      output: v.object({ token: v.string() }),
-    })({ headers: githubHeaders(jwt) }),
+    await client.createAccessToken({ headers: githubHeaders(jwt) }),
     "create installation token",
   );
   return response.token;
@@ -137,12 +143,22 @@ export async function createGithubInstallationToken({
 export async function listInstallationRepositories(
   token: string,
 ): Promise<GithubRepository[]> {
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      listRepositories: request.get({
+        path: "installation/repositories",
+        input: v.object({ per_page: v.number() }),
+        output: v.object({ repositories: v.array(githubRepositorySchema) }),
+      }),
+    };
+  });
   const response = assertGithubResult(
-    await github.get({
-      path: "installation/repositories",
-      input: v.object({ per_page: v.number() }),
-      output: v.object({ repositories: v.array(githubRepositorySchema) }),
-    })({ per_page: 100 }, { headers: githubHeaders(token) }),
+    await client.listRepositories(
+      { per_page: 100 },
+      { headers: githubHeaders(token) },
+    ),
     "list installation repositories",
   );
   return response.repositories;
@@ -157,12 +173,19 @@ export async function getRepository({
   owner: string;
   name: string;
 }): Promise<GithubRepository> {
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      getRepository: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+        input: null,
+        output: githubRepositorySchema,
+      }),
+    };
+  });
   return assertGithubResult(
-    await github.get({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
-      input: null,
-      output: githubRepositorySchema,
-    })({ headers: githubHeaders(token) }),
+    await client.getRepository({ headers: githubHeaders(token) }),
     "get repository",
   );
 }
@@ -180,22 +203,29 @@ export async function createRepositoryWebhook({
   url: string;
   secret: string;
 }): Promise<{ id: number }> {
-  return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks`,
-      input: v.object({
-        name: v.string(),
-        active: v.boolean(),
-        events: v.array(v.string()),
-        config: v.object({
-          url: v.string(),
-          content_type: v.string(),
-          secret: v.string(),
-          insecure_ssl: v.string(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createWebhook: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks`,
+        input: v.object({
+          name: v.string(),
+          active: v.boolean(),
+          events: v.array(v.string()),
+          config: v.object({
+            url: v.string(),
+            content_type: v.string(),
+            secret: v.string(),
+            insecure_ssl: v.string(),
+          }),
         }),
+        output: githubHookSchema,
       }),
-      output: githubHookSchema,
-    })(
+    };
+  });
+  return assertGithubResult(
+    await client.createWebhook(
       {
         name: "web",
         active: true,
@@ -228,21 +258,28 @@ export async function updateRepositoryWebhook({
   url: string;
   secret: string;
 }): Promise<{ id: number }> {
-  return assertGithubResult(
-    await github.patch({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks/${encodeURIComponent(webhookId)}`,
-      input: v.object({
-        active: v.boolean(),
-        events: v.array(v.string()),
-        config: v.object({
-          url: v.string(),
-          content_type: v.string(),
-          secret: v.string(),
-          insecure_ssl: v.string(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      updateWebhook: request.patch({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/hooks/${encodeURIComponent(webhookId)}`,
+        input: v.object({
+          active: v.boolean(),
+          events: v.array(v.string()),
+          config: v.object({
+            url: v.string(),
+            content_type: v.string(),
+            secret: v.string(),
+            insecure_ssl: v.string(),
+          }),
         }),
+        output: githubHookSchema,
       }),
-      output: githubHookSchema,
-    })(
+    };
+  });
+  return assertGithubResult(
+    await client.updateWebhook(
       {
         active: true,
         events: ["push"],
@@ -278,15 +315,25 @@ export async function getRepositoryFileContent({
       return encodeURIComponent(segment);
     })
     .join("/");
-  const [data, error] = await github.get({
-    path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodedPath}`,
-    input: v.object({ ref: v.string() }),
-    output: v.object({
-      type: v.optional(v.string()),
-      content: v.optional(v.string()),
-      encoding: v.optional(v.string()),
-    }),
-  })({ ref }, { headers: githubHeaders(token) });
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      getContent: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodedPath}`,
+        input: v.object({ ref: v.string() }),
+        output: v.object({
+          type: v.optional(v.string()),
+          content: v.optional(v.string()),
+          encoding: v.optional(v.string()),
+        }),
+      }),
+    };
+  });
+  const [data, error] = await client.getContent(
+    { ref },
+    { headers: githubHeaders(token) },
+  );
   if (error !== null) {
     if (error.status === 404) {
       return null;
@@ -310,12 +357,22 @@ export async function listPullRequestsForCommit({
   name: string;
   sha: string;
 }): Promise<GithubPullRequest[]> {
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      listPullRequests: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits/${encodeURIComponent(sha)}/pulls`,
+        input: v.object({ per_page: v.number() }),
+        output: v.string(),
+      }),
+    };
+  });
   const response = assertGithubResult(
-    await github.get({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits/${encodeURIComponent(sha)}/pulls`,
-      input: v.object({ per_page: v.number() }),
-      output: v.string(),
-    })({ per_page: 100 }, { headers: githubHeaders(token) }),
+    await client.listPullRequests(
+      { per_page: 100 },
+      { headers: githubHeaders(token) },
+    ),
     "list pull requests for commit",
   );
   return parseGithubPullRequests(response);
@@ -334,15 +391,22 @@ export async function createIssueComment({
   issueNumber: number;
   body: string;
 }): Promise<{ id: number; html_url: string }> {
-  return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues/${issueNumber}/comments`,
-      input: v.object({ body: v.string() }),
-      output: v.object({
-        id: v.number(),
-        html_url: v.string(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createComment: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues/${issueNumber}/comments`,
+        input: v.object({ body: v.string() }),
+        output: v.object({
+          id: v.number(),
+          html_url: v.string(),
+        }),
       }),
-    })({ body }, { headers: githubHeaders(token) }),
+    };
+  });
+  return assertGithubResult(
+    await client.createComment({ body }, { headers: githubHeaders(token) }),
     "create issue comment",
   );
 }
@@ -364,16 +428,25 @@ export async function getGitRef({
       return encodeURIComponent(segment);
     })
     .join("/");
-  const [data, error] = await github.get({
-    path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/ref/${encodedRef}`,
-    input: null,
-    output: v.object({
-      ref: v.string(),
-      object: v.object({
-        sha: v.string(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      getRef: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/ref/${encodedRef}`,
+        input: null,
+        output: v.object({
+          ref: v.string(),
+          object: v.object({
+            sha: v.string(),
+          }),
+        }),
       }),
-    }),
-  })({ headers: githubHeaders(token) });
+    };
+  });
+  const [data, error] = await client.getRef({
+    headers: githubHeaders(token),
+  });
   if (error !== null) {
     if (error.status === 404) {
       return null;
@@ -394,17 +467,24 @@ export async function getGitCommit({
   name: string;
   sha: string;
 }): Promise<GithubCommit> {
-  return assertGithubResult(
-    await github.get({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits/${encodeURIComponent(sha)}`,
-      input: null,
-      output: v.object({
-        sha: v.string(),
-        tree: v.object({
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      getCommit: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits/${encodeURIComponent(sha)}`,
+        input: null,
+        output: v.object({
           sha: v.string(),
+          tree: v.object({
+            sha: v.string(),
+          }),
         }),
       }),
-    })({ headers: githubHeaders(token) }),
+    };
+  });
+  return assertGithubResult(
+    await client.getCommit({ headers: githubHeaders(token) }),
     "get git commit",
   );
 }
@@ -422,22 +502,29 @@ export async function createGitTree({
   baseTree: string;
   files: { path: string; content: string }[];
 }): Promise<{ sha: string }> {
-  return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/trees`,
-      input: v.object({
-        base_tree: v.string(),
-        tree: v.array(
-          v.object({
-            path: v.string(),
-            mode: v.string(),
-            type: v.string(),
-            content: v.string(),
-          }),
-        ),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createTree: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/trees`,
+        input: v.object({
+          base_tree: v.string(),
+          tree: v.array(
+            v.object({
+              path: v.string(),
+              mode: v.string(),
+              type: v.string(),
+              content: v.string(),
+            }),
+          ),
+        }),
+        output: v.object({ sha: v.string() }),
       }),
-      output: v.object({ sha: v.string() }),
-    })(
+    };
+  });
+  return assertGithubResult(
+    await client.createTree(
       {
         base_tree: baseTree,
         tree: files.map(function (file) {
@@ -470,16 +557,23 @@ export async function createGitCommit({
   tree: string;
   parents: string[];
 }): Promise<{ sha: string }> {
-  return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits`,
-      input: v.object({
-        message: v.string(),
-        tree: v.string(),
-        parents: v.array(v.string()),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createCommit: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits`,
+        input: v.object({
+          message: v.string(),
+          tree: v.string(),
+          parents: v.array(v.string()),
+        }),
+        output: v.object({ sha: v.string() }),
       }),
-      output: v.object({ sha: v.string() }),
-    })(
+    };
+  });
+  return assertGithubResult(
+    await client.createCommit(
       {
         message,
         tree,
@@ -504,15 +598,22 @@ export async function createGitRef({
   branch: string;
   sha: string;
 }): Promise<unknown> {
-  return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs`,
-      input: v.object({
-        ref: v.string(),
-        sha: v.string(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createRef: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs`,
+        input: v.object({
+          ref: v.string(),
+          sha: v.string(),
+        }),
+        output: v.object({ ref: v.string() }),
       }),
-      output: v.object({ ref: v.string() }),
-    })(
+    };
+  });
+  return assertGithubResult(
+    await client.createRef(
       {
         ref: `refs/heads/${branch}`,
         sha,
@@ -542,12 +643,22 @@ export async function updateGitRef({
       return encodeURIComponent(segment);
     })
     .join("/");
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      updateRef: request.patch({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs/heads/${encodedBranch}`,
+        input: v.object({ sha: v.string(), force: v.boolean() }),
+        output: v.object({ ref: v.string() }),
+      }),
+    };
+  });
   return assertGithubResult(
-    await github.patch({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/refs/heads/${encodedBranch}`,
-      input: v.object({ sha: v.string(), force: v.boolean() }),
-      output: v.object({ ref: v.string() }),
-    })({ sha, force: true }, { headers: githubHeaders(token) }),
+    await client.updateRef(
+      { sha, force: true },
+      { headers: githubHeaders(token) },
+    ),
     "update git ref",
   );
 }
@@ -563,16 +674,23 @@ export async function listPullRequestsForHead({
   name: string;
   branch: string;
 }): Promise<GithubPullRequest[]> {
-  const response = assertGithubResult(
-    await github.get({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
-      input: v.object({
-        state: v.string(),
-        head: v.string(),
-        per_page: v.number(),
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      listPullRequests: request.get({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
+        input: v.object({
+          state: v.string(),
+          head: v.string(),
+          per_page: v.number(),
+        }),
+        output: v.string(),
       }),
-      output: v.string(),
-    })(
+    };
+  });
+  const response = assertGithubResult(
+    await client.listPullRequests(
       { state: "open", head: `${owner}:${branch}`, per_page: 100 },
       { headers: githubHeaders(token) },
     ),
@@ -598,20 +716,27 @@ export async function createPullRequest({
   base: string;
   body: string;
 }): Promise<{ number: number; html_url: string }> {
+  const client = createClient({ baseUrl: githubApiBaseUrl })(function ({
+    request,
+  }) {
+    return {
+      createPullRequest: request.post({
+        path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
+        input: v.object({
+          title: v.string(),
+          head: v.string(),
+          base: v.string(),
+          body: v.string(),
+        }),
+        output: v.object({
+          number: v.number(),
+          html_url: v.string(),
+        }),
+      }),
+    };
+  });
   return assertGithubResult(
-    await github.post({
-      path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/pulls`,
-      input: v.object({
-        title: v.string(),
-        head: v.string(),
-        base: v.string(),
-        body: v.string(),
-      }),
-      output: v.object({
-        number: v.number(),
-        html_url: v.string(),
-      }),
-    })(
+    await client.createPullRequest(
       {
         title,
         head,
