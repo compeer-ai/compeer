@@ -3,7 +3,7 @@ import * as v from "valibot";
 import {
   createGithubInstallationToken,
   createIssueComment,
-  getRepositoryFileContent,
+  readRepositoryFileContent,
   listPullRequestsForCommit,
 } from "@/clients/githubAppClient";
 import { githubWebhookMiddleware } from "@/middlewares/githubWebhookMiddleware";
@@ -119,7 +119,7 @@ export const githubWebhookExposedService = createExposedService({
         if (pullRequests.length === 0) {
           return result.ok({ handled: true, commented: false });
         }
-        topologyContent = await getRepositoryFileContent({
+        topologyContent = await readRepositoryFileContent({
           token,
           owner: repository.owner,
           name: repository.name,

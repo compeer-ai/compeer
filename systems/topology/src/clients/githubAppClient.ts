@@ -78,7 +78,7 @@ export async function createGithubAppJwt({
   return `${unsignedToken}.${base64UrlEncodeBytes(new Uint8Array(signature))}`;
 }
 
-export async function getGithubInstallation({
+export async function readGithubInstallation({
   appId,
   privateKey,
   installationId,
@@ -91,7 +91,7 @@ export async function getGithubInstallation({
     request,
   }) {
     return {
-      getInstallation: request.get({
+      readInstallation: request.get({
         path: `app/installations/${encodeURIComponent(installationId)}`,
         input: null,
         output: v.object({
@@ -107,7 +107,7 @@ export async function getGithubInstallation({
   });
   const jwt = await createGithubAppJwt({ appId, privateKey });
   return assertGithubResult(
-    await client.getInstallation({ headers: githubHeaders(jwt) }),
+    await client.readInstallation({ headers: githubHeaders(jwt) }),
     "get installation",
   );
 }
@@ -164,7 +164,7 @@ export async function listInstallationRepositories(
   return response.repositories;
 }
 
-export async function getRepository({
+export async function readRepository({
   token,
   owner,
   name,
@@ -177,7 +177,7 @@ export async function getRepository({
     request,
   }) {
     return {
-      getRepository: request.get({
+      readRepository: request.get({
         path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
         input: null,
         output: githubRepositorySchema,
@@ -185,7 +185,7 @@ export async function getRepository({
     };
   });
   return assertGithubResult(
-    await client.getRepository({ headers: githubHeaders(token) }),
+    await client.readRepository({ headers: githubHeaders(token) }),
     "get repository",
   );
 }
@@ -296,7 +296,7 @@ export async function updateRepositoryWebhook({
   );
 }
 
-export async function getRepositoryFileContent({
+export async function readRepositoryFileContent({
   token,
   owner,
   name,
@@ -319,7 +319,7 @@ export async function getRepositoryFileContent({
     request,
   }) {
     return {
-      getContent: request.get({
+      readContent: request.get({
         path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/contents/${encodedPath}`,
         input: v.object({ ref: v.string() }),
         output: v.object({
@@ -330,7 +330,7 @@ export async function getRepositoryFileContent({
       }),
     };
   });
-  const [data, error] = await client.getContent(
+  const [data, error] = await client.readContent(
     { ref },
     { headers: githubHeaders(token) },
   );
@@ -411,7 +411,7 @@ export async function createIssueComment({
   );
 }
 
-export async function getGitRef({
+export async function readGitRef({
   token,
   owner,
   name,
@@ -432,7 +432,7 @@ export async function getGitRef({
     request,
   }) {
     return {
-      getRef: request.get({
+      readRef: request.get({
         path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/ref/${encodedRef}`,
         input: null,
         output: v.object({
@@ -444,7 +444,7 @@ export async function getGitRef({
       }),
     };
   });
-  const [data, error] = await client.getRef({
+  const [data, error] = await client.readRef({
     headers: githubHeaders(token),
   });
   if (error !== null) {
@@ -456,7 +456,7 @@ export async function getGitRef({
   return data;
 }
 
-export async function getGitCommit({
+export async function readGitCommit({
   token,
   owner,
   name,
@@ -471,7 +471,7 @@ export async function getGitCommit({
     request,
   }) {
     return {
-      getCommit: request.get({
+      readCommit: request.get({
         path: `repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/git/commits/${encodeURIComponent(sha)}`,
         input: null,
         output: v.object({
@@ -484,7 +484,7 @@ export async function getGitCommit({
     };
   });
   return assertGithubResult(
-    await client.getCommit({ headers: githubHeaders(token) }),
+    await client.readCommit({ headers: githubHeaders(token) }),
     "get git commit",
   );
 }

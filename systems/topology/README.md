@@ -29,7 +29,7 @@ Configure these environment variables on the Worker:
 
 ### Onboarding
 
-- `POST /githubOnboardingExposedService/getInstallUrl` returns the GitHub App
+- `POST /githubOnboardingExposedService/readInstallUrl` returns the GitHub App
   installation URL.
 - `POST /githubOnboardingExposedService/onboard` accepts:
 

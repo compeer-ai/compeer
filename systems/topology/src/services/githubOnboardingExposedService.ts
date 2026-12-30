@@ -7,9 +7,9 @@ import {
   createGithubInstallationToken,
   createPullRequest,
   createRepositoryWebhook,
-  getGitCommit,
-  getGitRef,
-  getGithubInstallation,
+  readGitCommit,
+  readGitRef,
+  readGithubInstallation,
   type GithubInstallation,
   type GithubRepository,
   listInstallationRepositories,
@@ -46,7 +46,7 @@ export const githubOnboardingExposedService = createExposedService({
     workflow: string;
   }): Promise<string> {
     const branch = "compeer/onboarding";
-    const defaultRef = await getGitRef({
+    const defaultRef = await readGitRef({
       token,
       owner,
       name,
@@ -55,14 +55,14 @@ export const githubOnboardingExposedService = createExposedService({
     if (defaultRef === null) {
       throw new Error(`Default branch "${defaultBranch}" was not found`);
     }
-    const existingBranch = await getGitRef({
+    const existingBranch = await readGitRef({
       token,
       owner,
       name,
       ref: `heads/${branch}`,
     });
     const parentSha = existingBranch?.object.sha ?? defaultRef.object.sha;
-    const parentCommit = await getGitCommit({
+    const parentCommit = await readGitCommit({
       token,
       owner,
       name,
@@ -128,7 +128,7 @@ export const githubOnboardingExposedService = createExposedService({
   }
 
   return {
-    getInstallUrl: layer({
+    readInstallUrl: layer({
       input: v.object({}),
       output: v.object({ url: v.string() }),
     })(async function (_input, { services }) {
@@ -235,7 +235,7 @@ export const githubOnboardingExposedService = createExposedService({
       let token: string;
       let installationRepositories: GithubRepository[];
       try {
-        installation = await getGithubInstallation({
+        installation = await readGithubInstallation({
           appId,
           privateKey,
           installationId: input.installationId,
