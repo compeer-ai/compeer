@@ -8,12 +8,11 @@ import * as v from "valibot";
 import { databaseContextSchema } from "@/schemas/databaseContextSchema";
 import { githubRepositories } from "@/tables";
 
-const repositorySchemas = createRepositorySchemas(githubRepositories);
-
 export const githubRepositoryRepository = inject({
   context: databaseContextSchema,
 })(function ({ context }) {
   const db = context.require("db");
+  const repositorySchemas = createRepositorySchemas(githubRepositories);
   return createRepository({ table: githubRepositories, db })(function ({
     query,
     result,

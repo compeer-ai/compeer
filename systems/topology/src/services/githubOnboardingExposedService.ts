@@ -17,21 +17,6 @@ export const githubOnboardingExposedService = createExposedService({
   services: { githubConfigurationService, githubService },
   utilities: { normalizeWorkingDirectories, onboardingWorkflow },
 })(function ({ layer, result }) {
-  function formatGithubError(error: unknown, fallback: string): string {
-    if (error === null || error === undefined) {
-      return fallback;
-    }
-    if (typeof error === "object" && "status" in error && "error" in error) {
-      const external = error as { status: number | null; error: unknown };
-      const detail =
-        typeof external.error === "string"
-          ? external.error
-          : JSON.stringify(external.error);
-      return `${fallback} (${external.status ?? "network"}): ${detail}`;
-    }
-    return `${fallback}: ${typeof error === "string" ? error : JSON.stringify(error)}`;
-  }
-
   function isNotFoundError(error: unknown): boolean {
     return (
       typeof error === "object" &&
@@ -97,7 +82,7 @@ export const githubOnboardingExposedService = createExposedService({
         name: string;
         defaultBranch: string;
         workflow: string;
-      }): Promise<Result<string, string>> {
+      }): Promise<Result<string, unknown>> {
         const branch = "compeer/onboarding";
         const [defaultRef, defaultRefError] =
           await services.githubService.readGitRef({
@@ -113,7 +98,7 @@ export const githubOnboardingExposedService = createExposedService({
             );
           }
           return result.error(
-            formatGithubError(defaultRefError, "Unable to read default branch"),
+            defaultRefError ?? "Unable to read default branch",
           );
         }
         const [existingBranch, existingBranchError] =
@@ -128,10 +113,7 @@ export const githubOnboardingExposedService = createExposedService({
           !isNotFoundError(existingBranchError)
         ) {
           return result.error(
-            formatGithubError(
-              existingBranchError,
-              "Unable to read existing onboarding branch",
-            ),
+            existingBranchError ?? "Unable to read existing onboarding branch",
           );
         }
         const existingBranchRef =
@@ -147,10 +129,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
         if (parentCommitError !== null || parentCommit === null) {
           return result.error(
-            formatGithubError(
-              parentCommitError,
-              "Unable to read parent commit",
-            ),
+            parentCommitError ?? "Unable to read parent commit",
           );
         }
         const [tree, treeError] = await services.githubService.createGitTree({
@@ -167,9 +146,7 @@ export const githubOnboardingExposedService = createExposedService({
           ],
         });
         if (treeError !== null || tree === null) {
-          return result.error(
-            formatGithubError(treeError, "Unable to create git tree"),
-          );
+          return result.error(treeError ?? "Unable to create git tree");
         }
         const [commit, commitError] =
           await services.githubService.createGitCommit({
@@ -181,9 +158,7 @@ export const githubOnboardingExposedService = createExposedService({
             parents: [parentSha],
           });
         if (commitError !== null || commit === null) {
-          return result.error(
-            formatGithubError(commitError, "Unable to create git commit"),
-          );
+          return result.error(commitError ?? "Unable to create git commit");
         }
         if (existingBranchRef !== null) {
           const [, updateError] = await services.githubService.updateGitRef({
@@ -195,10 +170,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
           if (updateError !== null) {
             return result.error(
-              formatGithubError(
-                updateError,
-                "Unable to update onboarding branch",
-              ),
+              updateError ?? "Unable to update onboarding branch",
             );
           }
         } else {
@@ -211,10 +183,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
           if (createRefError !== null) {
             return result.error(
-              formatGithubError(
-                createRefError,
-                "Unable to create onboarding branch",
-              ),
+              createRefError ?? "Unable to create onboarding branch",
             );
           }
         }
@@ -227,10 +196,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
         if (pullRequestsError !== null || existingPullRequests === null) {
           return result.error(
-            formatGithubError(
-              pullRequestsError,
-              "Unable to read onboarding pull requests",
-            ),
+            pullRequestsError ?? "Unable to read onboarding pull requests",
           );
         }
         const [existingPullRequest] = existingPullRequests;
@@ -249,10 +215,7 @@ export const githubOnboardingExposedService = createExposedService({
           });
         if (pullRequestError !== null || pullRequest === null) {
           return result.error(
-            formatGithubError(
-              pullRequestError,
-              "Unable to create pull request",
-            ),
+            pullRequestError ?? "Unable to create pull request",
           );
         }
         return result.ok(pullRequest.html_url);
@@ -312,10 +275,7 @@ export const githubOnboardingExposedService = createExposedService({
         });
       if (installationError !== null || installation === null) {
         return result.badGateway(
-          formatGithubError(
-            installationError,
-            "Unable to read GitHub installation",
-          ),
+          installationError ?? "Unable to read GitHub installation",
         );
       }
       const [token, tokenError] =
@@ -326,17 +286,14 @@ export const githubOnboardingExposedService = createExposedService({
         });
       if (tokenError !== null || token === null) {
         return result.badGateway(
-          formatGithubError(tokenError, "Unable to create installation token"),
+          tokenError ?? "Unable to create installation token",
         );
       }
       const [installationRepositories, repositoriesError] =
         await services.githubService.readAllInstallationRepositories({ token });
       if (repositoriesError !== null || installationRepositories === null) {
         return result.badGateway(
-          formatGithubError(
-            repositoriesError,
-            "Unable to read installation repositories",
-          ),
+          repositoriesError ?? "Unable to read installation repositories",
         );
       }
       const selectedRepositories: GithubRepository[] = [];

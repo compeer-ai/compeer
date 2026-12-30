@@ -15,21 +15,6 @@ export const githubWebhookExposedService = createExposedService({
   services: { githubConfigurationService, githubService },
   utilities: { topologyComment },
 })(function ({ layer, result }) {
-  function formatGithubError(error: unknown, fallback: string): string {
-    if (error === null || error === undefined) {
-      return fallback;
-    }
-    if (typeof error === "object" && "status" in error && "error" in error) {
-      const external = error as { status: number | null; error: unknown };
-      const detail =
-        typeof external.error === "string"
-          ? external.error
-          : JSON.stringify(external.error);
-      return `${fallback} (${external.status ?? "network"}): ${detail}`;
-    }
-    return `${fallback}: ${typeof error === "string" ? error : JSON.stringify(error)}`;
-  }
-
   return {
     handle: layer({
       input: v.object({
@@ -115,7 +100,7 @@ export const githubWebhookExposedService = createExposedService({
         });
       if (tokenError !== null || token === null) {
         return result.badGateway(
-          formatGithubError(tokenError, "Unable to create installation token"),
+          tokenError ?? "Unable to create installation token",
         );
       }
       let commentBody: string | null = null;
@@ -151,10 +136,7 @@ export const githubWebhookExposedService = createExposedService({
         });
       if (commentCreationError !== null) {
         return result.badGateway(
-          formatGithubError(
-            commentCreationError,
-            "Unable to create issue comment",
-          ),
+          commentCreationError ?? "Unable to create issue comment",
         );
       }
       return result.ok({ handled: true, commented: true });

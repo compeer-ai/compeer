@@ -2,6 +2,9 @@ import { createUtility } from "@compeer-ai/framework";
 import * as v from "valibot";
 import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
 
+const leadingDotSlashPattern = /^\.\/+/;
+const trailingSlashPattern = /\/+$/;
+
 export const normalizeWorkingDirectories = createUtility(
   v.object({
     workingDirectories: workingDirectoriesSchema,
@@ -12,8 +15,8 @@ export const normalizeWorkingDirectories = createUtility(
   for (const directory of workingDirectories) {
     const value = directory
       .trim()
-      .replace(/^\.\/+/, "")
-      .replace(/\/+$/, "");
+      .replace(leadingDotSlashPattern, "")
+      .replace(trailingSlashPattern, "");
     let finalValue = value;
     if (finalValue === "") {
       finalValue = ".";
