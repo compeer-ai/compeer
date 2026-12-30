@@ -1,5 +1,10 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const githubInstallations = sqliteTable("github_installations", {
   id: text("id")
@@ -45,3 +50,33 @@ export const githubRepositories = sqliteTable("github_repositories", {
     .notNull()
     .default(sql`(unixepoch() * 1000)`),
 });
+
+export const topologies = sqliteTable(
+  "topologies",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(function () {
+        return crypto.randomUUID();
+      }),
+    owner: text("owner").notNull(),
+    name: text("name").notNull(),
+    revision: text("revision").notNull(),
+    topology: text("topology", { mode: "json" }).$type<unknown>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  function (table) {
+    return [
+      uniqueIndex("topologies_owner_name_revision_unique").on(
+        table.owner,
+        table.name,
+        table.revision,
+      ),
+    ];
+  },
+);

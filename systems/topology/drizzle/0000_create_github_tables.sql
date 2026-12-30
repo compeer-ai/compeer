@@ -24,4 +24,15 @@ CREATE TABLE `github_repositories` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `github_repositories_github_repository_id_unique` ON `github_repositories` (`github_repository_id`);--> statement-breakpoint
-CREATE UNIQUE INDEX `github_repositories_full_name_unique` ON `github_repositories` (`full_name`);
+CREATE UNIQUE INDEX `github_repositories_full_name_unique` ON `github_repositories` (`full_name`);--> statement-breakpoint
+CREATE TABLE `topologies` (
+	`id` text PRIMARY KEY NOT NULL,
+	`owner` text NOT NULL,
+	`name` text NOT NULL,
+	`revision` text NOT NULL,
+	`topology` text NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `topologies_owner_name_revision_unique` ON `topologies` (`owner`,`name`,`revision`);

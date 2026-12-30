@@ -3,15 +3,20 @@ import * as v from "valibot";
 import { githubOidcMiddleware } from "@/middlewares/githubOidcMiddleware";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
+import { topologyRepository } from "@/repositories/topologyRepository";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
-import { topologySchema } from "@/schemas/topologySchema";
+import { pullRequestTopologySchema } from "@/schemas/pullRequestTopologySchema";
 import { githubConfigurationService } from "@/services/githubConfigurationService";
 import { githubService } from "@/services/githubService";
 import { topologyComment } from "@/utilities/topologyComment";
 
 export const githubWebhookExposedService = createExposedService({
   middleware: [githubOidcMiddleware],
-  repositories: { githubInstallationRepository, githubRepositoryRepository },
+  repositories: {
+    githubInstallationRepository,
+    githubRepositoryRepository,
+    topologyRepository,
+  },
   services: { githubConfigurationService, githubService },
   utilities: { topologyComment },
 })(function ({ layer, result }) {
@@ -24,19 +29,7 @@ export const githubWebhookExposedService = createExposedService({
         }),
         pullRequestNumber: v.number(),
         headSha: v.pipe(v.string(), v.minLength(1)),
-        topology: v.optional(
-          v.nullable(
-            v.object({
-              revision: v.pipe(v.string(), v.minLength(1)),
-              workingDirectories: v.array(
-                v.object({
-                  workingDirectory: v.pipe(v.string(), v.minLength(1)),
-                  topology: topologySchema,
-                }),
-              ),
-            }),
-          ),
-        ),
+        topology: v.optional(v.nullable(pullRequestTopologySchema)),
       }),
       output: v.object({
         handled: v.boolean(),
@@ -64,6 +57,18 @@ export const githubWebhookExposedService = createExposedService({
       }
       if (!repository) {
         return result.ok({ handled: false, commented: false });
+      }
+      if (input.topology !== null && input.topology !== undefined) {
+        const [, storeTopologyError] =
+          await repositories.topologyRepository.upsert({
+            owner: repository.owner,
+            name: repository.name,
+            revision: input.topology.revision,
+            topology: input.topology,
+          });
+        if (storeTopologyError !== null) {
+          return result.internalServerError(storeTopologyError);
+        }
       }
       const [installation, installationError] =
         await repositories.githubInstallationRepository.findById({

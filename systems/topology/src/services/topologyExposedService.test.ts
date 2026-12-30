@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Buffer } from "node:buffer";
-import { generateKeyPairSync } from "node:crypto";
+import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FakeD1Database } from "@/test/fakeD1";
@@ -11,6 +11,57 @@ function createPrivateKey(): string {
     modulusLength: 2048,
   });
   return privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+}
+
+function createOidcKey(): {
+  privateKey: KeyObject;
+  jwk: Record<string, string>;
+} {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const exported = publicKey.export({ format: "jwk" }) as {
+    kty: string;
+    n: string;
+    e: string;
+  };
+  return {
+    privateKey,
+    jwk: {
+      kid: "test-key",
+      kty: exported.kty,
+      n: exported.n,
+      e: exported.e,
+      alg: "RS256",
+      use: "sig",
+    },
+  };
+}
+
+function createOidcToken({
+  privateKey,
+  repository,
+}: {
+  privateKey: KeyObject;
+  repository: string;
+}): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }),
+  ).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      iss: "https://token.actions.githubusercontent.com",
+      aud: "compeer-topology",
+      iat: now - 10,
+      exp: now + 600,
+      repository,
+    }),
+  ).toString("base64url");
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${header}.${payload}`);
+  const signature = signer.sign(privateKey).toString("base64url");
+  return `${header}.${payload}.${signature}`;
 }
 
 function createDatabase(): FakeD1Database {
@@ -34,23 +85,35 @@ function createDatabase(): FakeD1Database {
   return database;
 }
 
-test("reads, validates, and caches a pull request topology", async function () {
+test("stores a webhook topology and serves it from D1 with caching", async function () {
   const topology = {
-    exposedServices: {
-      greetService: {
-        utilities: {},
-        repositories: {},
-        layers: {
-          greet: {
-            input: { type: "object" },
-            output: { type: "object" },
+    revision: "revision-sha",
+    workingDirectories: [
+      {
+        workingDirectory: "apps/api",
+        topology: {
+          exposedServices: {
+            greetService: {
+              utilities: {},
+              repositories: {},
+              layers: {
+                greet: {
+                  input: { type: "object" },
+                  output: { type: "object" },
+                },
+              },
+            },
           },
         },
       },
-    },
+    ],
   };
   const privateKey = createPrivateKey();
-  const requests: string[] = [];
+  const oidcKey = createOidcKey();
+  const oidcToken = createOidcToken({
+    privateKey: oidcKey.privateKey,
+    repository: "acme/app",
+  });
   const originalFetch = globalThis.fetch;
   const originalCaches = (globalThis as { caches?: unknown }).caches;
   const entries = new Map<string, Response>();
@@ -70,27 +133,26 @@ test("reads, validates, and caches a pull request topology", async function () {
   globalThis.fetch = async function (
     input: Parameters<typeof fetch>[0],
   ): Promise<Response> {
-    const url = String(input);
-    requests.push(url);
-    const parsed = new URL(url);
+    const url = new URL(String(input));
+    if (url.hostname === "token.actions.githubusercontent.com") {
+      return Response.json({ keys: [oidcKey.jwk] });
+    }
     if (
-      parsed.pathname === "/app/installations/123/access_tokens" &&
-      parsed.search === ""
+      url.pathname === "/app/installations/123/access_tokens" &&
+      url.search === ""
     ) {
       return Response.json({ token: "installation-token" });
     }
     if (
-      decodeURIComponent(parsed.pathname) ===
-        "/repos/acme/app/contents/.compeer/topology.json" &&
-      parsed.searchParams.get("ref") === "revision-sha"
+      url.pathname === "/repos/acme/app/issues/7/comments" &&
+      url.search === ""
     ) {
       return Response.json({
-        type: "file",
-        encoding: "base64",
-        content: Buffer.from(JSON.stringify(topology)).toString("base64"),
+        id: 1,
+        html_url: "https://github.com/acme/app/issues/7#issuecomment-1",
       });
     }
-    throw new Error(`Unexpected request: ${url}`);
+    throw new Error(`Unexpected request: ${String(input)}`);
   } as unknown as typeof fetch;
   const previousAppId = process.env.GITHUB_APP_ID;
   const previousPrivateKey = process.env.GITHUB_APP_PRIVATE_KEY;
@@ -98,6 +160,28 @@ test("reads, validates, and caches a pull request topology", async function () {
   process.env.GITHUB_APP_PRIVATE_KEY = privateKey;
   try {
     const database = createDatabase();
+    const webhookResponse = await worker.fetch(
+      new Request("http://localhost/githubWebhookExposedService/handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${oidcToken}`,
+        },
+        body: JSON.stringify({
+          repository: { owner: "acme", name: "app" },
+          pullRequestNumber: 7,
+          headSha: "revision-sha",
+          topology,
+        }),
+      }),
+      { TOPOLOGY_DB: database },
+    );
+    expect(webhookResponse.status).toBe(200);
+    const stored = database.sqlite
+      .prepare("SELECT * FROM topologies WHERE revision = ?")
+      .all("revision-sha");
+    expect(stored).toHaveLength(1);
+
     async function requestTopology() {
       return worker.fetch(
         new Request(
@@ -118,11 +202,11 @@ test("reads, validates, and caches a pull request topology", async function () {
     const first = await requestTopology();
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual(topology);
-    const requestCount = requests.length;
+
+    database.exec("DELETE FROM topologies");
     const second = await requestTopology();
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual(topology);
-    expect(requests.length).toBe(requestCount);
   } finally {
     globalThis.fetch = originalFetch;
     if (originalCaches === undefined) {

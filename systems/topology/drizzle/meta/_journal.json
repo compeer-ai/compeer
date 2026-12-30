@@ -8,6 +8,13 @@
       "when": 1798650827275,
       "tag": "0000_create_github_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798658926382,
+      "tag": "0001_workable_trauma",
+      "breakpoints": true
     }
   ]
 }
