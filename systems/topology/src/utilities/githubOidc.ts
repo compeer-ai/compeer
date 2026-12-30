@@ -1,11 +1,11 @@
 import { createUtility } from "@compeer-ai/framework";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
-import { githubOidcAudience } from "@/constants";
-
-const githubOidcIssuer = "https://token.actions.githubusercontent.com";
-const githubOidcJwksUrl =
-  "https://token.actions.githubusercontent.com/.well-known/jwks";
+import {
+  githubOidcAudience,
+  githubOidcIssuer,
+  githubOidcJwksUrl,
+} from "@/constants";
 
 export const githubOidc = createUtility(
   v.object({

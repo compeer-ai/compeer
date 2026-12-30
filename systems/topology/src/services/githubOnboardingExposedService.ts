@@ -315,7 +315,7 @@ export const githubOnboardingExposedService = createExposedService({
       } else {
         selectedRepositories.push(...installationRepositories);
       }
-      if (selectedRepositories.length === 0) {
+      if (!selectedRepositories.length) {
         return result.badRequest(
           "No repositories are available for onboarding",
         );
