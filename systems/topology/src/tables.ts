@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
+import * as v from "valibot";
 import {
   integer,
   sqliteTable,
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { pullRequestTopologySchema } from "@/schemas/pullRequestTopologySchema";
 
 export const githubInstallations = sqliteTable("github_installations", {
   id: text("id")
@@ -62,7 +64,9 @@ export const topologies = sqliteTable(
     owner: text("owner").notNull(),
     name: text("name").notNull(),
     revision: text("revision").notNull(),
-    topology: text("topology", { mode: "json" }).$type<unknown>().notNull(),
+    topology: text("topology", { mode: "json" })
+      .$type<v.InferOutput<typeof pullRequestTopologySchema>>()
+      .notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

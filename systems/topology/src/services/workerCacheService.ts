@@ -44,12 +44,13 @@ export const workerCacheService = inject({ context: workerCacheSchema })(
               return result.ok(false);
             }
             const serialized = JSON.stringify(value);
-            await cache.put(
-              request,
-              new Response(serialized === undefined ? "null" : serialized, {
+            const response = new Response(
+              serialized === undefined ? "null" : serialized,
+              {
                 headers: { "Content-Type": "application/json" },
-              }),
+              },
             );
+            await cache.put(request, response);
             return result.ok(true);
           } catch {
             return result.ok(false);
