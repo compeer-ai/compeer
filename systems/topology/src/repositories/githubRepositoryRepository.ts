@@ -16,20 +16,20 @@ export const githubRepositoryRepository = inject({
       findByGithubId: query(
         v.object({ id: v.pipe(v.string(), v.minLength(1)) }),
       )(async function ({ db, table }, { id }) {
-        const rows = await db
+        const [firstRow] = await db
           .select()
           .from(table)
           .where(eq(table.githubRepositoryId, id));
-        return result.ok(rows[0]);
+        return result.ok(firstRow);
       }),
       findByFullName: query(
         v.object({ fullName: v.pipe(v.string(), v.minLength(1)) }),
       )(async function ({ db, table }, { fullName }) {
-        const rows = await db
+        const [firstRow] = await db
           .select()
           .from(table)
           .where(eq(table.fullName, fullName));
-        return result.ok(rows[0]);
+        return result.ok(firstRow);
       }),
       upsert: query(
         v.object({
@@ -43,12 +43,12 @@ export const githubRepositoryRepository = inject({
           webhookId: v.optional(v.pipe(v.string(), v.minLength(1))),
         }),
       )(async function ({ db, table }, input) {
-        const rows = await db
+        const [existing] = await db
           .select()
           .from(table)
           .where(eq(table.githubRepositoryId, input.githubRepositoryId));
-        if (rows[0]) {
-          const updated = await db
+        if (existing) {
+          const [updated] = await db
             .update(table)
             .set({
               installationId: input.installationId,
@@ -60,12 +60,12 @@ export const githubRepositoryRepository = inject({
               webhookId: input.webhookId,
               updatedAt: new Date(),
             })
-            .where(eq(table.id, rows[0].id))
+            .where(eq(table.id, existing.id))
             .returning();
-          return result.ok(updated[0]);
+          return result.ok(updated);
         }
-        const inserted = await db.insert(table).values(input).returning();
-        return result.ok(inserted[0]);
+        const [inserted] = await db.insert(table).values(input).returning();
+        return result.ok(inserted);
       }),
     };
   });

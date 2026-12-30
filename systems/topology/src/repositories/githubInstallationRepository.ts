@@ -15,8 +15,11 @@ export const githubInstallationRepository = inject({
     return {
       findById: query(v.object({ id: v.pipe(v.string(), v.minLength(1)) }))(
         async function ({ db, table }, { id }) {
-          const rows = await db.select().from(table).where(eq(table.id, id));
-          return result.ok(rows[0]);
+          const [firstRow] = await db
+            .select()
+            .from(table)
+            .where(eq(table.id, id));
+          return result.ok(firstRow);
         },
       ),
       findByGithubId: query(
@@ -24,11 +27,11 @@ export const githubInstallationRepository = inject({
           githubInstallationId: v.pipe(v.string(), v.minLength(1)),
         }),
       )(async function ({ db, table }, { githubInstallationId }) {
-        const rows = await db
+        const [firstRow] = await db
           .select()
           .from(table)
           .where(eq(table.githubInstallationId, githubInstallationId));
-        return result.ok(rows[0]);
+        return result.ok(firstRow);
       }),
       upsert: query(
         v.object({
@@ -38,12 +41,12 @@ export const githubInstallationRepository = inject({
           accountType: v.pipe(v.string(), v.minLength(1)),
         }),
       )(async function ({ db, table }, input) {
-        const rows = await db
+        const [existing] = await db
           .select()
           .from(table)
           .where(eq(table.githubInstallationId, input.githubInstallationId));
-        if (rows[0]) {
-          const updated = await db
+        if (existing) {
+          const [updated] = await db
             .update(table)
             .set({
               accountId: input.accountId,
@@ -51,12 +54,12 @@ export const githubInstallationRepository = inject({
               accountType: input.accountType,
               updatedAt: new Date(),
             })
-            .where(eq(table.id, rows[0].id))
+            .where(eq(table.id, existing.id))
             .returning();
-          return result.ok(updated[0]);
+          return result.ok(updated);
         }
-        const inserted = await db.insert(table).values(input).returning();
-        return result.ok(inserted[0]);
+        const [inserted] = await db.insert(table).values(input).returning();
+        return result.ok(inserted);
       }),
     };
   });
