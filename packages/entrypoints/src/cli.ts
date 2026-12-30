@@ -66,7 +66,7 @@ type ParsedOption = {
   value: unknown;
 };
 
-type CLIProgram = {
+export type CLIProgram = {
   parseAsync: (argv?: string[]) => Promise<CLIProgram>;
   parse: (argv?: string[]) => CLIProgram;
   helpInformation: () => string;
@@ -499,7 +499,7 @@ function resolveArguments(
       return { args: argv.slice(index), programName: "cli" };
     }
   }
-  const first = argv[0];
+  const [first] = argv;
   if (first?.startsWith("-") || first === "help") {
     return { args: argv, programName: "cli" };
   }
@@ -638,16 +638,14 @@ function containsHelpFlag(args: string[]): boolean {
   return false;
 }
 
-function printHelp(text: string): never {
+function printHelp(text: string): void {
   console.log(text);
   process.exit(0);
-  throw new Error("CLI help exited");
 }
 
-function fail(message: string): never {
+function printFailure(message: string): void {
   console.error(`error: ${message}`);
   process.exit(1);
-  throw new Error("CLI exited with an error");
 }
 
 function createProgram(
@@ -683,63 +681,79 @@ function createProgram(
     const first = args[0];
     if (first === undefined || first === "--help" || first === "-h") {
       printHelp(createRootHelp(programName, serviceInfos));
+      return;
     }
     if (first === "help") {
       const serviceName = args[1];
       if (serviceName === undefined) {
         printHelp(createRootHelp(programName, serviceInfos));
+        return;
       }
       const service = findServiceInfo(serviceName);
       if (!service) {
-        fail(`unknown command '${serviceName}'`);
+        printFailure(`unknown command '${serviceName}'`);
+        return;
       }
       const layerName = args[2];
       if (layerName === undefined) {
         printHelp(createServiceHelp(programName, service));
+        return;
       }
       const layer = findLayerInfo(service, layerName);
       if (!layer) {
-        fail(`unknown command '${layerName}'`);
+        printFailure(`unknown command '${layerName}'`);
+        return;
       }
       printHelp(createLayerHelp(programName, service, layer));
+      return;
     }
     const serviceName = first;
     if (serviceName.startsWith("-")) {
-      fail(`unknown option '${serviceName}'`);
+      printFailure(`unknown option '${serviceName}'`);
+      return;
     }
     if (!isKnownService(services, serviceName)) {
-      fail(`unknown command '${serviceName}'`);
+      printFailure(`unknown command '${serviceName}'`);
+      return;
     }
     const service = findServiceInfo(serviceName);
     if (!service) {
-      fail(`unknown command '${serviceName}'`);
+      printFailure(`unknown command '${serviceName}'`);
+      return;
     }
     if (args.length === 1 || isHelpFlag(args[1] ?? "")) {
       printHelp(createServiceHelp(programName, service));
+      return;
     }
     if (args[1] === "help") {
       const layerName = args[2];
       if (layerName === undefined) {
         printHelp(createServiceHelp(programName, service));
+        return;
       }
       const layer = findLayerInfo(service, layerName);
       if (!layer) {
-        fail(`unknown command '${layerName}'`);
+        printFailure(`unknown command '${layerName}'`);
+        return;
       }
       printHelp(createLayerHelp(programName, service, layer));
+      return;
     }
     const layerName = args[1] ?? "";
     const layer = findLayerInfo(service, layerName);
     if (!layer || !isKnownLayer(services, serviceName, layerName)) {
-      fail(`unknown command '${layerName}'`);
+      printFailure(`unknown command '${layerName}'`);
+      return;
     }
     const rest = args.slice(2);
     if (containsHelpFlag(rest)) {
       printHelp(createLayerHelp(programName, service, layer));
+      return;
     }
     const [parsed, parseError] = parseLayerInput(layer, rest);
     if (parseError !== null) {
-      fail(parseError);
+      printFailure(parseError);
+      return;
     }
     const input: Record<string, unknown> = {};
     for (const item of parsed) {
