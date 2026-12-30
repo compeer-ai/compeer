@@ -1,11 +1,13 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
 import * as v from "valibot";
 import {
+  createService,
   documentation as documentationSymbol,
   layerSchemas,
   result,
   type EntrypointOptions,
   type ExposedResult,
+  type ObjectSchema,
   type Result,
 } from "@compeer-ai/framework";
 
@@ -65,6 +67,10 @@ type ParsedOption = {
   flag: string;
   value: unknown;
 };
+
+type CommandLayer = (
+  input: Record<string, unknown>,
+) => Promise<ExposedResult<unknown, unknown>>;
 
 export type CLIProgram = {
   parseAsync: (argv?: string[]) => Promise<CLIProgram>;
@@ -648,6 +654,49 @@ function printFailure(message: string): void {
   process.exit(1);
 }
 
+function createCommandName(serviceName: string, layerName: string): string {
+  return JSON.stringify([serviceName, layerName]);
+}
+
+function createCommandService(
+  services: Record<string, ExposedService>,
+  execute: (
+    serviceName: string,
+    layerName: string,
+    layer: Layer,
+    input: Record<string, unknown>,
+  ) => Promise<ExposedResult<unknown, unknown>>,
+): Record<string, CommandLayer> {
+  const commandService = createService()(function ({ layer }) {
+    const commands: Record<string, (...args: never[]) => unknown> = {};
+    for (const [serviceName, service] of Object.entries(services)) {
+      for (const [layerName, exposedLayer] of Object.entries(service)) {
+        if (
+          exposedLayer === null ||
+          typeof exposedLayer !== "function" ||
+          !exposedLayer[layerSchemas]
+        ) {
+          continue;
+        }
+        const commandName = createCommandName(serviceName, layerName);
+        const command = layer({
+          input: exposedLayer[layerSchemas].input as unknown as ObjectSchema,
+        })(async function (input) {
+          return execute(
+            serviceName,
+            layerName,
+            exposedLayer,
+            input as Record<string, unknown>,
+          );
+        });
+        commands[commandName] = command as (...args: never[]) => unknown;
+      }
+    }
+    return commands;
+  });
+  return commandService as unknown as Record<string, CommandLayer>;
+}
+
 function createProgram(
   services: Record<string, ExposedService>,
   execute: (
@@ -658,6 +707,7 @@ function createProgram(
   ) => Promise<ExposedResult<unknown, unknown>>,
 ): CLIProgram {
   const serviceInfos = createServiceInfos(services);
+  const commandService = createCommandService(services, execute);
 
   function findServiceInfo(name: string): ServiceInfo | undefined {
     return serviceInfos.find(function (service) {
@@ -759,12 +809,12 @@ function createProgram(
     for (const item of parsed) {
       input[item.key] = item.value;
     }
-    const [value, error] = await execute(
-      serviceName,
-      layerName,
-      layer.layer,
-      input,
-    );
+    const command = commandService[createCommandName(serviceName, layerName)];
+    if (!command) {
+      printFailure(`unknown command '${layerName}'`);
+      return;
+    }
+    const [value, error] = await command(input);
     if (error !== null) {
       console.error(JSON.stringify(error.error));
       process.exit(1);
