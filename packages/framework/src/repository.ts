@@ -5,6 +5,7 @@ import {
   createUpdateSchema,
 } from "drizzle-valibot";
 import * as v from "valibot";
+import { formatIssues } from "./issues";
 import { result, type Result } from "./result";
 import { documentation as _documentation } from "./documentation";
 
@@ -151,10 +152,10 @@ export function createRepository<
     ) {
       async function executeQuery(
         input: v.InferInput<S>,
-      ): Promise<R | Result<never, v.InferIssue<S>[]>> {
+      ): Promise<R | Result<never, string>> {
         const parsed = v.safeParse(schema, input);
         if (!parsed.success) {
-          return result.error(parsed.issues);
+          return result.error(formatIssues(parsed.issues));
         }
 
         return execute(

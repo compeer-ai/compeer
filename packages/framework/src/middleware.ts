@@ -26,9 +26,11 @@ export type MiddlewareArguments<M extends readonly MiddlewareFactory[]> = [
   : [context: MiddlewareContext<M>];
 
 export type MiddlewareError<M extends readonly MiddlewareFactory[]> =
-  Awaited<ReturnType<ReturnType<M[number]>>> extends Result<void, infer E>
-    ? E
-    : never;
+  M extends readonly []
+    ? never
+    : Awaited<ReturnType<ReturnType<M[number]>>> extends Result<void, infer E>
+      ? E
+      : never;
 
 export async function executeMiddleware<M extends readonly MiddlewareFactory[]>(
   middleware: M,

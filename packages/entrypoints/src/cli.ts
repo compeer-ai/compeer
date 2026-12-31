@@ -1,55 +1,221 @@
-import { toJsonSchema } from "@valibot/to-json-schema";
-import { Command, InvalidArgumentError, Option } from "commander";
-import type * as v from "valibot";
 import {
-  layerSchemas,
+  documentation as documentationSymbol,
   type EntrypointOptions,
   type ExposedResult,
 } from "@compeer-ai/framework";
+import type { ExposedService, Layer } from "./cli/types";
+import { cliArgsService } from "./cli/services/cliArgsService";
+import { cliHelpersService } from "./cli/services/cliHelpersService";
+import { cliSchemaService } from "./cli/services/cliSchemaService";
 
-type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
-type Layer = ((
-  input: never,
-  context: never,
-) => Promise<ExposedResult<unknown, unknown>>) & {
-  [layerSchemas]: { input: Schema; output: Schema };
-};
-type ExposedService = Record<string, Layer>;
-type JsonSchema = {
-  type?: string;
-  properties?: Record<string, JsonSchema>;
-  required?: string[];
-  description?: string;
+type ExecuteLayer = (
+  serviceName: string,
+  layerName: string,
+  layer: Layer,
+  input: Record<string, unknown>,
+) => Promise<ExposedResult<unknown, unknown>>;
+
+export type CLIRuntime = {
+  parseAsync: (argv?: string[]) => Promise<CLIRuntime>;
+  parse: (argv?: string[]) => CLIRuntime;
+  helpInformation: () => string;
 };
 
-function parseOption(value: string | boolean, schema: JsonSchema): unknown {
-  if (schema.type === "string") {
-    return value;
-  }
-  if (schema.type === "boolean") {
-    if (value === true || value === "true") {
-      return true;
+type CLIRunResult =
+  | { kind: "help"; text: string }
+  | { kind: "output"; value: unknown }
+  | { kind: "error"; message: string }
+  | { kind: "executionError"; error: unknown };
+
+function createRuntime(
+  services: Record<string, ExposedService>,
+  execute: ExecuteLayer,
+): CLIRuntime {
+  function createRootHelp(): string {
+    const entries = Object.entries(services);
+    const width = Math.max(
+      "help [command]".length,
+      ...entries.map(function ([name]) {
+        return name.length;
+      }),
+    );
+    const lines = ["Usage: cli <service> <command> [options]", "", "Commands:"];
+    for (const [name, service] of entries) {
+      const description = service[documentationSymbol];
+      const descriptionText = description ? `  ${description}` : "";
+      lines.push(`  ${name.padEnd(width)}${descriptionText}`.trimEnd());
     }
-    if (value === "false") {
-      return false;
+    lines.push(`  ${"help [command]".padEnd(width)}  display help for command`);
+    lines.push("", "Options:", "  -h, --help  display help for command");
+    return lines.join("\n");
+  }
+
+  const rootHelpInformation = createRootHelp();
+
+  function printHelp(text: string): void {
+    console.log(text);
+    process.exit(0);
+  }
+
+  function printFailure(message: string): void {
+    console.error(`error: ${message}`);
+    process.exit(1);
+  }
+
+  function printExecutionFailure(error: unknown): void {
+    console.error(JSON.stringify(error));
+    process.exit(1);
+  }
+
+  async function runCLI(argv: string[]): Promise<CLIRunResult> {
+    function toError(message: string): CLIRunResult {
+      return { kind: "error", message };
     }
-    throw new InvalidArgumentError("Expected true or false.");
-  }
-  if (schema.type === "number" || schema.type === "integer") {
-    if (
-      typeof value !== "string" ||
-      value.trim() === "" ||
-      !Number.isFinite(Number(value))
-    ) {
-      throw new InvalidArgumentError("Expected a number.");
+
+    const [serviceInfos, serviceInfosError] =
+      await cliSchemaService.createServiceInfos({ services });
+    if (serviceInfosError !== null) {
+      return toError(serviceInfosError);
     }
-    return Number(value);
+    if (serviceInfos === null) {
+      return toError("failed to create service infos");
+    }
+
+    const [resolved, resolveError] = await cliArgsService.resolveArguments({
+      argv,
+      services,
+    });
+    if (resolveError !== null) {
+      return toError(resolveError);
+    }
+    if (resolved === null) {
+      return toError("failed to resolve arguments");
+    }
+    const { args, programName } = resolved;
+
+    async function help(
+      serviceName?: string,
+      layerName?: string,
+    ): Promise<CLIRunResult> {
+      const [text, helpError] = await cliHelpersService.createHelp({
+        programName,
+        serviceName,
+        layerName,
+        serviceInfos,
+      });
+      if (helpError !== null) {
+        return toError(helpError);
+      }
+      if (text === null) {
+        return toError("failed to create help");
+      }
+      return { kind: "help", text };
+    }
+
+    const first = args[0];
+    if (first === undefined) {
+      return await help();
+    }
+    const [firstIsHelp] = await cliArgsService.isHelpFlag({ value: first });
+    if (firstIsHelp === true) {
+      return await help();
+    }
+    if (first === "help") {
+      return await help(args[1], args[2]);
+    }
+    const serviceName = first;
+    if (serviceName.startsWith("-")) {
+      return { kind: "error", message: `unknown option '${serviceName}'` };
+    }
+    const [, serviceError] = await cliHelpersService.findService({
+      name: serviceName,
+      serviceInfos,
+    });
+    if (serviceError !== null) {
+      return toError(serviceError);
+    }
+    if (args.length === 1) {
+      return await help(serviceName);
+    }
+    const [secondIsHelp] = await cliArgsService.isHelpFlag({
+      value: args[1] ?? "",
+    });
+    if (secondIsHelp === true) {
+      return await help(serviceName);
+    }
+    if (args[1] === "help") {
+      return await help(serviceName, args[2]);
+    }
+    const layerName = args[1] ?? "";
+    const [found, findError] = await cliHelpersService.findLayer({
+      serviceName,
+      layerName,
+      serviceInfos,
+    });
+    if (findError !== null) {
+      return toError(findError);
+    }
+    if (found === null) {
+      return toError("failed to find layer");
+    }
+    const rest = args.slice(2);
+    const [restHasHelp] = await cliArgsService.containsHelpFlag({
+      args: rest,
+    });
+    if (restHasHelp === true) {
+      return await help(serviceName, layerName);
+    }
+    const [input, inputError] = await cliHelpersService.parseLayerInput({
+      serviceName,
+      layerName,
+      args: rest,
+      serviceInfos,
+    });
+    if (inputError !== null) {
+      return toError(inputError);
+    }
+    if (input === null) {
+      return toError("failed to parse layer input");
+    }
+    const [value, error] = await execute(
+      serviceName,
+      layerName,
+      found.layer.layer,
+      input,
+    );
+    if (error !== null) {
+      return { kind: "executionError", error: error.error };
+    }
+    return { kind: "output", value };
   }
-  try {
-    return JSON.parse(String(value));
-  } catch {
-    throw new InvalidArgumentError("Expected a JSON value.");
-  }
+
+  const cliRuntime: CLIRuntime = {
+    parseAsync: async function (argv: string[] = process.argv) {
+      const runResult = await runCLI(argv);
+      if (runResult.kind === "help") {
+        printHelp(runResult.text);
+        return cliRuntime;
+      }
+      if (runResult.kind === "output") {
+        console.log(JSON.stringify(runResult.value));
+        return cliRuntime;
+      }
+      if (runResult.kind === "error") {
+        printFailure(runResult.message);
+        return cliRuntime;
+      }
+      printExecutionFailure(runResult.error);
+      return cliRuntime;
+    },
+    parse: function (argv: string[] = process.argv) {
+      void cliRuntime.parseAsync(argv);
+      return cliRuntime;
+    },
+    helpInformation: function () {
+      return rootHelpInformation;
+    },
+  };
+  return cliRuntime;
 }
 
 export function createCLI<S extends Record<string, ExposedService>>(
@@ -67,77 +233,7 @@ export function createCLI<S extends Record<string, ExposedService>>(
 
 export function buildCLI(
   services: Record<string, ExposedService>,
-  execute: (
-    serviceName: string,
-    layerName: string,
-    layer: Layer,
-    input: Record<string, unknown>,
-  ) => Promise<ExposedResult<unknown, unknown>>,
+  execute: ExecuteLayer,
 ) {
-  const cli = new Command();
-  for (const [serviceName, service] of Object.entries(services)) {
-    const serviceCommand = cli.command(serviceName);
-    for (const [layerName, layer] of Object.entries(service)) {
-      const schema = toJsonSchema(layer[layerSchemas].input, {
-        target: "draft-2020-12",
-        typeMode: "input",
-        errorMode: "ignore",
-      }) as JsonSchema;
-      if (schema.type !== "object" || !schema.properties) {
-        throw new Error(
-          `CLI input for ${serviceName}.${layerName} must be an object schema.`,
-        );
-      }
-      const command = serviceCommand.command(layerName);
-      const options: { key: string; option: Option; schema: JsonSchema }[] = [];
-      const attributes = new Set<string>();
-      for (const [key, property] of Object.entries(schema.properties)) {
-        const flag = key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-        if (!/^[a-z][a-z0-9-]*$/.test(flag) || flag === "help") {
-          throw new Error(`Cannot expose input field ${key} as a CLI option.`);
-        }
-        const option = new Option(
-          `--${flag} ${property.type === "boolean" ? "[value]" : "<value>"}`,
-          property.description,
-        );
-        if (schema.required?.includes(key)) {
-          option.makeOptionMandatory();
-        }
-        if (attributes.has(option.attributeName())) {
-          throw new Error(`Conflicting CLI option for input field ${key}.`);
-        }
-        attributes.add(option.attributeName());
-        command.addOption(option);
-        options.push({ key, option, schema: property });
-      }
-      command.action(async function () {
-        const values = command.opts();
-        const input: Record<string, unknown> = {};
-        for (const { key, option, schema: property } of options) {
-          const value = values[option.attributeName()];
-          if (value !== undefined) {
-            try {
-              input[key] = parseOption(value, property);
-            } catch (error) {
-              command.error(
-                `Invalid value for --${option.long?.slice(2)}: ${String(error)}`,
-              );
-            }
-          }
-        }
-        const [value, error] = await execute(
-          serviceName,
-          layerName,
-          layer,
-          input,
-        );
-        if (error !== null) {
-          console.error(JSON.stringify(error.error));
-          process.exit(1);
-        }
-        console.log(JSON.stringify(value));
-      });
-    }
-  }
-  return cli;
+  return createRuntime(services, execute);
 }

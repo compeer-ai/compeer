@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import type { ObjectSchema } from "./objectSchema";
 import { result, type Result } from "./result";
+import { formatIssues } from "./issues";
 
 type Success<R> = R extends [infer T, null] ? Exclude<T, null> : never;
 type Failure<R> = R extends [null, infer E] ? E : never;
@@ -55,10 +56,7 @@ export function createMatcher<S extends ObjectSchema>(schema: S) {
   ): (
     input: v.InferInput<S>,
   ) => Promise<
-    Result<
-      CaseSuccess<C>,
-      CaseError<C> | v.InferIssue<S>[] | "No matching matcher case"
-    >
+    Result<CaseSuccess<C>, CaseError<C> | string | "No matching matcher case">
   > {
     function match(options: {
       predicate: (input: v.InferOutput<S>) => boolean;
@@ -80,12 +78,10 @@ export function createMatcher<S extends ObjectSchema>(schema: S) {
 
     async function executeMatcher(
       input: v.InferInput<S>,
-    ): Promise<
-      Result<unknown, unknown | v.InferIssue<S>[] | "No matching matcher case">
-    > {
+    ): Promise<Result<unknown, unknown | string | "No matching matcher case">> {
       const parsed = v.safeParse(schema, input);
       if (!parsed.success) {
-        return result.error(parsed.issues);
+        return result.error(formatIssues(parsed.issues));
       }
       const outcomes = await Promise.all(
         cases.map(async function (caseDefinition) {
@@ -111,10 +107,7 @@ export function createMatcher<S extends ObjectSchema>(schema: S) {
     return executeMatcher as unknown as (
       input: v.InferInput<S>,
     ) => Promise<
-      Result<
-        CaseSuccess<C>,
-        CaseError<C> | v.InferIssue<S>[] | "No matching matcher case"
-      >
+      Result<CaseSuccess<C>, CaseError<C> | string | "No matching matcher case">
     >;
   }
   return defineMatcher;
