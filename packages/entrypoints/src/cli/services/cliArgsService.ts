@@ -3,6 +3,8 @@ import * as v from "valibot";
 import type { ExposedService } from "../types";
 
 export const cliArgsService = createService()(function ({ layer, result }) {
+  const interpreterExecutablePattern = /(?:^|[\\/])(?:node|bun)(?:\.exe)?$/;
+
   const resolveProgramName = layer({
     input: v.object({ path: v.optional(v.string()) }),
   })(function ({ path }) {
@@ -31,17 +33,16 @@ export const cliArgsService = createService()(function ({ layer, result }) {
       const [executable, script] = argv;
       if (
         executable !== undefined &&
-        /(?:^|[\\/])(?:node|bun)(?:\.exe)?$/.test(executable)
+        interpreterExecutablePattern.test(executable)
       ) {
         const [programName, programNameError] = resolveProgramName({
           path: script,
         });
-        if (programNameError !== null || programName === null) {
-          return result.error(
-            typeof programNameError === "string"
-              ? programNameError
-              : "failed to resolve program name",
-          );
+        if (programNameError !== null) {
+          return result.error(programNameError);
+        }
+        if (programName === null) {
+          return result.error("failed to resolve program name");
         }
         return result.ok({
           args: argv.slice(2),
@@ -52,24 +53,25 @@ export const cliArgsService = createService()(function ({ layer, result }) {
       for (let index = 0; index < maxIndex; index++) {
         const candidate = argv[index];
         const next = argv[index + 1];
-        const isService =
-          candidate !== undefined &&
-          Object.hasOwn(exposedServices, candidate) &&
-          (next === undefined ||
-            next.startsWith("-") ||
+        const isServiceName =
+          candidate !== undefined && Object.hasOwn(exposedServices, candidate);
+        const hasServiceArgument =
+          next === undefined ||
+          next.startsWith("-") ||
+          (candidate !== undefined &&
             Object.hasOwn(exposedServices[candidate] ?? {}, next));
+        const isService = isServiceName && hasServiceArgument;
         if (isService) {
           if (index > 0) {
             const previous = argv[index - 1];
             const [programName, programNameError] = resolveProgramName({
               path: previous,
             });
-            if (programNameError !== null || programName === null) {
-              return result.error(
-                typeof programNameError === "string"
-                  ? programNameError
-                  : "failed to resolve program name",
-              );
+            if (programNameError !== null) {
+              return result.error(programNameError);
+            }
+            if (programName === null) {
+              return result.error("failed to resolve program name");
             }
             return result.ok({
               args: argv.slice(index),

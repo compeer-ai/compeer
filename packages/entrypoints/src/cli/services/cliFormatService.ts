@@ -2,13 +2,6 @@ import { createService } from "@compeer-ai/framework";
 import * as v from "valibot";
 import type { LayerInfo, ServiceInfo } from "../types";
 
-function toErrorMessage(error: unknown): string {
-  if (typeof error === "string") {
-    return error;
-  }
-  return JSON.stringify(error);
-}
-
 export const cliFormatService = createService()(function ({ layer, result }) {
   const formatCommandLines = layer({
     input: v.array(
@@ -41,12 +34,11 @@ export const cliFormatService = createService()(function ({ layer, result }) {
     }),
   })(function ({ programName, services }) {
     const [commands, commandsError] = formatCommandLines(services);
-    if (commandsError !== null || commands === null) {
-      return result.error(
-        typeof commandsError === "string"
-          ? commandsError
-          : "failed to format commands",
-      );
+    if (commandsError !== null) {
+      return result.error(commandsError);
+    }
+    if (commands === null) {
+      return result.error("failed to format commands");
     }
     const content = [
       `Usage: ${programName} <service> <command> [options]`,
@@ -62,23 +54,17 @@ export const cliFormatService = createService()(function ({ layer, result }) {
 
   return {
     formatCommandLines,
-    toErrorMessage: layer({
-      input: v.object({ error: v.unknown() }),
-    })(function ({ error }) {
-      return result.ok(toErrorMessage(error));
-    }),
     createRootHelp,
     createServiceHelp: layer({
       input: v.object({ programName: v.string(), service: v.unknown() }),
     })(function ({ programName, service }) {
       const serviceInfo = service as ServiceInfo;
       const [commands, commandsError] = formatCommandLines(serviceInfo.layers);
-      if (commandsError !== null || commands === null) {
-        return result.error(
-          typeof commandsError === "string"
-            ? commandsError
-            : "failed to format commands",
-        );
+      if (commandsError !== null) {
+        return result.error(commandsError);
+      }
+      if (commands === null) {
+        return result.error("failed to format commands");
       }
       const lines = [
         `Usage: ${programName} ${serviceInfo.name} <command> [options]`,
@@ -123,8 +109,10 @@ export const cliFormatService = createService()(function ({ layer, result }) {
         if (option.defaultValue !== undefined) {
           details.push(`default: ${JSON.stringify(option.defaultValue)}`);
         }
-        const detailsText =
-          details.length > 0 ? `(${details.join(", ")})` : undefined;
+        let detailsText: string | undefined;
+        if (details.length > 0) {
+          detailsText = `(${details.join(", ")})`;
+        }
         const description = [option.description, detailsText]
           .filter(function (value): value is string {
             return value !== undefined && value !== "";

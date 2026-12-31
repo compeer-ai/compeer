@@ -181,13 +181,13 @@ export const cliHelpersService = createService({
           return result.error(`unknown option '${token}'`);
         }
         let value: string | boolean;
+        if (negated && inlineValue !== undefined) {
+          return result.error(
+            `option '--no-${option.flag}' does not take a value`,
+          );
+        }
         if (option.schema.type === "boolean") {
           if (negated) {
-            if (inlineValue !== undefined) {
-              return result.error(
-                `option '--no-${option.flag}' does not take a value`,
-              );
-            }
             value = false;
           } else if (inlineValue !== undefined) {
             value = inlineValue;
@@ -231,11 +231,8 @@ export const cliHelpersService = createService({
             schema: option.schema,
           });
         if (parseError !== null) {
-          const [message] = await services.cliFormatService.toErrorMessage({
-            error: parseError,
-          });
           return result.error(
-            `invalid value for '--${option.flag}': ${message ?? "unknown error"}`,
+            `invalid value for '--${option.flag}': ${parseError}`,
           );
         }
         input[option.key] = parsedValue;

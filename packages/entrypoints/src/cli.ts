@@ -5,7 +5,6 @@ import {
 } from "@compeer-ai/framework";
 import type { ExposedService, Layer } from "./cli/types";
 import { cliArgsService } from "./cli/services/cliArgsService";
-import { cliFormatService } from "./cli/services/cliFormatService";
 import { cliHelpersService } from "./cli/services/cliHelpersService";
 import { cliSchemaService } from "./cli/services/cliSchemaService";
 
@@ -69,23 +68,28 @@ function createRuntime(
   }
 
   async function runCLI(argv: string[]): Promise<CLIRunResult> {
-    async function toError(error: unknown): Promise<CLIRunResult> {
-      const [message] = await cliFormatService.toErrorMessage({ error });
-      return { kind: "error", message: message ?? "unknown error" };
+    function toError(message: string): CLIRunResult {
+      return { kind: "error", message };
     }
 
     const [serviceInfos, serviceInfosError] =
       await cliSchemaService.createServiceInfos({ services });
-    if (serviceInfosError !== null || serviceInfos === null) {
-      return await toError(serviceInfosError);
+    if (serviceInfosError !== null) {
+      return toError(serviceInfosError);
+    }
+    if (serviceInfos === null) {
+      return toError("failed to create service infos");
     }
 
     const [resolved, resolveError] = await cliArgsService.resolveArguments({
       argv,
       services,
     });
-    if (resolveError !== null || resolved === null) {
-      return await toError(resolveError);
+    if (resolveError !== null) {
+      return toError(resolveError);
+    }
+    if (resolved === null) {
+      return toError("failed to resolve arguments");
     }
     const { args, programName } = resolved;
 
@@ -99,8 +103,11 @@ function createRuntime(
         layerName,
         serviceInfos,
       });
-      if (helpError !== null || text === null) {
-        return await toError(helpError);
+      if (helpError !== null) {
+        return toError(helpError);
+      }
+      if (text === null) {
+        return toError("failed to create help");
       }
       return { kind: "help", text };
     }
@@ -125,7 +132,7 @@ function createRuntime(
       serviceInfos,
     });
     if (serviceError !== null) {
-      return await toError(serviceError);
+      return toError(serviceError);
     }
     if (args.length === 1) {
       return await help(serviceName);
@@ -145,8 +152,11 @@ function createRuntime(
       layerName,
       serviceInfos,
     });
-    if (findError !== null || found === null) {
-      return await toError(findError);
+    if (findError !== null) {
+      return toError(findError);
+    }
+    if (found === null) {
+      return toError("failed to find layer");
     }
     const rest = args.slice(2);
     const [restHasHelp] = await cliArgsService.containsHelpFlag({
@@ -161,8 +171,11 @@ function createRuntime(
       args: rest,
       serviceInfos,
     });
-    if (inputError !== null || input === null) {
-      return await toError(inputError);
+    if (inputError !== null) {
+      return toError(inputError);
+    }
+    if (input === null) {
+      return toError("failed to parse layer input");
     }
     const [value, error] = await execute(
       serviceName,

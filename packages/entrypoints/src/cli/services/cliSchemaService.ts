@@ -17,6 +17,8 @@ import type {
 } from "../types";
 
 export const cliSchemaService = createService()(function ({ layer, result }) {
+  const camelCasePattern = /([a-z0-9])([A-Z])/g;
+  const flagPattern = /^[a-z][a-z0-9-]*$/;
   const wrapperSchemaTypes = new Set([
     "optional",
     "exactOptional",
@@ -31,69 +33,11 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
   const toFlag = layer({
     input: v.object({ key: v.string() }),
   })(function ({ key }) {
-    const flag = key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-    if (!/^[a-z][a-z0-9-]*$/.test(flag) || flag === "help") {
+    const flag = key.replace(camelCasePattern, "$1-$2").toLowerCase();
+    if (!flagPattern.test(flag) || flag === "help") {
       return result.error(`Cannot expose input field ${key} as a CLI option.`);
     }
     return result.ok(flag);
-  });
-
-  const describeValibotType = layer({
-    input: v.object({ schema: v.unknown() }),
-  })(function ({ schema }) {
-    function describe(shape: ValibotSchemaShape): string | undefined {
-      if (wrapperSchemaTypes.has(shape.type)) {
-        if (shape.wrapped) {
-          return describe(shape.wrapped);
-        }
-        return shape.type;
-      }
-      if (shape.type === "pipe") {
-        const firstPipe = shape.pipe?.[0];
-        if (firstPipe) {
-          return describe(firstPipe);
-        }
-        return "pipe";
-      }
-      if (shape.type === "array") {
-        if (shape.item) {
-          const itemType = describe(shape.item);
-          if (itemType) {
-            return `${itemType}[]`;
-          }
-        }
-        return "array";
-      }
-      return shape.type;
-    }
-    return result.ok(describe(schema as ValibotSchemaShape) ?? null);
-  });
-
-  const deriveValibotDescription = layer({
-    input: v.object({ schema: v.unknown() }),
-  })(function ({ schema }) {
-    function derive(shape: ValibotSchemaShape): string | undefined {
-      const description = v.getDescription(shape as never);
-      if (description !== undefined) {
-        return description;
-      }
-      if (shape.wrapped) {
-        const wrappedDescription = derive(shape.wrapped);
-        if (wrappedDescription !== undefined) {
-          return wrappedDescription;
-        }
-      }
-      if (shape.pipe) {
-        for (const item of shape.pipe) {
-          const pipeDescription = derive(item);
-          if (pipeDescription !== undefined) {
-            return pipeDescription;
-          }
-        }
-      }
-      return undefined;
-    }
-    return result.ok(derive(schema as ValibotSchemaShape) ?? null);
   });
 
   const createOptionInfo = layer({
@@ -104,21 +48,68 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
       valibotSchema: v.unknown(),
     }),
   })(function ({ key, property, required, valibotSchema }) {
+    function describeValibotType(shape: ValibotSchemaShape): string {
+      if (wrapperSchemaTypes.has(shape.type)) {
+        if (shape.wrapped) {
+          return describeValibotType(shape.wrapped);
+        }
+        return shape.type;
+      }
+      if (shape.type === "pipe") {
+        const firstPipe = shape.pipe?.[0];
+        if (firstPipe) {
+          return describeValibotType(firstPipe);
+        }
+        return "pipe";
+      }
+      if (shape.type === "array") {
+        if (shape.item) {
+          const itemType = describeValibotType(shape.item);
+          if (itemType) {
+            return `${itemType}[]`;
+          }
+        }
+        return "array";
+      }
+      return shape.type;
+    }
+
+    function deriveValibotDescription(
+      shape: ValibotSchemaShape,
+    ): string | undefined {
+      const description = v.getDescription(shape as never);
+      if (description !== undefined) {
+        return description;
+      }
+      if (shape.wrapped) {
+        const wrappedDescription = deriveValibotDescription(shape.wrapped);
+        if (wrappedDescription !== undefined) {
+          return wrappedDescription;
+        }
+      }
+      if (shape.pipe) {
+        for (const item of shape.pipe) {
+          const pipeDescription = deriveValibotDescription(item);
+          if (pipeDescription !== undefined) {
+            return pipeDescription;
+          }
+        }
+      }
+      return undefined;
+    }
+
     const [flag, flagError] = toFlag({ key });
-    if (flagError !== null || flag === null) {
-      return result.error(flagError ?? "failed to create flag");
+    if (flagError !== null) {
+      return result.error(flagError);
+    }
+    if (flag === null) {
+      return result.error("failed to create flag");
     }
     const propertySchema = property as JsonSchema;
     const shape = valibotSchema as ValibotSchemaShape;
     let description = propertySchema.description;
     if (description === undefined) {
-      const [derived, derivedError] = deriveValibotDescription({
-        schema: shape,
-      });
-      if (derivedError !== null) {
-        return result.error(derivedError);
-      }
-      description = derived ?? undefined;
+      description = deriveValibotDescription(shape);
     }
     let defaultValue = propertySchema.default;
     if (defaultValue === undefined) {
@@ -127,24 +118,11 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
         defaultValue = valibotDefault;
       }
     }
-    const [describedType, describeError] = describeValibotType({
-      schema: shape,
-    });
-    if (describeError !== null) {
-      return result.error(describeError);
-    }
-    let type = describedType ?? undefined;
-    if (type === undefined) {
-      if (Array.isArray(propertySchema.type)) {
-        type = propertySchema.type.join("|");
-      } else {
-        type = propertySchema.type;
-      }
-    }
+    const type = describeValibotType(shape);
     return result.ok({
       key,
       flag,
-      usage: `--${flag} ${propertySchema.type === "boolean" ? "[value]" : "<value>"}`,
+      usage: `--${flag} ${type === "boolean" ? "[value]" : "<value>"}`,
       description,
       required,
       defaultValue,
@@ -172,12 +150,13 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
         `CLI input for ${serviceName}.${layerName} must be an object schema.`,
       );
     }
-    const valibotEntries =
-      (
-        inputSchema as Schema & {
-          entries?: Record<string, Schema>;
-        }
-      ).entries ?? {};
+    const schemaWithEntries = inputSchema as Schema & {
+      entries?: Record<string, Schema>;
+    };
+    let valibotEntries: Record<string, Schema> = {};
+    if (schemaWithEntries.entries !== undefined) {
+      valibotEntries = schemaWithEntries.entries;
+    }
     const options: OptionInfo[] = [];
     const flags = new Set<string>();
     for (const [key, property] of Object.entries(schema.properties)) {
@@ -189,8 +168,11 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
         required: schema.required?.includes(key) ?? false,
         valibotSchema,
       });
-      if (optionError !== null || option === null) {
-        return result.error(optionError ?? "failed to create option info");
+      if (optionError !== null) {
+        return result.error(optionError);
+      }
+      if (option === null) {
+        return result.error("failed to create option info");
       }
       if (flags.has(option.flag)) {
         return result.error(`Conflicting CLI option for input field ${key}.`);
@@ -226,8 +208,11 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
           layerName,
           layer: layerDefinition,
         });
-        if (layerInfoError !== null || layerInfo === null) {
-          return result.error(layerInfoError ?? "failed to create layer info");
+        if (layerInfoError !== null) {
+          return result.error(layerInfoError);
+        }
+        if (layerInfo === null) {
+          return result.error("failed to create layer info");
         }
         layers.push(layerInfo);
       }
@@ -242,8 +227,6 @@ export const cliSchemaService = createService()(function ({ layer, result }) {
 
   return {
     toFlag,
-    describeValibotType,
-    deriveValibotDescription,
     createOptionInfo,
     createLayerInfo,
     createServiceInfos,
