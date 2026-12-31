@@ -1,4 +1,4 @@
-import { createUtility } from "@compeer-ai/framework";
+import { createUtility } from "@compeer-ai/core/utility";
 import * as v from "valibot";
 
 export const topologyComment = createUtility(

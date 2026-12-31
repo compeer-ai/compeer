@@ -1,4 +1,4 @@
-import { createClient } from "@compeer-ai/framework";
+import { createClient } from "@compeer-ai/core/client";
 import * as v from "valibot";
 
 const githubApiBaseUrl = new URL("https://api.github.com/");

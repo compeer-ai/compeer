@@ -1,4 +1,4 @@
-import { createUtility } from "@compeer-ai/framework";
+import { createUtility } from "@compeer-ai/core/utility";
 import * as v from "valibot";
 import { githubOidcAudience } from "@/constants";
 import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";

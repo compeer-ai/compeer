@@ -1,8 +1,6 @@
-import {
-  documentation as documentationSymbol,
-  type EntrypointOptions,
-  type ExposedResult,
-} from "@compeer-ai/framework";
+import type { EntrypointOptions } from "@compeer-ai/core/context";
+import { documentation as documentationSymbol } from "@compeer-ai/core/documentation";
+import type { ExposedResult } from "@compeer-ai/core/exposed-result";
 import type { ExposedService, Layer } from "./cli/types";
 import { cliArgsService } from "./cli/services/cliArgsService";
 import { cliHelpersService } from "./cli/services/cliHelpersService";

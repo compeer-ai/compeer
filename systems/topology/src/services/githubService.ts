@@ -1,4 +1,5 @@
-import { createService, type Result } from "@compeer-ai/framework";
+import type { Result } from "@compeer-ai/core/result";
+import { createService } from "@compeer-ai/core/service";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
 import { githubClient } from "@/clients/githubAppClient";

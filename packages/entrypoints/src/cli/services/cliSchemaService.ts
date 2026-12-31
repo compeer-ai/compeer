@@ -1,9 +1,7 @@
 import { toJsonSchema } from "@valibot/to-json-schema";
-import {
-  createService,
-  documentation as documentationSymbol,
-  layerSchemas,
-} from "@compeer-ai/framework";
+import { documentation as documentationSymbol } from "@compeer-ai/core/documentation";
+import { layerSchemas } from "@compeer-ai/core/exposed-service";
+import { createService } from "@compeer-ai/core/service";
 import * as v from "valibot";
 import type {
   ExposedService,

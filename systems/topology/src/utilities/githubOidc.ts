@@ -1,4 +1,4 @@
-import { createUtility } from "@compeer-ai/framework";
+import { createUtility } from "@compeer-ai/core/utility";
 import { Buffer } from "node:buffer";
 import * as v from "valibot";
 import {

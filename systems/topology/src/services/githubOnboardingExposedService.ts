@@ -1,4 +1,5 @@
-import { createExposedService, type Result } from "@compeer-ai/framework";
+import { createExposedService } from "@compeer-ai/core/exposed-service";
+import type { Result } from "@compeer-ai/core/result";
 import * as v from "valibot";
 import type { GithubRepository } from "@/clients/githubAppClient";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";

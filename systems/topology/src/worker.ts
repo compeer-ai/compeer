@@ -1,5 +1,5 @@
 import { createServer } from "@compeer-ai/entrypoints/server";
-import { createContext } from "@compeer-ai/framework";
+import { createContext } from "@compeer-ai/core/context";
 import { createDatabase } from "@/database";
 import type { WorkerCacheStorage } from "@/models/workerCache";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
