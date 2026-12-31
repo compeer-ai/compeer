@@ -19,6 +19,7 @@ import {
   type BoundServiceMarker,
 } from "./dependencies";
 import { cleanup } from "./cleanup";
+import { formatIssues } from "./issues";
 import {
   cache as resolveCache,
   cacheKeyFromInput,
@@ -34,6 +35,10 @@ import {
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 type Utility = (...args: never[]) => Promise<Result<unknown, unknown>>;
 type ResultError<R> = R extends Result<unknown, infer E> ? E : never;
+type LayerFailure<M extends readonly MiddlewareFactory[]> = Result<
+  never,
+  string | MiddlewareError<M>
+>;
 
 type ServiceDependencies<
   U,
@@ -51,8 +56,8 @@ type ServiceDependencies<
 };
 
 type LayerFunction<
-  T extends ObjectSchema,
-  R extends Result<unknown, unknown>,
+  T extends Schema,
+  Return extends Result<unknown, unknown> | Promise<Result<unknown, unknown>>,
   M extends readonly MiddlewareFactory[],
   U,
   Repositories,
@@ -61,7 +66,11 @@ type LayerFunction<
 > = ((
   input: v.InferInput<T>,
   ...args: ServiceContextArguments<M, U, Repositories, Services>
-) => Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>>) &
+) => Return extends Promise<infer R extends Result<unknown, unknown>>
+  ? Promise<R | LayerFailure<M>>
+  : Return extends Result<unknown, unknown>
+    ? Return | LayerFailure<M>
+    : never) &
   (Cached extends true
     ? {
         invalidate: (
@@ -89,10 +98,7 @@ type ServiceInterfaceImplementLayer<
           ) => R | Promise<R>,
         ) => LayerFunction<
           Input,
-          Result<
-            v.InferOutput<Output>,
-            ResultError<R> | v.InferIssue<Output>[]
-          >,
+          Result<v.InferOutput<Output>, ResultError<R> | string>,
           M,
           U,
           Repositories,
@@ -164,7 +170,7 @@ export function createService<
   const serviceMiddleware = middleware ?? ([] as unknown as M);
   type ServiceInterfaceCached = Cache extends undefined ? false : true;
 
-  function layer<T extends ObjectSchema, LayerCache extends boolean = true>({
+  function layer<T extends Schema, LayerCache extends boolean = true>({
     input: inputSchema,
     documentation: layerDocumentation = documentation,
     cache: layerCache = true as LayerCache,
@@ -198,7 +204,10 @@ export function createService<
       };
     }
 
-    function defineLayer<R extends Result<unknown, unknown>>(
+    function defineLayer<
+      Return extends
+        Result<unknown, unknown> | Promise<Result<unknown, unknown>>,
+    >(
       execute: (
         input: v.InferOutput<T>,
         dependencies: ServiceDependencies<
@@ -208,13 +217,24 @@ export function createService<
           Services,
           M
         >,
-      ) => R | Promise<R>,
-    ): LayerFunction<T, R, M, U, Repositories, Services, Cached> {
-      async function executeLayer(
+      ) => Return,
+    ): LayerFunction<T, Return, M, U, Repositories, Services, Cached> {
+      function executeLayer(
         input: v.InferInput<T>,
         ...args: ServiceContextArguments<M, U, Repositories, Services>
-      ): Promise<R | Result<never, v.InferIssue<T>[] | MiddlewareError<M>>> {
+      ) {
         const [context] = args;
+        if (serviceMiddleware.length === 0 && !isCachedWired) {
+          const parsed = v.safeParse(inputSchema, input);
+          if (!parsed.success) {
+            const failure = result.error(formatIssues(parsed.issues));
+            if (execute.constructor.name === "AsyncFunction") {
+              return Promise.resolve(failure);
+            }
+            return failure;
+          }
+          return execute(parsed.output, createDependencies(context));
+        }
         return cleanup(async function (defer) {
           const middlewareResult = await executeMiddleware(
             serviceMiddleware,
@@ -223,11 +243,11 @@ export function createService<
           );
           const [, middlewareError] = middlewareResult;
           if (middlewareError !== null) {
-            return middlewareResult as Result<never, MiddlewareError<M>>;
+            return middlewareResult as LayerFailure<M>;
           }
           const parsed = v.safeParse(inputSchema, input);
           if (!parsed.success) {
-            return result.error(parsed.issues);
+            return result.error(formatIssues(parsed.issues));
           }
           let cache: ReturnType<typeof resolveCache> | undefined;
           if (isCachedWired) {
@@ -238,7 +258,7 @@ export function createService<
             try {
               const [cached, cacheError] = await cache.get({ key }, context);
               if (cacheError === null && cached !== null && cached.hit) {
-                return result.ok(cached.value) as R;
+                return result.ok(cached.value) as never;
               }
             } catch {}
             const [value, error] = await execute(
@@ -246,12 +266,12 @@ export function createService<
               createDependencies(context),
             );
             if (error !== null) {
-              return result.error(error) as R;
+              return result.error(error) as never;
             }
             try {
               await cache.add({ key, value }, context);
             } catch {}
-            return result.ok(value) as R;
+            return result.ok(value) as never;
           }
           return execute(parsed.output, createDependencies(context));
         });
@@ -263,7 +283,7 @@ export function createService<
         ): Promise<Result<void, unknown>> {
           const parsed = v.safeParse(inputSchema, value);
           if (!parsed.success) {
-            return result.error(parsed.issues);
+            return result.error(formatIssues(parsed.issues));
           }
           const cache = resolveCache(serviceCache, context);
           if (cache === undefined) {
@@ -284,7 +304,7 @@ export function createService<
       }
       return executeLayer as unknown as LayerFunction<
         T,
-        R,
+        Return,
         M,
         U,
         Repositories,
@@ -320,7 +340,7 @@ export function createService<
             }
             const parsed = v.safeParse(outputSchema, value);
             if (!parsed.success) {
-              return result.error(parsed.issues);
+              return result.error(formatIssues(parsed.issues));
             }
             return result.ok(parsed.output);
           };

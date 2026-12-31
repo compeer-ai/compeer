@@ -21,6 +21,7 @@ import {
 } from "./dependencies";
 import { cleanup } from "./cleanup";
 import { documentation as _documentation } from "./documentation";
+import { formatIssues } from "./issues";
 import {
   cache as resolveCache,
   cacheKeyFromInput,
@@ -66,8 +67,7 @@ type ExposedLayerFunction<
   ExposedResult<
     v.InferOutput<O>,
     | (R extends ExposedResult<unknown, infer E> ? E : never)
-    | v.InferIssue<I>[]
-    | v.InferIssue<O>[]
+    | string
     | (MiddlewareError<M> extends { error: infer E } ? E : never)
   >
 >) &
@@ -232,8 +232,7 @@ export function createExposedService<
         ExposedResult<
           v.InferOutput<O>,
           | (R extends ExposedResult<unknown, infer E> ? E : never)
-          | v.InferIssue<I>[]
-          | v.InferIssue<O>[]
+          | string
           | (MiddlewareError<M> extends { error: infer E } ? E : never)
         >
       > {
@@ -253,7 +252,7 @@ export function createExposedService<
           }
           const parsed = v.safeParse(input, value);
           if (!parsed.success) {
-            return exposedResult.badRequest(parsed.issues);
+            return exposedResult.badRequest(formatIssues(parsed.issues));
           }
           let cache: ReturnType<typeof resolveCache> | undefined;
           if (isCachedWired) {
@@ -284,7 +283,9 @@ export function createExposedService<
           }
           const parsedOutput = v.safeParse(output, outputValue);
           if (!parsedOutput.success) {
-            return exposedResult.internalServerError(parsedOutput.issues);
+            return exposedResult.internalServerError(
+              formatIssues(parsedOutput.issues),
+            );
           }
           if (cache !== undefined && cacheKey !== undefined) {
             try {
@@ -304,7 +305,7 @@ export function createExposedService<
         ): Promise<Result<void, unknown>> {
           const parsed = v.safeParse(input, value);
           if (!parsed.success) {
-            return result.error(parsed.issues);
+            return result.error(formatIssues(parsed.issues));
           }
           const cache = resolveCache(serviceCache, context);
           if (cache === undefined) {

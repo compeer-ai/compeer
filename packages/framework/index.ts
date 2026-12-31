@@ -13,6 +13,7 @@ export {
 } from "./src/connectivityClient";
 export { externalResult, type ExternalResult } from "./src/externalResult";
 export { createService, Service } from "./src/service";
+export type { BoundServiceMarker } from "./src/dependencies";
 export { createUtility, Utility, utilitySchemas } from "./src/utility";
 export { result, type Result } from "./src/result";
 export { exposedResult, type ExposedResult } from "./src/exposedResult";

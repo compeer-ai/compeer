@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { externalResult, type ExternalResult } from "./externalResult";
+import { formatIssues } from "./issues";
 import type { ObjectSchema } from "./objectSchema";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
@@ -168,7 +169,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
               splitInput?.path,
             );
             if (!parsedPath.success) {
-              return externalResult.error(parsedPath.issues);
+              return externalResult.error(formatIssues(parsedPath.issues));
             }
             pathParameters = parsedPath.output as Record<string, unknown>;
           }
@@ -178,7 +179,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
               splitInput?.body,
             );
             if (!parsedBody.success) {
-              return externalResult.error(parsedBody.issues);
+              return externalResult.error(formatIssues(parsedBody.issues));
             }
             bodyValue = parsedBody.output;
             bodySchema = definition.input.body;
@@ -186,7 +187,7 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         } else {
           const parsed = v.safeParse(definition.input, inputOrOptions);
           if (!parsed.success) {
-            return externalResult.error(parsed.issues);
+            return externalResult.error(formatIssues(parsed.issues));
           }
           bodyValue = parsed.output;
           bodySchema = definition.input;
@@ -262,7 +263,9 @@ export function createClient({ baseUrl }: { baseUrl: URL }) {
         }
         const parsed = v.safeParse(definition.output as Schema, body);
         if (!parsed.success) {
-          return externalResult.errorWithStatus(response.status)(parsed.issues);
+          return externalResult.errorWithStatus(response.status)(
+            formatIssues(parsed.issues),
+          );
         }
         return externalResult.ok(parsed.output);
       }

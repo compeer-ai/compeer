@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { result, type Result } from "./result";
 import { documentation as _documentation } from "./documentation";
+import { formatIssues } from "./issues";
 import {
   bindContext,
   bindDependencies,
@@ -57,7 +58,7 @@ export function createUtility<
 ) => (
   input: v.InferInput<I>,
   context?: unknown,
-) => Promise<R | Result<never, v.InferIssue<I>[]>>;
+) => Promise<R | Result<never, string>>;
 export function createUtility<
   I extends Schema,
   O extends Schema,
@@ -82,9 +83,7 @@ export function createUtility<
 ) => Promise<
   Result<
     v.InferOutput<O>,
-    | Exclude<R extends Result<unknown, infer E> ? E : never, null>
-    | v.InferIssue<I>[]
-    | v.InferIssue<O>[]
+    Exclude<R extends Result<unknown, infer E> ? E : never, null> | string
   >
 >;
 export function createUtility<
@@ -117,7 +116,7 @@ export function createUtility<
     ): Promise<Result<unknown, unknown>> {
       const parsed = v.safeParse(input, value);
       if (!parsed.success) {
-        return result.error(parsed.issues);
+        return result.error(formatIssues(parsed.issues));
       }
 
       const handled = await handler(parsed.output, {
@@ -133,7 +132,7 @@ export function createUtility<
       }
       const parsedOutput = v.safeParse(output, handled[0]);
       if (!parsedOutput.success) {
-        return result.error(parsedOutput.issues);
+        return result.error(formatIssues(parsedOutput.issues));
       }
       return result.ok(parsedOutput.output);
     }
