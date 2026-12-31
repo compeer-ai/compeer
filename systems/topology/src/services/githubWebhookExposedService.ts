@@ -1,4 +1,5 @@
-import { createExposedService, type Context } from "@compeer-ai/framework";
+import type { Context } from "@compeer-ai/core/context";
+import { createExposedService } from "@compeer-ai/core/exposed-service";
 import * as v from "valibot";
 import { githubOidcMiddleware } from "@/middlewares/githubOidcMiddleware";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";

@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@compeer-ai/entrypoints": "workspace:*",
-    "@compeer-ai/framework": "workspace:*",
+    "@compeer-ai/core": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "valibot": "^1.0.0"
   },

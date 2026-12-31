@@ -1,0 +1,121 @@
+{
+  "name": "@compeer-ai/core",
+  "version": "0.1.0",
+  "type": "module",
+  "module": "./dist/index.js",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./cache": {
+      "types": "./dist/cache.d.ts",
+      "import": "./dist/cache.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./connectivity-client": {
+      "types": "./dist/connectivity-client.d.ts",
+      "import": "./dist/connectivity-client.js"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "import": "./dist/context.js"
+    },
+    "./documentation": {
+      "types": "./dist/documentation.d.ts",
+      "import": "./dist/documentation.js"
+    },
+    "./exposed-result": {
+      "types": "./dist/exposed-result.d.ts",
+      "import": "./dist/exposed-result.js"
+    },
+    "./exposed-service": {
+      "types": "./dist/exposed-service.d.ts",
+      "import": "./dist/exposed-service.js"
+    },
+    "./external-result": {
+      "types": "./dist/external-result.d.ts",
+      "import": "./dist/external-result.js"
+    },
+    "./inject": {
+      "types": "./dist/inject.d.ts",
+      "import": "./dist/inject.js"
+    },
+    "./loggers": {
+      "types": "./dist/loggers.d.ts",
+      "import": "./dist/loggers.js"
+    },
+    "./matcher": {
+      "types": "./dist/matcher.d.ts",
+      "import": "./dist/matcher.js"
+    },
+    "./middleware": {
+      "types": "./dist/middleware.d.ts",
+      "import": "./dist/middleware.js"
+    },
+    "./middleware-result": {
+      "types": "./dist/middleware-result.d.ts",
+      "import": "./dist/middleware-result.js"
+    },
+    "./object-schema": {
+      "types": "./dist/object-schema.d.ts",
+      "import": "./dist/object-schema.js"
+    },
+    "./repository": {
+      "types": "./dist/repository.d.ts",
+      "import": "./dist/repository.js"
+    },
+    "./result": {
+      "types": "./dist/result.d.ts",
+      "import": "./dist/result.js"
+    },
+    "./service": {
+      "types": "./dist/service.d.ts",
+      "import": "./dist/service.js"
+    },
+    "./service-interface": {
+      "types": "./dist/service-interface.d.ts",
+      "import": "./dist/service-interface.js"
+    },
+    "./utility": {
+      "types": "./dist/utility.d.ts",
+      "import": "./dist/utility.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/compeer-ai/compeer.git",
+    "directory": "packages/core"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build ./index.ts ./browser.ts ./cache.ts ./client.ts ./connectivity-client.ts ./context.ts ./documentation.ts ./exposed-result.ts ./exposed-service.ts ./external-result.ts ./inject.ts ./loggers.ts ./matcher.ts ./middleware.ts ./middleware-result.ts ./object-schema.ts ./repository.ts ./result.ts ./service.ts ./service-interface.ts ./utility.ts --outdir dist --dts --packages=external && find dist -name '*.aot.ts' -delete",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check --ignore-path ../../.prettierignore ."
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.4",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "drizzle-valibot": "^0.4.2",
+    "valibot": "^1.5.0"
+  }
+}

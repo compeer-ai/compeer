@@ -1,4 +1,4 @@
-import { createExposedService } from "@compeer-ai/framework";
+import { createExposedService } from "@compeer-ai/core/exposed-service";
 import * as v from "valibot";
 import { topologyRepository } from "@/repositories/topologyRepository";
 import { storedTopologySchema } from "@/schemas/storedTopologySchema";

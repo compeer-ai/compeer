@@ -1,4 +1,5 @@
-import { createMiddleware, inject } from "@compeer-ai/framework";
+import { inject } from "@compeer-ai/core/inject";
+import { createMiddleware } from "@compeer-ai/core/middleware";
 import { githubOidcAudience } from "@/constants";
 import { serverContextSchema } from "@/schemas/serverContextSchema";
 import { githubOidc } from "@/utilities/githubOidc";

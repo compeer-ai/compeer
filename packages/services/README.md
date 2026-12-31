@@ -1,6 +1,6 @@
 # @compeer-ai/services
 
-Prebuilt services for `@compeer-ai/framework`.
+Prebuilt services for `@compeer-ai/core`.
 
 ```ts
 import { inMemoryCacheService } from "@compeer-ai/services";

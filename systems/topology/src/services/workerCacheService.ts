@@ -1,4 +1,6 @@
-import { cacheInterface, createService, inject } from "@compeer-ai/framework";
+import { cacheInterface } from "@compeer-ai/core/cache";
+import { inject } from "@compeer-ai/core/inject";
+import { createService } from "@compeer-ai/core/service";
 import { workerCacheSchema } from "@/schemas/workerCacheSchema";
 
 export const workerCacheService = inject({ context: workerCacheSchema })(

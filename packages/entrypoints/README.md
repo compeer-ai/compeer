@@ -1,6 +1,6 @@
 # @compeer-ai/entrypoints
 
-Entrypoints expose `@compeer-ai/framework` services through HTTP, CLI, and MCP.
+Entrypoints expose `@compeer-ai/core` services through HTTP, CLI, and MCP.
 
 ```ts
 import { createMcp } from "@compeer-ai/entrypoints/mcp";

@@ -1,9 +1,7 @@
 import * as v from "valibot";
-import {
-  documentation as documentationSymbol,
-  layerSchemas,
-  type ExposedResult,
-} from "@compeer-ai/framework";
+import { documentation as documentationSymbol } from "@compeer-ai/core/documentation";
+import type { ExposedResult } from "@compeer-ai/core/exposed-result";
+import { layerSchemas } from "@compeer-ai/core/exposed-service";
 
 export type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 

@@ -1,8 +1,8 @@
+import { inject } from "@compeer-ai/core/inject";
 import {
   createRepository,
   createRepositorySchemas,
-  inject,
-} from "@compeer-ai/framework";
+} from "@compeer-ai/core/repository";
 import { eq } from "drizzle-orm";
 import * as v from "valibot";
 import { databaseContextSchema } from "@/schemas/databaseContextSchema";

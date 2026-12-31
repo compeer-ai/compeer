@@ -1,4 +1,4 @@
-# @compeer-ai/framework
+# @compeer-ai/core
 
 To install dependencies:
 
@@ -320,7 +320,7 @@ cases as its error.
 Valibot schemas.
 
 ```ts
-import { createClient } from "@compeer-ai/framework";
+import { createClient } from "@compeer-ai/core/client";
 import * as v from "valibot";
 
 const controller = new AbortController();

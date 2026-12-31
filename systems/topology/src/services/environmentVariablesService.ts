@@ -1,4 +1,4 @@
-import { createService } from "@compeer-ai/framework";
+import { createService } from "@compeer-ai/core/service";
 import * as v from "valibot";
 
 export const environmentVariablesService = createService()(function ({

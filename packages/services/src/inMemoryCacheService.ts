@@ -1,8 +1,5 @@
-import {
-  cacheInterface,
-  createService,
-  type CacheService,
-} from "@compeer-ai/framework";
+import { cacheInterface, type CacheService } from "@compeer-ai/core/cache";
+import { createService } from "@compeer-ai/core/service";
 
 export const inMemoryCacheService: CacheService = createService({
   implements: cacheInterface,
