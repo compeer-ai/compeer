@@ -1,7 +1,7 @@
 import { Animated, Border, Row, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useLocation } from "@solidjs/router";
 import { createEffect, createSignal, Show } from "solid-js";
-import { array, safeParse, string, union } from "valibot";
+import { array, is, safeParse, string, union } from "valibot";
 import { Cards } from "../components/Cards";
 import { HostCard } from "../components/HostCard";
 import { HostStackItem } from "../components/HostStackItem";
@@ -11,7 +11,8 @@ import { Stack } from "../components/Stack";
 import { ViewToggle } from "../components/ViewToggle";
 import { useHosts } from "../hooks/useHosts";
 
-const queryUrlSchema = union([string(), array(string())]);
+const urlArraySchema = array(string());
+const queryUrlSchema = union([string(), urlArraySchema]);
 
 export function HostsPage() {
   const location = useLocation();
@@ -29,7 +30,7 @@ export function HostsPage() {
         return;
       }
       let values: string[];
-      if (Array.isArray(parsed.output)) {
+      if (is(urlArraySchema, parsed.output)) {
         values = parsed.output;
       } else {
         values = [parsed.output];
@@ -41,11 +42,10 @@ export function HostsPage() {
     },
   );
 
-  function filteredHosts() {
-    return hosts().filter(function (host) {
+  const filteredHosts = () =>
+    hosts().filter(function (host) {
       return host.toLowerCase().includes(search().toLowerCase());
     });
-  }
 
   return (
     <>

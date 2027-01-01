@@ -42,9 +42,12 @@ function TreeContent() {
       });
     }
     if (params.utility) {
-      const href = params.exposedService
-        ? `${paths.servicePath()}/utilities/${encodeURIComponent(params.utility)}/documentation`
-        : `/utility/${encodeURIComponent(params.utility)}/documentation`;
+      let href: string;
+      if (params.exposedService) {
+        href = `${paths.servicePath()}/utilities/${encodeURIComponent(params.utility)}/documentation`;
+      } else {
+        href = `/utility/${encodeURIComponent(params.utility)}/documentation`;
+      }
       items.push({
         name: params.utility,
         href,

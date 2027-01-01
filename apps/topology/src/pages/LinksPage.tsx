@@ -16,9 +16,7 @@ function LinksContent() {
   const [view, setView] = createSignal<ListView>("cards");
   const [search, setSearch] = createSignal("");
 
-  function filteredRepositories() {
-    return repositories({ search: search() });
-  }
+  const filteredRepositories = () => repositories({ search: search() });
 
   return (
     <Spaced.VerticalMedium>

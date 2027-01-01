@@ -13,14 +13,11 @@ import { useWrangledTopology } from "../hooks/useWrangledTopology";
 export function LayersPage() {
   const paths = usePaths();
   const { layers } = useWrangledTopology();
-  function layerPath(layer: string) {
-    return `${paths.servicePath()}/layers/${encodeURIComponent(layer)}/utilities`;
-  }
+  const layerPath = (layer: string) =>
+    `${paths.servicePath()}/layers/${encodeURIComponent(layer)}/utilities`;
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  function filteredLayers() {
-    return layers({ search: search() });
-  }
+  const filteredLayers = () => layers({ search: search() });
 
   return (
     <ServicePage variant="layers">

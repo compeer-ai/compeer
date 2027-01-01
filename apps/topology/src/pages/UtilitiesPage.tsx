@@ -18,12 +18,9 @@ export function UtilitiesPage() {
   const { utilities } = useWrangledTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  function utilityPath(utility: string) {
-    return `${paths.servicePath()}/utilities/${encodeURIComponent(utility)}/documentation`;
-  }
-  function filteredUtilities() {
-    return utilities({ search: search() });
-  }
+  const utilityPath = (utility: string) =>
+    `${paths.servicePath()}/utilities/${encodeURIComponent(utility)}/documentation`;
+  const filteredUtilities = () => utilities({ search: search() });
 
   return (
     <>
