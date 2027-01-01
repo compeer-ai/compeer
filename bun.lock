@@ -98,6 +98,19 @@
         "typescript": "^5",
       },
     },
+    "packages/schemas": {
+      "name": "@compeer-ai/schemas",
+      "version": "0.1.0",
+      "dependencies": {
+        "valibot": "^1.5.0",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+      },
+      "peerDependencies": {
+        "typescript": "^5",
+      },
+    },
     "packages/services": {
       "name": "@compeer-ai/services",
       "version": "0.1.0",
@@ -236,6 +249,8 @@
     "@compeer-ai/core": ["@compeer-ai/core@workspace:packages/core"],
 
     "@compeer-ai/entrypoints": ["@compeer-ai/entrypoints@workspace:packages/entrypoints"],
+
+    "@compeer-ai/schemas": ["@compeer-ai/schemas@workspace:packages/schemas"],
 
     "@compeer-ai/services": ["@compeer-ai/services@workspace:packages/services"],
 
