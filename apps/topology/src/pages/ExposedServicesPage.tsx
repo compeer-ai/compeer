@@ -5,28 +5,29 @@ import {
   Spaced,
   Border,
   Card,
+  Row,
   Text,
 } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
-import { useParams } from "@solidjs/router";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
 import { ArrowUpRight } from "@lucide/solid";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import { paths } from "../utilities/paths";
+import { usePaths } from "../hooks/usePaths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function ExposedServicesPage() {
-  const params = useParams();
-  const data = ["test, 'test", "test"];
+  const paths = usePaths();
+  const { exposedServices } = useWrangledTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  const services = () =>
-    data.filter((service) =>
-      service.toLowerCase().includes(search().toLowerCase()),
-    );
+
+  const filteredExposedServices = () => exposedServices({ search: search() });
+
   return (
     <>
       <SecondaryHeader>Exposed Services</SecondaryHeader>
@@ -41,55 +42,68 @@ export function ExposedServicesPage() {
                 label="Exposed services view"
               />
             </Box>
-            <Show when={services().length}>
+            <TopologyBoundary>
               <Show
-                when={view() === "stack"}
-                fallback={
-                  <Cards
-                    data={services()}
-                    class="sm:grid-cols-2 lg:grid-cols-3"
-                  >
-                    {(service) => (
-                      <a
-                        href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
-                        class="block h-full group"
-                      >
-                        <Card.Container class="h-full bg-gray-300/4 p-5">
-                          <Box class="flex items-center justify-between gap-3">
-                            <CountedContent count={2} countContent="Services">
-                              <Text.Base>{service}</Text.Base>
+                when={filteredExposedServices().length}
+                fallback={<Text.Base>No exposed services found.</Text.Base>}
+              >
+                <Show
+                  when={view() === "stack"}
+                  fallback={
+                    <Cards
+                      data={filteredExposedServices()}
+                      class="sm:grid-cols-2 lg:grid-cols-3"
+                    >
+                      {(service) => (
+                        <a
+                          href={`${paths.exposedServicePath({ exposedService: service.name })}/layers`}
+                          class="block h-full group"
+                        >
+                          <Card.Container class="h-full bg-gray-300/4 p-5">
+                            <Row>
+                              <Spaced.HorizontalSmall class="w-full items-center justify-between">
+                                <CountedContent
+                                  count={service.layerCount}
+                                  countContent="Layers"
+                                >
+                                  <Text.Base>{service.name}</Text.Base>
+                                </CountedContent>
+                                <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                                  <ArrowUpRight size={12} />
+                                </Box>
+                              </Spaced.HorizontalSmall>
+                            </Row>
+                          </Card.Container>
+                        </a>
+                      )}
+                    </Cards>
+                  }
+                >
+                  <Border.All class="rounded-md bg-gray-300/4">
+                    <Stack data={filteredExposedServices()}>
+                      {(service) => (
+                        <Box>
+                          <a
+                            href={`${paths.exposedServicePath({ exposedService: service.name })}/layers`}
+                            class="group py-3 px-5 flex items-center justify-between gap-3"
+                          >
+                            <CountedContent
+                              count={service.layerCount}
+                              countContent="Layers"
+                            >
+                              <Text.Base>{service.name}</Text.Base>
                             </CountedContent>
                             <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
                               <ArrowUpRight size={12} />
                             </Box>
-                          </Box>
-                        </Card.Container>
-                      </a>
-                    )}
-                  </Cards>
-                }
-              >
-                <Border.All class="rounded-md bg-gray-300/4">
-                  <Stack data={services()}>
-                    {(service) => (
-                      <Box>
-                        <a
-                          href={`${paths.exposedServicePath({ instance: params.instance, exposedService: service })}/services`}
-                          class="group py-3 px-5 flex items-center justify-between gap-3"
-                        >
-                          <CountedContent count={2} countContent="Services">
-                            <Text.Base>{service}</Text.Base>
-                          </CountedContent>
-                          <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
-                            <ArrowUpRight size={12} />
-                          </Box>
-                        </a>
-                      </Box>
-                    )}
-                  </Stack>
-                </Border.All>
+                          </a>
+                        </Box>
+                      )}
+                    </Stack>
+                  </Border.All>
+                </Show>
               </Show>
-            </Show>
+            </TopologyBoundary>
           </Spaced.VerticalMedium>
         </Section>
       </Animated.GrowBlurFadeIn>

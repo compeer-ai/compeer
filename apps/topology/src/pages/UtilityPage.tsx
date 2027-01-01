@@ -1,19 +1,20 @@
-import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { UtilitySidebar } from "../components/UtilitySidebar";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import {
-  Documentation,
-  exampleDocumentation,
-} from "../components/Documentation";
+import { Documentation } from "../components/Documentation";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function UtilityPage(props: {
   variant?: "documentation" | "links" | "playground" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
+  const { documentation } = useWrangledTopology();
+
   return (
     <Section class="flex flex-col flex-1">
       <SecondaryHeader>{params.utility ?? ""}</SecondaryHeader>
@@ -29,7 +30,16 @@ export function UtilityPage(props: {
                   props.variant !== "tree"
                 }
               >
-                <Documentation markdown={exampleDocumentation} />
+                <TopologyBoundary>
+                  <Show
+                    when={documentation()}
+                    fallback={
+                      <Text.Base>No documentation available.</Text.Base>
+                    }
+                  >
+                    {(markdown) => <Documentation markdown={markdown()} />}
+                  </Show>
+                </TopologyBoundary>
               </Show>
               {props.children}
             </Spaced.VerticalMedium>

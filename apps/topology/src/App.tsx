@@ -6,18 +6,18 @@ import { Show } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { Header } from "./components/Header";
 import { Breadcrumb } from "./components/Breadcrumb";
-import { ServicesPage } from "./pages/ServicesPage";
 import { UtilitiesPage } from "./pages/UtilitiesPage";
 import { UtilityPage } from "./pages/UtilityPage";
-import { ServiceViewPage } from "./pages/ServiceViewPage";
+import { ServicePage } from "./pages/ServicePage";
 import { ExposedServicesPage } from "./pages/ExposedServicesPage";
-import { InstancesPage } from "./pages/InstancesPage";
+import { HostsPage } from "./pages/HostsPage";
 import { LinksPage } from "./pages/LinksPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { TreePage } from "./pages/TreePage";
 import { LayersPage } from "./pages/LayersPage";
 import { animate } from "./utilities/animate";
 import type { ToastMessage } from "./hooks/toast";
+import { TopologyProvider } from "./components/Topology";
 
 interface Crumb {
   label: string;
@@ -55,7 +55,7 @@ function Layout(props: { children?: JSX.Element }) {
       return [];
     }
     const crumbs = [
-      { label: "Instances", href: "/" },
+      { label: "Hosts", href: "/" },
       ...matches().flatMap((match) => {
         const crumb = match.route.info?.crumb as CrumbInfo | undefined;
         if (crumb) {
@@ -75,17 +75,21 @@ function Layout(props: { children?: JSX.Element }) {
     <div class="min-h-dvh flex flex-col">
       <Header />
       <Breadcrumb links={deriveLinks()} active={location.pathname} />
-      {props.children}
+      <TopologyProvider>{props.children}</TopologyProvider>
     </div>
   );
 }
 
-const documentation = () => <ServiceViewPage variant="documentation" />;
+const documentation = () => <ServicePage variant="documentation" />;
 
 const utilityRoutes: RouteDefinition[] = [
   { path: "/documentation", component: UtilityPage },
   { path: "/links", component: LinksPage, info: fixedInfo("Links") },
-  { path: "/playground", component: PlaygroundPage, info: fixedInfo("Playground") },
+  {
+    path: "/playground",
+    component: PlaygroundPage,
+    info: fixedInfo("Playground"),
+  },
   { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
 ];
 
@@ -99,7 +103,11 @@ function utility(): RouteDefinition {
 
 const serviceRoutes: RouteDefinition[] = [
   { path: "/", component: LayersPage, info: fixedInfo("Layers") },
-  { path: "/documentation", component: documentation, info: fixedInfo("Documentation") },
+  {
+    path: "/documentation",
+    component: documentation,
+    info: fixedInfo("Documentation"),
+  },
   { path: "/links", component: LinksPage, info: fixedInfo("Links") },
   { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
   {
@@ -117,9 +125,17 @@ const serviceRoutes: RouteDefinition[] = [
         info: derivedInfo("layer", "/utilities"),
         children: [
           { path: "/", component: UtilitiesPage },
-          { path: "/documentation", component: documentation, info: fixedInfo("Documentation") },
+          {
+            path: "/documentation",
+            component: documentation,
+            info: fixedInfo("Documentation"),
+          },
           { path: "/links", component: LinksPage, info: fixedInfo("Links") },
-          { path: "/playground", component: PlaygroundPage, info: fixedInfo("Playground") },
+          {
+            path: "/playground",
+            component: PlaygroundPage,
+            info: fixedInfo("Playground"),
+          },
           { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
           {
             path: "/utilities",
@@ -132,35 +148,19 @@ const serviceRoutes: RouteDefinition[] = [
   },
 ];
 
-function service(standalone = false): RouteDefinition {
-  return {
-    path: "/:service",
-    info: derivedInfo("service", "/layers"),
-    children: standalone
-      ? [...serviceRoutes, { path: "/services", component: ServicesPage }]
-      : serviceRoutes,
-  };
-}
-
 const routes: RouteDefinition[] = [
-  { path: "/", component: InstancesPage },
+  { path: "/", component: HostsPage },
   {
-    path: "/instances/:instance/exposed-services",
-    info: derivedInfo("instance"),
+    path: "/hosts/:host/exposed-services",
+    info: derivedInfo("host"),
     children: [
       { path: "/", component: ExposedServicesPage },
       {
-        path: "/:exposedService/services",
-        info: derivedInfo("exposedService"),
-        children: [{ path: "/", component: ServicesPage }, service()],
+        path: "/:exposedService",
+        info: derivedInfo("exposedService", "/layers"),
+        children: serviceRoutes,
       },
     ],
-  },
-  service(true),
-  {
-    path: "/utility/:utility",
-    info: derivedInfo("utility", "/documentation"),
-    children: [{ path: "/", component: UtilityPage }, ...utilityRoutes],
   },
 ];
 
