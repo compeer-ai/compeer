@@ -38,7 +38,7 @@ export function useTopologyContext(): TopologyContextValue {
   return context;
 }
 
-export function TopologyGate(props: { children?: JSX.Element }) {
+export function TopologyBoundary(props: { children?: JSX.Element }) {
   return (
     <Errored
       fallback={(error) => (

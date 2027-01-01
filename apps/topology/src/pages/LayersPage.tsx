@@ -8,30 +8,20 @@ import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { useParams } from "@solidjs/router";
 import { usePaths } from "../hooks/usePaths";
 import { Asset } from "../components/Asset";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function LayersPage() {
   const paths = usePaths();
   const params = useParams();
-  const { topology } = useTopologyContext();
+  const { layers } = useWrangledTopology();
   function layerPath(layer: string) {
     return `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
   }
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  function layers() {
-    const current = topology();
-    if (!current) {
-      return [];
-    }
-    const service = current.exposedServices[params.exposedService ?? ""];
-    if (!service) {
-      return [];
-    }
-    const query = search().trim().toLowerCase();
-    return Object.keys(service.layers).filter(function (layer) {
-      return layer.toLowerCase().includes(query);
-    });
+  function filteredLayers() {
+    return layers(search());
   }
 
   return (
@@ -41,15 +31,18 @@ export function LayersPage() {
           <Search setState={setSearch} />
           <ViewToggle view={view()} onChange={setView} label="Layers view" />
         </Box>
-        <TopologyGate>
+        <TopologyBoundary>
           <Show
-            when={layers().length}
+            when={filteredLayers().length}
             fallback={<Text.Base>No layers found.</Text.Base>}
           >
             <Show
               when={view() === "stack"}
               fallback={
-                <Cards data={layers()} class="sm:grid-cols-2 lg:grid-cols-3">
+                <Cards
+                  data={filteredLayers()}
+                  class="sm:grid-cols-2 lg:grid-cols-3"
+                >
                   {(layer) => (
                     <Asset href={layerPath(layer)} title={layer} view="cards" />
                   )}
@@ -57,7 +50,7 @@ export function LayersPage() {
               }
             >
               <Border.All class="rounded-md bg-gray-300/4">
-                <Stack data={layers()}>
+                <Stack data={filteredLayers()}>
                   {(layer) => (
                     <Asset href={layerPath(layer)} title={layer} view="stack" />
                   )}
@@ -65,7 +58,7 @@ export function LayersPage() {
               </Border.All>
             </Show>
           </Show>
-        </TopologyGate>
+        </TopologyBoundary>
       </Spaced.VerticalMedium>
     </ServiceViewPage>
   );

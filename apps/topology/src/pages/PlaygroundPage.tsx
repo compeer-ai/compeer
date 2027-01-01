@@ -1,52 +1,37 @@
 import { useParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { Playground } from "../components/Playground";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 import { UtilityPage } from "./UtilityPage";
 import { ServiceViewPage } from "./ServiceViewPage";
 
 export function PlaygroundPage() {
   const params = useParams();
-  const { topology } = useTopologyContext();
-  const examplePayload = () => {
-    const current = topology();
-    if (!current) {
-      return '{ "message": "Hello, world!" }';
-    }
-    const service = current.exposedServices[params.exposedService ?? ""];
-    if (!service) {
-      return '{ "message": "Hello, world!" }';
-    }
-    if (params.utility) {
-      const utility = service.utilities[params.utility];
-      if (utility?.input !== null && utility?.input !== undefined) {
-        return JSON.stringify(utility.input, null, 2);
-      }
-    }
-    if (params.layer) {
-      const layer = service.layers[params.layer];
-      if (layer?.input !== null && layer?.input !== undefined) {
-        return JSON.stringify(layer.input, null, 2);
-      }
+  const { playgroundInput } = useWrangledTopology();
+  function examplePayload() {
+    const input = playgroundInput();
+    if (input !== null && input !== undefined) {
+      return JSON.stringify(input, null, 2);
     }
     return '{ "message": "Hello, world!" }';
-  };
+  }
 
   return (
     <Show
       when={params.utility}
       fallback={
         <ServiceViewPage variant="playground">
-          <TopologyGate>
+          <TopologyBoundary>
             <Playground examplePayload={examplePayload()} />
-          </TopologyGate>
+          </TopologyBoundary>
         </ServiceViewPage>
       }
     >
       <UtilityPage variant="playground">
-        <TopologyGate>
+        <TopologyBoundary>
           <Playground examplePayload={examplePayload()} />
-        </TopologyGate>
+        </TopologyBoundary>
       </UtilityPage>
     </Show>
   );

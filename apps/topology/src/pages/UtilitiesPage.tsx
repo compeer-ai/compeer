@@ -9,30 +9,21 @@ import { usePaths } from "../hooks/usePaths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { Asset } from "../components/Asset";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function UtilitiesPage() {
   const paths = usePaths();
   const params = useParams();
-  const { topology } = useTopologyContext();
+  const { utilities } = useWrangledTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  const utilityPath = (utility: string) =>
-    `${paths.servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
-  const utilities = () => {
-    const current = topology();
-    if (!current) {
-      return [];
-    }
-    const service = current.exposedServices[params.exposedService ?? ""];
-    if (!service) {
-      return [];
-    }
-    const query = search().trim().toLowerCase();
-    return Object.keys(service.utilities).filter(function (utility) {
-      return utility.toLowerCase().includes(query);
-    });
-  };
+  function utilityPath(utility: string) {
+    return `${paths.servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
+  }
+  function filteredUtilities() {
+    return utilities(search());
+  }
 
   return (
     <>
@@ -52,16 +43,16 @@ export function UtilitiesPage() {
                   label="Utilities view"
                 />
               </Box>
-              <TopologyGate>
+              <TopologyBoundary>
                 <Show
-                  when={utilities().length}
+                  when={filteredUtilities().length}
                   fallback={<Text.Base>No utilities found.</Text.Base>}
                 >
                   <Show
                     when={view() === "stack"}
                     fallback={
                       <Cards
-                        data={utilities()}
+                        data={filteredUtilities()}
                         class="sm:grid-cols-2 lg:grid-cols-3"
                       >
                         {(utility) => (
@@ -75,7 +66,7 @@ export function UtilitiesPage() {
                     }
                   >
                     <Border.All class="rounded-md bg-gray-300/4">
-                      <Stack data={utilities()}>
+                      <Stack data={filteredUtilities()}>
                         {(utility) => (
                           <Asset
                             href={utilityPath(utility)}
@@ -87,7 +78,7 @@ export function UtilitiesPage() {
                     </Border.All>
                   </Show>
                 </Show>
-              </TopologyGate>
+              </TopologyBoundary>
             </Spaced.VerticalMedium>
           </Box>
         </Animated.GrowBlurFadeIn>

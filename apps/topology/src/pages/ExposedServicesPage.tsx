@@ -18,32 +18,18 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import { usePaths } from "../hooks/usePaths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function ExposedServicesPage() {
   const paths = usePaths();
   const params = useParams();
-  const { topology } = useTopologyContext();
+  const { exposedServices } = useWrangledTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
 
-  function exposedServices() {
-    const current = topology();
-    if (!current) {
-      return [];
-    }
-    const query = search().trim().toLowerCase();
-    return Object.keys(current.exposedServices).filter(function (service) {
-      return service.toLowerCase().includes(query);
-    });
-  }
-
-  function layerCount(service: string) {
-    const current = topology();
-    if (!current) {
-      return 0;
-    }
-    return Object.keys(current.exposedServices[service]?.layers ?? {}).length;
+  function filteredExposedServices() {
+    return exposedServices(search());
   }
 
   return (
@@ -60,31 +46,31 @@ export function ExposedServicesPage() {
                 label="Exposed services view"
               />
             </Box>
-            <TopologyGate>
+            <TopologyBoundary>
               <Show
-                when={exposedServices().length}
+                when={filteredExposedServices().length}
                 fallback={<Text.Base>No exposed services found.</Text.Base>}
               >
                 <Show
                   when={view() === "stack"}
                   fallback={
                     <Cards
-                      data={exposedServices()}
+                      data={filteredExposedServices()}
                       class="sm:grid-cols-2 lg:grid-cols-3"
                     >
                       {(service) => (
                         <a
-                          href={`${paths.exposedServicePath({ host: params.host, exposedService: service })}/layers`}
+                          href={`${paths.exposedServicePath({ host: params.host, exposedService: service.name })}/layers`}
                           class="block h-full group"
                         >
                           <Card.Container class="h-full bg-gray-300/4 p-5">
                             <Row>
                               <Spaced.HorizontalSmall class="w-full items-center justify-between">
                                 <CountedContent
-                                  count={layerCount(service)}
+                                  count={service.layerCount}
                                   countContent="Layers"
                                 >
-                                  <Text.Base>{service}</Text.Base>
+                                  <Text.Base>{service.name}</Text.Base>
                                 </CountedContent>
                                 <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
                                   <ArrowUpRight size={12} />
@@ -98,18 +84,18 @@ export function ExposedServicesPage() {
                   }
                 >
                   <Border.All class="rounded-md bg-gray-300/4">
-                    <Stack data={exposedServices()}>
+                    <Stack data={filteredExposedServices()}>
                       {(service) => (
                         <Box>
                           <a
-                            href={`${paths.exposedServicePath({ host: params.host, exposedService: service })}/layers`}
+                            href={`${paths.exposedServicePath({ host: params.host, exposedService: service.name })}/layers`}
                             class="group py-3 px-5 flex items-center justify-between gap-3"
                           >
                             <CountedContent
-                              count={layerCount(service)}
+                              count={service.layerCount}
                               countContent="Layers"
                             >
-                              <Text.Base>{service}</Text.Base>
+                              <Text.Base>{service.name}</Text.Base>
                             </CountedContent>
                             <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
                               <ArrowUpRight size={12} />
@@ -121,7 +107,7 @@ export function ExposedServicesPage() {
                   </Border.All>
                 </Show>
               </Show>
-            </TopologyGate>
+            </TopologyBoundary>
           </Spaced.VerticalMedium>
         </Section>
       </Animated.GrowBlurFadeIn>

@@ -5,29 +5,15 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Documentation } from "../components/Documentation";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function ServiceViewPage(props: {
   variant: Exclude<ServiceView, "utilities">;
   children?: JSX.Element;
 }) {
   const params = useParams();
-  const { topology } = useTopologyContext();
-  const documentation = () => {
-    const current = topology();
-    if (!current) {
-      return null;
-    }
-    const service = current.exposedServices[params.exposedService ?? ""];
-    if (!service) {
-      return null;
-    }
-    if (params.layer) {
-      const layer = service.layers[params.layer];
-      return layer?.documentation ?? service.documentation ?? null;
-    }
-    return service.documentation ?? null;
-  };
+  const { documentation } = useWrangledTopology();
 
   return (
     <Section class="flex flex-col flex-1">
@@ -40,7 +26,7 @@ export function ServiceViewPage(props: {
           <Box class="p-7">
             <Spaced.VerticalMedium>
               <Show when={props.variant === "documentation"}>
-                <TopologyGate>
+                <TopologyBoundary>
                   <Show
                     when={documentation()}
                     fallback={
@@ -49,7 +35,7 @@ export function ServiceViewPage(props: {
                   >
                     {(markdown) => <Documentation markdown={markdown()} />}
                   </Show>
-                </TopologyGate>
+                </TopologyBoundary>
               </Show>
               {props.children}
             </Spaced.VerticalMedium>

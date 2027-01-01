@@ -5,35 +5,15 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Documentation } from "../components/Documentation";
-import { TopologyGate, useTopologyContext } from "../components/Topology";
+import { TopologyBoundary } from "../components/Topology";
+import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function UtilityPage(props: {
   variant?: "documentation" | "links" | "playground" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
-  const { topology } = useTopologyContext();
-  const documentation = () => {
-    const current = topology();
-    if (!current) {
-      return null;
-    }
-    const service = current.exposedServices[params.exposedService ?? ""];
-    if (!service) {
-      return null;
-    }
-    const utility = params.utility ? service.utilities[params.utility] : null;
-    if (utility?.documentation) {
-      return utility.documentation;
-    }
-    if (params.layer) {
-      const layer = service.layers[params.layer];
-      if (layer?.documentation) {
-        return layer.documentation;
-      }
-    }
-    return service.documentation ?? null;
-  };
+  const { documentation } = useWrangledTopology();
 
   return (
     <Section class="flex flex-col flex-1">
@@ -50,7 +30,7 @@ export function UtilityPage(props: {
                   props.variant !== "tree"
                 }
               >
-                <TopologyGate>
+                <TopologyBoundary>
                   <Show
                     when={documentation()}
                     fallback={
@@ -59,7 +39,7 @@ export function UtilityPage(props: {
                   >
                     {(markdown) => <Documentation markdown={markdown()} />}
                   </Show>
-                </TopologyGate>
+                </TopologyBoundary>
               </Show>
               {props.children}
             </Spaced.VerticalMedium>
