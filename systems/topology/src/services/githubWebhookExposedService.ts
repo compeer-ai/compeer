@@ -6,37 +6,92 @@ import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepos
 import { githubConfigurationService } from "@/services/githubConfigurationService";
 import { githubService } from "@/services/githubService";
 
-const deploymentStatusSchema = v.looseObject({
-  state: v.optional(v.nullable(v.string())),
-  environment: v.optional(v.nullable(v.string())),
-  environment_url: v.optional(v.nullable(v.string())),
-  target_url: v.optional(v.nullable(v.string())),
-  url: v.optional(v.nullable(v.string())),
-});
+const deploymentStatusSchema = v.pipe(
+  v.looseObject({
+    state: v.optional(v.nullable(v.string())),
+    environment: v.optional(v.nullable(v.string())),
+    environment_url: v.optional(v.nullable(v.string())),
+    target_url: v.optional(v.nullable(v.string())),
+    url: v.optional(v.nullable(v.string())),
+  }),
+  v.transform(function (status) {
+    let deploymentUrl = null;
+    if (status.environment_url) {
+      deploymentUrl = status.environment_url;
+    } else if (status.target_url) {
+      deploymentUrl = status.target_url;
+    } else if (status.url) {
+      deploymentUrl = status.url;
+    }
+    return {
+      state: status.state ?? "success",
+      environment: status.environment ?? null,
+      deploymentUrl,
+    };
+  }),
+);
 
-const deploymentSchema = v.looseObject({
-  id: v.optional(v.nullable(v.union([v.string(), v.number()]))),
-  environment: v.optional(v.nullable(v.string())),
-  environment_url: v.optional(v.nullable(v.string())),
-  url: v.optional(v.nullable(v.string())),
-});
+const deploymentSchema = v.pipe(
+  v.looseObject({
+    id: v.optional(v.nullable(v.union([v.string(), v.number()]))),
+    environment: v.optional(v.nullable(v.string())),
+    environment_url: v.optional(v.nullable(v.string())),
+    url: v.optional(v.nullable(v.string())),
+  }),
+  v.transform(function (deployment) {
+    let environmentUrl = null;
+    if (deployment.environment_url) {
+      environmentUrl = deployment.environment_url;
+    } else if (deployment.url) {
+      environmentUrl = deployment.url;
+    }
+    return {
+      id: deployment.id ?? null,
+      environment: deployment.environment ?? null,
+      deploymentUrl: environmentUrl,
+    };
+  }),
+);
 
-const repositorySchema = v.looseObject({
-  name: v.optional(v.nullable(v.string())),
-  full_name: v.optional(v.nullable(v.string())),
-  owner: v.optional(
-    v.nullable(
-      v.looseObject({
-        login: v.optional(v.nullable(v.string())),
-      }),
-    ),
-  ),
-});
+const repositorySchema = v.pipe(
+  v.union([
+    v.looseObject({
+      name: v.optional(v.nullable(v.string())),
+      full_name: v.optional(v.nullable(v.string())),
+      owner: v.optional(
+        v.nullable(
+          v.looseObject({
+            login: v.optional(v.nullable(v.string())),
+          }),
+        ),
+      ),
+    }),
+    v.string(),
+  ]),
+  v.transform(function (repository) {
+    let owner = null;
+    let name = null;
+    let fullName = null;
+    if (typeof repository === "string") {
+      name = repository;
+    } else {
+      owner = repository.owner?.login ?? null;
+      name = repository.name ?? null;
+      fullName = repository.full_name ?? null;
+    }
+    if (fullName === null && owner !== null && name !== null) {
+      fullName = `${owner}/${name}`;
+    }
+    return {
+      owner,
+      name,
+      fullName,
+    };
+  }),
+);
 
 const githubWebhookInputSchema = v.looseObject({
-  repository: v.optional(
-    v.nullable(v.union([repositorySchema, v.string()])),
-  ),
+  repository: v.optional(v.nullable(repositorySchema)),
   deployment: v.optional(v.nullable(deploymentSchema)),
   deployment_status: v.optional(v.nullable(deploymentStatusSchema)),
   owner: v.optional(v.nullable(v.string())),
@@ -71,21 +126,9 @@ export const githubWebhookExposedService = createExposedService({
         logged: v.boolean(),
       }),
     })(async function (input, { repositories, services }) {
-      let repository = null;
-      if (typeof input.repository === "object") {
-        repository = input.repository;
-      }
-      let repositoryName = null;
-      if (typeof input.repository === "string") {
-        repositoryName = input.repository;
-      }
       const deployment = input.deployment ?? null;
       const deploymentStatus = input.deployment_status ?? null;
-      const owner = repository?.owner?.login ?? input.owner ?? null;
-      const name = repositoryName ?? input.name ?? null;
-      const fullName =
-        repository?.full_name ??
-        (owner !== null && name !== null ? `${owner}/${name}` : null);
+      const fullName = input.repository?.fullName ?? null;
       if (fullName === null) {
         return result.badRequest(
           "Unable to determine the repository from the webhook payload",
@@ -99,14 +142,11 @@ export const githubWebhookExposedService = createExposedService({
         input.environment ??
         null;
       const deploymentUrl =
-        deploymentStatus?.environment_url ??
-        deployment?.environment_url ??
+        deploymentStatus?.deploymentUrl ??
+        deployment?.deploymentUrl ??
         input.deploymentUrl ??
         input.environmentUrl ??
         input.url ??
-        deploymentStatus?.url ??
-        deployment?.url ??
-        deploymentStatus?.target_url ??
         null;
       const [repositoryRow, repositoryError] =
         await repositories.githubRepositoryRepository.findByFullName({
