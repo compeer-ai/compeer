@@ -3,7 +3,7 @@ import { useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "@lucide/solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { usePaths } from "../hooks/usePaths";
-import { ServiceViewPage } from "./ServiceViewPage";
+import { ServicePage } from "./ServicePage";
 import { UtilityPage } from "./UtilityPage";
 
 function TreeContent() {
@@ -117,9 +117,9 @@ export function TreePage() {
     <Show
       when={params.utility}
       fallback={
-        <ServiceViewPage variant="tree">
+        <ServicePage variant="tree">
           <TreeContent />
-        </ServiceViewPage>
+        </ServicePage>
       }
     >
       <UtilityPage variant="tree">

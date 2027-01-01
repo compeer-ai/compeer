@@ -2,7 +2,7 @@ import { Border, Box, Spaced, Text } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
-import { ServiceViewPage } from "./ServiceViewPage";
+import { ServicePage } from "./ServicePage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { useParams } from "@solidjs/router";
@@ -25,7 +25,7 @@ export function LayersPage() {
   }
 
   return (
-    <ServiceViewPage variant="layers">
+    <ServicePage variant="layers">
       <Spaced.VerticalMedium>
         <Box class="flex items-center justify-between gap-3">
           <Search setState={setSearch} />
@@ -60,6 +60,6 @@ export function LayersPage() {
           </Show>
         </TopologyBoundary>
       </Spaced.VerticalMedium>
-    </ServiceViewPage>
+    </ServicePage>
   );
 }

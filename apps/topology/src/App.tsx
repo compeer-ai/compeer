@@ -8,7 +8,7 @@ import { Header } from "./components/Header";
 import { Breadcrumb } from "./components/Breadcrumb";
 import { UtilitiesPage } from "./pages/UtilitiesPage";
 import { UtilityPage } from "./pages/UtilityPage";
-import { ServiceViewPage } from "./pages/ServiceViewPage";
+import { ServicePage } from "./pages/ServicePage";
 import { ExposedServicesPage } from "./pages/ExposedServicesPage";
 import { HostsPage } from "./pages/HostsPage";
 import { LinksPage } from "./pages/LinksPage";
@@ -80,7 +80,7 @@ function Layout(props: { children?: JSX.Element }) {
   );
 }
 
-const documentation = () => <ServiceViewPage variant="documentation" />;
+const documentation = () => <ServicePage variant="documentation" />;
 
 const utilityRoutes: RouteDefinition[] = [
   { path: "/documentation", component: UtilityPage },

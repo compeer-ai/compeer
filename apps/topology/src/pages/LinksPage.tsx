@@ -8,7 +8,7 @@ import { Stack } from "../components/Stack";
 import { TopologyBoundary } from "../components/Topology";
 import { useWrangledTopology } from "../hooks/useWrangledTopology";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
-import { ServiceViewPage } from "./ServiceViewPage";
+import { ServicePage } from "./ServicePage";
 import { UtilityPage } from "./UtilityPage";
 
 function LinksContent() {
@@ -85,9 +85,9 @@ export function LinksPage() {
     <Show
       when={params.utility}
       fallback={
-        <ServiceViewPage variant="links">
+        <ServicePage variant="links">
           <LinksContent />
-        </ServiceViewPage>
+        </ServicePage>
       }
     >
       <UtilityPage variant="links">

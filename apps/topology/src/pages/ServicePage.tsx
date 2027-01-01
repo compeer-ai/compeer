@@ -8,7 +8,7 @@ import { Documentation } from "../components/Documentation";
 import { TopologyBoundary } from "../components/Topology";
 import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
-export function ServiceViewPage(props: {
+export function ServicePage(props: {
   variant: Exclude<ServiceView, "utilities">;
   children?: JSX.Element;
 }) {

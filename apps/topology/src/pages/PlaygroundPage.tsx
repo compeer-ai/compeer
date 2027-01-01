@@ -4,7 +4,7 @@ import { Playground } from "../components/Playground";
 import { TopologyBoundary } from "../components/Topology";
 import { useWrangledTopology } from "../hooks/useWrangledTopology";
 import { UtilityPage } from "./UtilityPage";
-import { ServiceViewPage } from "./ServiceViewPage";
+import { ServicePage } from "./ServicePage";
 
 export function PlaygroundPage() {
   const params = useParams();
@@ -21,11 +21,11 @@ export function PlaygroundPage() {
     <Show
       when={params.utility}
       fallback={
-        <ServiceViewPage variant="playground">
+        <ServicePage variant="playground">
           <TopologyBoundary>
             <Playground examplePayload={examplePayload()} />
           </TopologyBoundary>
-        </ServiceViewPage>
+        </ServicePage>
       }
     >
       <UtilityPage variant="playground">
