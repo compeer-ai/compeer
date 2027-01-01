@@ -39,7 +39,7 @@ type UtilityHelpers<
   documentation: string | undefined;
 };
 
-export const utilitySchemas = Symbol("utilitySchemas");
+export const utilitySchemas = Symbol.for("@compeer-ai/core/utilitySchemas");
 
 export function createUtility<
   I extends Schema,

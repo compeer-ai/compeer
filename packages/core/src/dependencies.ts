@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { injected, type Injected } from "./inject";
 
-export const bindContext = Symbol("bindContext");
+export const bindContext = Symbol.for("@compeer-ai/core/bindContext");
 
 export type BoundDependencies<T> = {
   [K in keyof T]: T[K] extends Injected<never, infer R>

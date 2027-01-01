@@ -1,68 +1,8 @@
 import { expect, test } from "bun:test";
-import { Buffer } from "node:buffer";
-import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FakeD1Database } from "@/test/fakeD1";
 import worker from "@/worker";
-
-function createPrivateKey(): string {
-  const { privateKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-  });
-  return privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-}
-
-function createOidcKey(): {
-  privateKey: KeyObject;
-  jwk: Record<string, string>;
-} {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-  });
-  const exported = publicKey.export({ format: "jwk" }) as {
-    kty: string;
-    n: string;
-    e: string;
-  };
-  return {
-    privateKey,
-    jwk: {
-      kid: "test-key",
-      kty: exported.kty,
-      n: exported.n,
-      e: exported.e,
-      alg: "RS256",
-      use: "sig",
-    },
-  };
-}
-
-function createOidcToken({
-  privateKey,
-  repository,
-}: {
-  privateKey: KeyObject;
-  repository: string;
-}): string {
-  const now = Math.floor(Date.now() / 1000);
-  const header = Buffer.from(
-    JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }),
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      iss: "https://token.actions.githubusercontent.com",
-      aud: "compeer-topology",
-      iat: now - 10,
-      exp: now + 600,
-      repository,
-    }),
-  ).toString("base64url");
-  const signer = createSign("RSA-SHA256");
-  signer.update(`${header}.${payload}`);
-  const signature = signer.sign(privateKey).toString("base64url");
-  return `${header}.${payload}.${signature}`;
-}
 
 function createDatabase(): FakeD1Database {
   const database = new FakeD1Database();
@@ -71,6 +11,16 @@ function createDatabase(): FakeD1Database {
     "utf8",
   );
   for (const statement of migration.split("--> statement-breakpoint")) {
+    const trimmed = statement.trim();
+    if (trimmed.length > 0) {
+      database.exec(trimmed);
+    }
+  }
+  const topologyMigration = readFileSync(
+    join(import.meta.dir, "../../drizzle/0001_create_topologies_table.sql"),
+    "utf8",
+  );
+  for (const statement of topologyMigration.split("--> statement-breakpoint")) {
     const trimmed = statement.trim();
     if (trimmed.length > 0) {
       database.exec(trimmed);
@@ -85,36 +35,18 @@ function createDatabase(): FakeD1Database {
   return database;
 }
 
-test("stores a webhook topology and serves it from D1 with caching", async function () {
+test("serves a stored topology from D1 with caching", async function () {
   const topology = {
     revision: "revision-sha",
     workingDirectories: [
       {
         workingDirectory: "apps/api",
         topology: {
-          exposedServices: {
-            greetService: {
-              utilities: {},
-              repositories: {},
-              layers: {
-                greet: {
-                  input: { type: "object" },
-                  output: { type: "object" },
-                },
-              },
-            },
-          },
+          exposedServices: {},
         },
       },
     ],
   };
-  const privateKey = createPrivateKey();
-  const oidcKey = createOidcKey();
-  const oidcToken = createOidcToken({
-    privateKey: oidcKey.privateKey,
-    repository: "acme/app",
-  });
-  const originalFetch = globalThis.fetch;
   const originalCaches = (globalThis as { caches?: unknown }).caches;
   const entries = new Map<string, Response>();
   (globalThis as { caches?: unknown }).caches = {
@@ -130,57 +62,11 @@ test("stores a webhook topology and serves it from D1 with caching", async funct
       },
     },
   };
-  globalThis.fetch = async function (
-    input: Parameters<typeof fetch>[0],
-  ): Promise<Response> {
-    const url = new URL(String(input));
-    if (url.hostname === "token.actions.githubusercontent.com") {
-      return Response.json({ keys: [oidcKey.jwk] });
-    }
-    if (
-      url.pathname === "/app/installations/123/access_tokens" &&
-      url.search === ""
-    ) {
-      return Response.json({ token: "installation-token" });
-    }
-    if (
-      url.pathname === "/repos/acme/app/issues/7/comments" &&
-      url.search === ""
-    ) {
-      return Response.json({
-        id: 1,
-        html_url: "https://github.com/acme/app/issues/7#issuecomment-1",
-      });
-    }
-    throw new Error(`Unexpected request: ${String(input)}`);
-  } as unknown as typeof fetch;
-  const previousAppId = process.env.GITHUB_APP_ID;
-  const previousPrivateKey = process.env.GITHUB_APP_PRIVATE_KEY;
-  process.env.GITHUB_APP_ID = "123";
-  process.env.GITHUB_APP_PRIVATE_KEY = privateKey;
   try {
     const database = createDatabase();
-    const webhookResponse = await worker.fetch(
-      new Request("http://localhost/githubWebhookExposedService/handle", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${oidcToken}`,
-        },
-        body: JSON.stringify({
-          repository: { owner: "acme", name: "app" },
-          pullRequestNumber: 7,
-          headSha: "revision-sha",
-          topology,
-        }),
-      }),
-      { TOPOLOGY_DB: database },
+    database.exec(
+      `INSERT INTO topologies (id, owner, name, revision, topology) VALUES ('topology-row-id', 'acme', 'app', 'revision-sha', '${JSON.stringify(topology).replaceAll("'", "''")}')`,
     );
-    expect(webhookResponse.status).toBe(200);
-    const stored = database.sqlite
-      .prepare("SELECT * FROM topologies WHERE revision = ?")
-      .all("revision-sha");
-    expect(stored).toHaveLength(1);
 
     async function requestTopology() {
       return worker.fetch(
@@ -208,21 +94,10 @@ test("stores a webhook topology and serves it from D1 with caching", async funct
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual(topology);
   } finally {
-    globalThis.fetch = originalFetch;
     if (originalCaches === undefined) {
       delete (globalThis as { caches?: unknown }).caches;
     } else {
       (globalThis as { caches?: unknown }).caches = originalCaches;
-    }
-    if (previousAppId === undefined) {
-      delete process.env.GITHUB_APP_ID;
-    } else {
-      process.env.GITHUB_APP_ID = previousAppId;
-    }
-    if (previousPrivateKey === undefined) {
-      delete process.env.GITHUB_APP_PRIVATE_KEY;
-    } else {
-      process.env.GITHUB_APP_PRIVATE_KEY = previousPrivateKey;
     }
   }
 });

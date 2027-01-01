@@ -129,8 +129,8 @@ type ExposedImplementedService<
   >;
 };
 
-export const layerSchemas = Symbol("layerSchemas");
-export const serviceDependencies = Symbol("serviceDependencies");
+export const layerSchemas = Symbol.for("@compeer-ai/core/layerSchemas");
+export const serviceDependencies = Symbol.for("@compeer-ai/core/serviceDependencies");
 
 export function createExposedService<
   U extends Record<string, Utility | ((context: never) => Utility)> = Record<

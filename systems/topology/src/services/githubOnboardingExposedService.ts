@@ -1,5 +1,4 @@
 import { createExposedService } from "@compeer-ai/core/exposed-service";
-import type { Result } from "@compeer-ai/core/result";
 import * as v from "valibot";
 import type { GithubRepository } from "@/clients/githubAppClient";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
@@ -8,7 +7,6 @@ import { githubConfigurationService } from "@/services/githubConfigurationServic
 import { githubService } from "@/services/githubService";
 import { workingDirectoriesSchema } from "@/schemas/workingDirectoriesSchema";
 import { normalizeWorkingDirectories } from "@/utilities/normalizeWorkingDirectories";
-import { onboardingWorkflow } from "@/utilities/onboardingWorkflow";
 
 export const githubOnboardingExposedService = createExposedService({
   repositories: {
@@ -16,19 +14,8 @@ export const githubOnboardingExposedService = createExposedService({
     githubRepositoryRepository,
   },
   services: { githubConfigurationService, githubService },
-  utilities: { normalizeWorkingDirectories, onboardingWorkflow },
+  utilities: { normalizeWorkingDirectories },
 })(function ({ layer, result }) {
-  function isNotFoundError(error: unknown): boolean {
-    const parsed = v.safeParse(
-      v.object({
-        status: v.nullable(v.number()),
-        error: v.unknown(),
-      }),
-      error,
-    );
-    return parsed.success && parsed.output.status === 404;
-  }
-
   return {
     readInstallUrl: layer({
       input: v.object({}),
@@ -58,7 +45,7 @@ export const githubOnboardingExposedService = createExposedService({
             }),
           ),
         ),
-        workingDirectories: workingDirectoriesSchema,
+        workingDirectories: v.optional(workingDirectoriesSchema),
       }),
       output: v.object({
         installationId: v.string(),
@@ -68,162 +55,11 @@ export const githubOnboardingExposedService = createExposedService({
             id: v.string(),
             owner: v.string(),
             name: v.string(),
-            pullRequestUrl: v.string(),
+            webhookUrl: v.string(),
           }),
         ),
       }),
     })(async function (input, { repositories, services, utilities }) {
-      async function raiseOnboardingPullRequest({
-        token,
-        owner,
-        name,
-        defaultBranch,
-        workflow,
-      }: {
-        token: string;
-        owner: string;
-        name: string;
-        defaultBranch: string;
-        workflow: string;
-      }): Promise<Result<string, unknown>> {
-        const branch = "compeer/onboarding";
-        const [defaultRef, defaultRefError] =
-          await services.githubService.readGitRef({
-            token,
-            owner,
-            name,
-            ref: `heads/${defaultBranch}`,
-          });
-        if (defaultRefError !== null || defaultRef === null) {
-          if (isNotFoundError(defaultRefError)) {
-            return result.error(
-              `Default branch "${defaultBranch}" was not found`,
-            );
-          }
-          return result.error(
-            defaultRefError ?? "Unable to read default branch",
-          );
-        }
-        const [existingBranch, existingBranchError] =
-          await services.githubService.readGitRef({
-            token,
-            owner,
-            name,
-            ref: `heads/${branch}`,
-          });
-        if (
-          existingBranchError !== null &&
-          !isNotFoundError(existingBranchError)
-        ) {
-          return result.error(
-            existingBranchError ?? "Unable to read existing onboarding branch",
-          );
-        }
-        const existingBranchRef =
-          existingBranchError === null ? existingBranch : null;
-        const parentSha =
-          existingBranchRef?.object.sha ?? defaultRef.object.sha;
-        const [parentCommit, parentCommitError] =
-          await services.githubService.readGitCommit({
-            token,
-            owner,
-            name,
-            sha: parentSha,
-          });
-        if (parentCommitError !== null || parentCommit === null) {
-          return result.error(
-            parentCommitError ?? "Unable to read parent commit",
-          );
-        }
-        const [tree, treeError] = await services.githubService.createGitTree({
-          token,
-          owner,
-          name,
-          baseTree: parentCommit.tree.sha,
-          files: [
-            { path: ".compeer/.gitkeep", content: "" },
-            {
-              path: ".github/workflows/compeer-topology.yml",
-              content: workflow,
-            },
-          ],
-        });
-        if (treeError !== null || tree === null) {
-          return result.error(treeError ?? "Unable to create git tree");
-        }
-        const [commit, commitError] =
-          await services.githubService.createGitCommit({
-            token,
-            owner,
-            name,
-            message: "chore: add Compeer topology workflow",
-            tree: tree.sha,
-            parents: [parentSha],
-          });
-        if (commitError !== null || commit === null) {
-          return result.error(commitError ?? "Unable to create git commit");
-        }
-        if (existingBranchRef !== null) {
-          const [, updateError] = await services.githubService.updateGitRef({
-            token,
-            owner,
-            name,
-            branch,
-            sha: commit.sha,
-          });
-          if (updateError !== null) {
-            return result.error(
-              updateError ?? "Unable to update onboarding branch",
-            );
-          }
-        } else {
-          const [, createRefError] = await services.githubService.createGitRef({
-            token,
-            owner,
-            name,
-            branch,
-            sha: commit.sha,
-          });
-          if (createRefError !== null) {
-            return result.error(
-              createRefError ?? "Unable to create onboarding branch",
-            );
-          }
-        }
-        const [existingPullRequests, pullRequestsError] =
-          await services.githubService.readAllPullRequestsForHead({
-            token,
-            owner,
-            name,
-            branch,
-          });
-        if (pullRequestsError !== null || existingPullRequests === null) {
-          return result.error(
-            pullRequestsError ?? "Unable to read onboarding pull requests",
-          );
-        }
-        const [existingPullRequest] = existingPullRequests;
-        if (existingPullRequest) {
-          return result.ok(existingPullRequest.html_url);
-        }
-        const [pullRequest, pullRequestError] =
-          await services.githubService.createPullRequest({
-            token,
-            owner,
-            name,
-            title: "chore: add Compeer topology workflow",
-            head: branch,
-            base: defaultBranch,
-            body: "Adds the Compeer topology GitHub Action and the `.compeer` directory.",
-          });
-        if (pullRequestError !== null || pullRequest === null) {
-          return result.error(
-            pullRequestError ?? "Unable to create pull request",
-          );
-        }
-        return result.ok(pullRequest.html_url);
-      }
-
       const installationId = String(input.installationId);
       const [appId, appIdError] =
         await services.githubConfigurationService.retrieve({
@@ -252,23 +88,24 @@ export const githubOnboardingExposedService = createExposedService({
           publicUrlError ?? "TOPOLOGY_PUBLIC_URL is not set",
         );
       }
-      const [workingDirectories, workingDirectoriesError] =
-        await utilities.normalizeWorkingDirectories({
-          workingDirectories: input.workingDirectories,
-        });
-      if (workingDirectoriesError !== null || workingDirectories === null) {
-        return result.internalServerError(
-          workingDirectoriesError ?? "Unable to normalize working directories",
-        );
-      }
-      const [workflow, workflowError] = await utilities.onboardingWorkflow({
-        workingDirectories,
-        publicUrl,
-      });
-      if (workflowError !== null || workflow === null) {
-        return result.internalServerError(
-          workflowError ?? "Unable to build onboarding workflow",
-        );
+      let workingDirectories: string[] = [];
+      if (
+        input.workingDirectories !== undefined &&
+        input.workingDirectories.length > 0
+      ) {
+        const [normalizedWorkingDirectories, normalizedError] =
+          await utilities.normalizeWorkingDirectories({
+            workingDirectories: input.workingDirectories,
+          });
+        if (
+          normalizedError !== null ||
+          normalizedWorkingDirectories === null
+        ) {
+          return result.internalServerError(
+            normalizedError ?? "Unable to normalize working directories",
+          );
+        }
+        workingDirectories = normalizedWorkingDirectories;
       }
       const [installation, installationError] =
         await services.githubService.readGithubInstallation({
@@ -333,6 +170,7 @@ export const githubOnboardingExposedService = createExposedService({
           storeInstallationError ?? "Unable to store GitHub installation",
         );
       }
+      const webhookUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
       const results = [];
       for (const repository of selectedRepositories) {
         const owner = repository.owner.login;
@@ -352,24 +190,25 @@ export const githubOnboardingExposedService = createExposedService({
             repositoryError ?? "Unable to store GitHub repository",
           );
         }
-        const [pullRequestUrl, pullRequestError] =
-          await raiseOnboardingPullRequest({
+        const [, webhookError] =
+          await services.githubService.createRepositoryWebhook({
             token,
             owner,
             name,
-            defaultBranch: repository.default_branch,
-            workflow,
+            url: webhookUrl,
+            events: ["deployment_status"],
+            active: true,
           });
-        if (pullRequestError !== null || pullRequestUrl === null) {
+        if (webhookError !== null) {
           return result.badGateway(
-            pullRequestError ?? "Unable to raise onboarding pull request",
+            webhookError ?? "Unable to register repository webhook",
           );
         }
         results.push({
           id: repositoryRow.id,
           owner,
           name,
-          pullRequestUrl,
+          webhookUrl,
         });
       }
       return result.ok({

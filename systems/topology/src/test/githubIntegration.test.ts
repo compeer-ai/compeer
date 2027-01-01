@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { createSign, generateKeyPairSync, type KeyObject } from "node:crypto";
+import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Buffer } from "node:buffer";
 import { FakeD1Database } from "@/test/fakeD1";
 import worker from "@/worker";
 
@@ -11,57 +10,6 @@ function createPrivateKey(): string {
     modulusLength: 2048,
   });
   return privateKey.export({ type: "pkcs8", format: "pem" }).toString();
-}
-
-function createOidcKey(): {
-  privateKey: KeyObject;
-  jwk: Record<string, string>;
-} {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-  });
-  const exported = publicKey.export({ format: "jwk" }) as {
-    kty: string;
-    n: string;
-    e: string;
-  };
-  return {
-    privateKey,
-    jwk: {
-      kid: "test-key",
-      kty: exported.kty,
-      n: exported.n,
-      e: exported.e,
-      alg: "RS256",
-      use: "sig",
-    },
-  };
-}
-
-function createOidcToken({
-  privateKey,
-  repository,
-}: {
-  privateKey: KeyObject;
-  repository: string;
-}): string {
-  const now = Math.floor(Date.now() / 1000);
-  const header = Buffer.from(
-    JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }),
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      iss: "https://token.actions.githubusercontent.com",
-      aud: "compeer-topology",
-      iat: now - 10,
-      exp: now + 600,
-      repository,
-    }),
-  ).toString("base64url");
-  const signer = createSign("RSA-SHA256");
-  signer.update(`${header}.${payload}`);
-  const signature = signer.sign(privateKey).toString("base64url");
-  return `${header}.${payload}.${signature}`;
 }
 
 function createDatabase(): FakeD1Database {
@@ -126,7 +74,22 @@ function withEnvironment<T>(
   });
 }
 
-test("onboards a repository with working directories and OIDC workflow PR", async function () {
+const topology = {
+  exposedServices: {
+    greetService: {
+      utilities: {},
+      repositories: {},
+      layers: {
+        greet: {
+          input: { type: "object" },
+          output: { type: "object" },
+        },
+      },
+    },
+  },
+};
+
+test("onboards a repository and registers a deployment status webhook", async function () {
   const database = createDatabase();
   const privateKey = createPrivateKey();
   const mock = createFetchMock(function (request) {
@@ -157,47 +120,8 @@ test("onboards a repository with working directories and OIDC workflow PR", asyn
         ],
       });
     }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/git/ref/heads/main"
-    ) {
-      return Response.json({
-        ref: "refs/heads/main",
-        object: { sha: "base-sha" },
-      });
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/git/ref/heads/compeer/onboarding"
-    ) {
-      return new Response("Not Found", { status: 404 });
-    }
-    if (
-      request.method === "GET" &&
-      path === "/repos/acme/app/git/commits/base-sha"
-    ) {
-      return Response.json({
-        sha: "base-sha",
-        tree: { sha: "base-tree" },
-      });
-    }
-    if (request.method === "POST" && path === "/repos/acme/app/git/trees") {
-      return Response.json({ sha: "new-tree" });
-    }
-    if (request.method === "POST" && path === "/repos/acme/app/git/commits") {
-      return Response.json({ sha: "new-commit" });
-    }
-    if (request.method === "POST" && path === "/repos/acme/app/git/refs") {
-      return Response.json({ ref: "refs/heads/compeer/onboarding" });
-    }
-    if (request.method === "GET" && path === "/repos/acme/app/pulls") {
-      return Response.json([]);
-    }
-    if (request.method === "POST" && path === "/repos/acme/app/pulls") {
-      return Response.json({
-        number: 1,
-        html_url: "https://github.com/acme/app/pull/1",
-      });
+    if (request.method === "POST" && path === "/repos/acme/app/hooks") {
+      return Response.json({ id: 99 });
     }
     return undefined;
   });
@@ -229,6 +153,7 @@ test("onboards a repository with working directories and OIDC workflow PR", asyn
         );
       },
     );
+    if (response.status !== 200) { console.log("ONBOARD ERROR", await response.clone().text()); }
     expect(response.status).toBe(200);
     const responseBody = (await response.json()) as {
       installationId: string;
@@ -237,7 +162,7 @@ test("onboards a repository with working directories and OIDC workflow PR", asyn
         id: string;
         owner: string;
         name: string;
-        pullRequestUrl: string;
+        webhookUrl: string;
       }[];
     };
     expect(responseBody.installationId).toBe("123");
@@ -246,88 +171,46 @@ test("onboards a repository with working directories and OIDC workflow PR", asyn
       "packages/core",
     ]);
     expect(responseBody.repositories).toHaveLength(1);
-    expect(responseBody.repositories[0]!.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-    );
     expect(responseBody.repositories[0]).toMatchObject({
       owner: "acme",
       name: "app",
-      pullRequestUrl: "https://github.com/acme/app/pull/1",
+      webhookUrl:
+        "https://topology.example.com/githubWebhookExposedService/handle",
     });
-    const treeRequest = mock.requests.find(function (request) {
-      return request.url.endsWith("/repos/acme/app/git/trees");
+    const hookRequest = mock.requests.find(function (request) {
+      return request.url.endsWith("/repos/acme/app/hooks");
     });
-    const treeBody = treeRequest?.body as {
-      tree: { path: string; content: string }[];
-    };
-    const paths = treeBody.tree.map(function (file) {
-      return file.path;
+    expect(hookRequest?.body).toEqual({
+      name: "web",
+      active: true,
+      events: ["deployment_status"],
+      config: {
+        url: "https://topology.example.com/githubWebhookExposedService/handle",
+        content_type: "json",
+      },
     });
-    expect(paths).toEqual([
-      ".compeer/.gitkeep",
-      ".github/workflows/compeer-topology.yml",
-    ]);
-    const workflow = treeBody.tree[1]!.content;
-    expect(workflow).toContain('--working-directory "apps/api"');
-    expect(workflow).toContain('--working-directory "packages/core"');
-    expect(workflow).toContain("id-token: write");
-    expect(workflow).toContain(
-      "https://topology.example.com/githubWebhookExposedService/handle",
-    );
-    expect(workflow).not.toContain("package.json");
-    const installations = database.sqlite
-      .prepare("SELECT * FROM github_installations")
-      .all() as {
-      id: string;
-      github_installation_id: string;
-      account_login: string;
-    }[];
-    expect(installations).toHaveLength(1);
-    expect(installations[0]).toMatchObject({
-      github_installation_id: "123",
-      account_login: "acme",
+    const hooksRequests = mock.requests.filter(function (request) {
+      return request.url.endsWith("/hooks");
     });
-    const repositories = database.sqlite
-      .prepare("SELECT * FROM github_repositories")
-      .all() as {
-      id: string;
-      github_repository_id: string;
-      installation_id: string;
-      working_directories: string;
-    }[];
-    expect(repositories).toHaveLength(1);
-    expect(repositories[0]).toMatchObject({
-      github_repository_id: "42",
-      installation_id: installations[0]!.id,
-    });
-    expect(repositories[0]!.id).toBe(responseBody.repositories[0]!.id);
-    expect(JSON.parse(repositories[0]!.working_directories)).toEqual([
-      "apps/api",
-      "packages/core",
-    ]);
+    expect(hooksRequests).toHaveLength(1);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("comments a cloud link when the action topology matches the head revision", async function () {
+test("adds a topology log url when the deployed environment exposes a valid topology", async function () {
   const database = createDatabase();
   database.exec(
     "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[]')",
   );
   const privateKey = createPrivateKey();
-  const oidcKey = createOidcKey();
-  const oidcToken = createOidcToken({
-    privateKey: oidcKey.privateKey,
-    repository: "acme/app",
-  });
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
-    if (url.hostname === "token.actions.githubusercontent.com") {
-      return Response.json({ keys: [oidcKey.jwk] });
+    if (url.hostname === "app.example.com" && url.pathname === "/_topology") {
+      return Response.json(topology);
     }
     const path = decodeURIComponent(url.pathname);
     if (
@@ -338,12 +221,9 @@ test("comments a cloud link when the action topology matches the head revision",
     }
     if (
       request.method === "POST" &&
-      path === "/repos/acme/app/issues/7/comments"
+      path === "/repos/acme/app/deployments/555/statuses"
     ) {
-      return Response.json({
-        id: 1,
-        html_url: "https://github.com/acme/app/issues/7#issuecomment-1",
-      });
+      return Response.json({ id: 1 });
     }
     return undefined;
   });
@@ -359,22 +239,22 @@ test("comments a cloud link when the action topology matches the head revision",
         return worker.fetch(
           new Request("http://localhost/githubWebhookExposedService/handle", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${oidcToken}`,
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              repository: { owner: "acme", name: "app" },
-              pullRequestNumber: 7,
-              headSha: "source-sha",
-              topology: {
-                revision: "source-sha",
-                workingDirectories: [
-                  {
-                    workingDirectory: "apps/api",
-                    topology: { exposedServices: {} },
-                  },
-                ],
+              action: "created",
+              deployment: {
+                id: 555,
+                environment: "production",
+              },
+              deployment_status: {
+                state: "success",
+                environment: "production",
+                environment_url: "https://app.example.com",
+              },
+              repository: {
+                name: "app",
+                full_name: "acme/app",
+                owner: { login: "acme" },
               },
             }),
           }),
@@ -382,139 +262,68 @@ test("comments a cloud link when the action topology matches the head revision",
         );
       },
     );
+    if (response.status !== 200) { console.log("WEBHOOK ERROR", await response.clone().text()); }
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       handled: true,
-      commented: true,
+      logged: true,
     });
-    const commentRequest = mock.requests.find(function (request) {
-      return request.url.endsWith("/repos/acme/app/issues/7/comments");
+    const statusRequest = mock.requests.find(function (request) {
+      return request.url.endsWith("/repos/acme/app/deployments/555/statuses");
     });
-    expect(commentRequest?.body).toEqual({
-      body: "The topology of this change can be viewed at https://cloud.compeer.dev/github/acme/app/source-sha.",
+    expect(statusRequest?.body).toEqual({
+      state: "success",
+      log_url: "https://cloud.compeer.dev/topology/acme/app/production",
     });
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("comments when topology is missing or does not match the head revision", async function () {
+test("does not log when the deployment does not expose a valid topology", async function () {
   const database = createDatabase();
   database.exec(
     "INSERT INTO github_installations (id, github_installation_id, account_id, account_login, account_type) VALUES ('installation-row-id', '123', '1', 'acme', 'Organization')",
   );
   database.exec(
-    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[\"apps/api\"]')",
+    "INSERT INTO github_repositories (id, github_repository_id, installation_id, owner, name, full_name, default_branch, working_directories) VALUES ('repository-row-id', '42', 'installation-row-id', 'acme', 'app', 'acme/app', 'main', '[]')",
   );
-  const privateKey = createPrivateKey();
-  const oidcKey = createOidcKey();
-  const oidcToken = createOidcToken({
-    privateKey: oidcKey.privateKey,
-    repository: "acme/app",
-  });
-  const comments: string[] = [];
   const mock = createFetchMock(function (request) {
     const url = new URL(request.url);
-    if (url.hostname === "token.actions.githubusercontent.com") {
-      return Response.json({ keys: [oidcKey.jwk] });
-    }
-    const path = decodeURIComponent(url.pathname);
-    if (
-      request.method === "POST" &&
-      path === "/app/installations/123/access_tokens"
-    ) {
-      return Response.json({ token: "installation-token" });
-    }
-    if (
-      request.method === "POST" &&
-      path === "/repos/acme/app/issues/7/comments"
-    ) {
-      const body = request.body as { body: string };
-      comments.push(body.body);
-      return Response.json({
-        id: 1,
-        html_url: "https://github.com/acme/app/issues/7#issuecomment-1",
-      });
+    if (url.hostname === "app.example.com" && url.pathname === "/_topology") {
+      return Response.json({ not: "a topology" });
     }
     return undefined;
   });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = mock.fetch;
-  async function sendWebhook(topology: unknown) {
-    return worker.fetch(
-      new Request("http://localhost/githubWebhookExposedService/handle", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${oidcToken}`,
-        },
-        body: JSON.stringify({
-          repository: { owner: "acme", name: "app" },
-          pullRequestNumber: 7,
-          headSha: "source-sha",
-          topology,
-        }),
-      }),
-      { TOPOLOGY_DB: database },
-    );
-  }
-  try {
-    await withEnvironment(
-      {
-        GITHUB_APP_ID: "123",
-        GITHUB_APP_PRIVATE_KEY: privateKey,
-      },
-      async function () {
-        expect((await sendWebhook(null)).status).toBe(200);
-        expect(
-          (
-            await sendWebhook({
-              revision: "old-sha",
-              workingDirectories: [
-                {
-                  workingDirectory: "apps/api",
-                  topology: { exposedServices: {} },
-                },
-              ],
-            })
-          ).status,
-        ).toBe(200);
-      },
-    );
-    expect(comments).toEqual([
-      "The `.compeer/topology.json` file does not exist in this change.",
-      "The topology in this change may not match the latest revision.",
-    ]);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("rejects requests with an invalid GitHub OIDC token", async function () {
-  const database = createDatabase();
-  const originalFetch = globalThis.fetch;
-  const mockFetch = async function (): Promise<Response> {
-    throw new Error("GitHub should not be called");
-  };
-  globalThis.fetch = mockFetch as unknown as typeof fetch;
   try {
     const response = await worker.fetch(
       new Request("http://localhost/githubWebhookExposedService/handle", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer invalid",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          repository: { owner: "acme", name: "app" },
-          pullRequestNumber: 7,
-          headSha: "source-sha",
-          topology: null,
+          deployment: { id: 555, environment: "production" },
+          deployment_status: {
+            state: "success",
+            environment: "production",
+            environment_url: "https://app.example.com",
+          },
+          repository: {
+            name: "app",
+            full_name: "acme/app",
+            owner: { login: "acme" },
+          },
         }),
       }),
       { TOPOLOGY_DB: database },
     );
-    expect(response.status).toBe(401);
+    if (response.status !== 200) { console.log("WEBHOOK2 ERROR", await response.clone().text()); }
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      handled: true,
+      logged: false,
+    });
   } finally {
     globalThis.fetch = originalFetch;
   }

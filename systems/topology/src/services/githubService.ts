@@ -376,5 +376,54 @@ export const githubService = createService()(function ({ layer, result }) {
         headers,
       );
     }),
+    createRepositoryWebhook: layer({
+      input: v.object({
+        token: nonEmptyString,
+        owner: nonEmptyString,
+        name: nonEmptyString,
+        url: nonEmptyString,
+        events: v.array(nonEmptyString),
+        active: v.optional(v.boolean()),
+      }),
+    })(async function ({ token, owner, name, url, events, active = true }) {
+      const headers = createGithubHeaders(token);
+      return await githubClient.createRepositoryWebhook(
+        {
+          path: { owner, name },
+          body: {
+            name: "web",
+            active,
+            events,
+            config: {
+              url,
+              content_type: "json",
+            },
+          },
+        },
+        headers,
+      );
+    }),
+    createDeploymentStatus: layer({
+      input: v.object({
+        token: nonEmptyString,
+        owner: nonEmptyString,
+        name: nonEmptyString,
+        deploymentId: nonEmptyString,
+        state: nonEmptyString,
+        logUrl: nonEmptyString,
+      }),
+    })(async function ({ token, owner, name, deploymentId, state, logUrl }) {
+      const headers = createGithubHeaders(token);
+      return await githubClient.createDeploymentStatus(
+        {
+          path: { owner, name, deploymentId },
+          body: {
+            state,
+            log_url: logUrl,
+          },
+        },
+        headers,
+      );
+    }),
   };
 });

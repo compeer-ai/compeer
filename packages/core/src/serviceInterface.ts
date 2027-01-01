@@ -4,8 +4,8 @@ import type { Result } from "./result";
 
 type Schema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
 
-export const serviceInterfaceLayer = Symbol("serviceInterfaceLayer");
-export const serviceInterfaceLayers = Symbol("serviceInterfaceLayers");
+export const serviceInterfaceLayer = Symbol.for("@compeer-ai/core/serviceInterfaceLayer");
+export const serviceInterfaceLayers = Symbol.for("@compeer-ai/core/serviceInterfaceLayers");
 
 export type ServiceInterfaceLayerMetadata = {
   input: ObjectSchema;

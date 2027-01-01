@@ -1,7 +1,7 @@
 import type { Context } from "./context";
 import type { ObjectSchema } from "./objectSchema";
 
-export const injected = Symbol("injected");
+export const injected = Symbol.for("@compeer-ai/core/injected");
 
 export type Injected<C, T> = ((context: C) => T) & {
   readonly [injected]: true;

@@ -34,26 +34,18 @@ Configure these environment variables on the Worker:
 ```
 
 `repositories` is optional; when omitted, all repositories accessible to the
-installation are onboarded. The service stores the installation, repositories,
-and working directories in D1, and opens a PR adding `.compeer/.gitkeep` and
-`.github/workflows/compeer-topology.yml`.
-
-### Generated GitHub Action
-
-The generated workflow runs on pull requests. It uses
-`bunx @compeer-ai/topology-cli` for each configured working directory, writes
-`.compeer/topology.json` with the source revision, and commits the file back to
-the PR branch with `[skip ci]`. It then requests a GitHub Actions OIDC token and
-forwards the topology payload to `POST /githubWebhookExposedService/handle`.
+installation are onboarded. The service stores the installation and
+repositories in D1 and registers a GitHub repository webhook on each repository
+for `deployment_status` events, pointing at
+`POST /githubWebhookExposedService/handle`.
 
 ### Webhook
 
-`POST /githubWebhookExposedService/handle` verifies the GitHub Actions OIDC
-token, checks the repository claim, and processes the forwarded topology
-payload. It comments on the PR when the topology is missing, when the topology
-revision matches the PR head revision (with a link to
-`https://cloud.compeer.dev/github/{owner}/{repo}/{revision}`), or when it may
-not match the latest revision.
+`POST /githubWebhookExposedService/handle` listens for GitHub deployment
+environment updates. When a deployment succeeds, it requests `/_topology` from
+the deployment URL. If the response is `200` and contains a valid topology, it
+adds a deployment status with `log_url` set to
+`https://cloud.compeer.dev/topology/{owner}/{repo}/{environment}`.
 
 To run the server in Docker from the repository root:
 
