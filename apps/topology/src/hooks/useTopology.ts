@@ -55,7 +55,7 @@ export function useTopology({
     exposedServices: record(string(), exposedServiceTopologySchema),
   });
 
-  function topologyUrl(host: string): string {
+  function topologyUrl({ host }: { host: string }): string {
     const base = new URL(host);
     if (!base.pathname.endsWith("/")) {
       base.pathname += "/";
@@ -63,8 +63,8 @@ export function useTopology({
     return new URL("_topology", base).toString();
   }
 
-  async function fetchTopology(host: string): Promise<Topology> {
-    const response = await fetch(topologyUrl(host), {
+  async function fetchTopology({ host }: { host: string }): Promise<Topology> {
+    const response = await fetch(topologyUrl({ host }), {
       headers: { Accept: "application/json" },
     });
     if (!response.ok) {
@@ -83,6 +83,6 @@ export function useTopology({
     if (!current.length) {
       return null;
     }
-    return fetchTopology(current);
+    return fetchTopology({ host: current });
   });
 }
