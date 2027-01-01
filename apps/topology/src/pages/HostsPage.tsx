@@ -11,10 +11,9 @@ import { Stack } from "../components/Stack";
 import { ViewToggle } from "../components/ViewToggle";
 import { useHosts } from "../hooks/useHosts";
 
-const urlArraySchema = array(string());
-const queryUrlSchema = union([string(), urlArraySchema]);
-
 export function HostsPage() {
+  const urlArraySchema = array(string());
+  const queryUrlSchema = union([string(), urlArraySchema]);
   const location = useLocation();
   const { hosts, addHost } = useHosts();
   const [search, setSearch] = createSignal("");

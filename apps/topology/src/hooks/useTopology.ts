@@ -7,43 +7,54 @@ import {
   safeParse,
   string,
   unknown,
-  type InferOutput,
 } from "valibot";
 
-const schemaTopologySchema = object({
-  input: unknown(),
-  output: unknown(),
-  documentation: optional(string()),
-});
+export interface SchemaTopology {
+  input: unknown;
+  output: unknown;
+  documentation?: string;
+}
 
-const repositoryTopologySchema = object({
-  methods: array(string()),
-  documentation: optional(string()),
-});
+export interface RepositoryTopology {
+  methods: string[];
+  documentation?: string;
+}
 
-const exposedServiceTopologySchema = object({
-  documentation: optional(string()),
-  utilities: record(string(), schemaTopologySchema),
-  repositories: record(string(), repositoryTopologySchema),
-  layers: record(string(), schemaTopologySchema),
-});
+export interface ExposedServiceTopology {
+  documentation?: string;
+  utilities: Record<string, SchemaTopology>;
+  repositories: Record<string, RepositoryTopology>;
+  layers: Record<string, SchemaTopology>;
+}
 
-const topologySchema = object({
-  exposedServices: record(string(), exposedServiceTopologySchema),
-});
-
-export type SchemaTopology = InferOutput<typeof schemaTopologySchema>;
-export type RepositoryTopology = InferOutput<typeof repositoryTopologySchema>;
-export type ExposedServiceTopology = InferOutput<
-  typeof exposedServiceTopologySchema
->;
-export type Topology = InferOutput<typeof topologySchema>;
+export interface Topology {
+  exposedServices: Record<string, ExposedServiceTopology>;
+}
 
 export function useTopology({
   host,
 }: {
   host: Accessor<string>;
 }): Accessor<Topology | null> {
+  const schemaTopologySchema = object({
+    input: unknown(),
+    output: unknown(),
+    documentation: optional(string()),
+  });
+  const repositoryTopologySchema = object({
+    methods: array(string()),
+    documentation: optional(string()),
+  });
+  const exposedServiceTopologySchema = object({
+    documentation: optional(string()),
+    utilities: record(string(), schemaTopologySchema),
+    repositories: record(string(), repositoryTopologySchema),
+    layers: record(string(), schemaTopologySchema),
+  });
+  const topologySchema = object({
+    exposedServices: record(string(), exposedServiceTopologySchema),
+  });
+
   function topologyUrl(host: string): string {
     const base = new URL(host);
     if (!base.pathname.endsWith("/")) {

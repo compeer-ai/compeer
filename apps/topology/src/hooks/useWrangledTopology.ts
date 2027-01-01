@@ -13,13 +13,13 @@ export interface RepositoryLink {
   methods: string[];
 }
 
-function includes(value: string, search: string): boolean {
-  return value.toLowerCase().includes(search.trim().toLowerCase());
-}
-
 export function useWrangledTopology() {
   const params = useParams();
   const { topology } = useTopologyContext();
+
+  function includes(value: string, search: string): boolean {
+    return value.toLowerCase().includes(search.trim().toLowerCase());
+  }
 
   function currentService(): ExposedServiceTopology | null {
     const current = topology();
