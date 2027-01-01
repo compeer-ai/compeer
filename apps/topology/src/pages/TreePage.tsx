@@ -10,48 +10,43 @@ function TreeContent() {
   const params = useParams();
   const [collapsed, setCollapsed] = createSignal<Set<string>>(new Set());
   function toggle(href: string) {
-    setCollapsed((previous) => {
+    setCollapsed(function (previous) {
       const next = new Set(previous);
-      if (next.has(href)) next.delete(href);
-      else next.add(href);
+      if (next.has(href)) {
+        next.delete(href);
+      } else {
+        next.add(href);
+      }
       return next;
     });
   }
-  const nodes = createMemo(() => {
+  const nodes = createMemo(function () {
     const items: { name: string; href: string }[] = [];
-    if (params.instance) {
+    if (params.host) {
       items.push({
-        name: params.instance,
-        href: paths.instancePath(params),
+        name: params.host,
+        href: paths.hostPath(params),
       });
     }
-    if (params.instance && params.exposedService) {
+    if (params.host && params.exposedService) {
       items.push({
         name: params.exposedService,
-        href: `${paths.exposedServicePath(params)}/services`,
+        href: `${paths.exposedServicePath(params)}/layers`,
       });
     }
-    if (params.service) {
-      const base = params.instance
-        ? `${paths.exposedServicePath(params)}/services/${encodeURIComponent(params.service)}`
-        : `/${encodeURIComponent(params.service)}`;
+    if (params.layer) {
       items.push({
-        name: params.service,
-        href: `${base}/layers`,
+        name: params.layer,
+        href: `${paths.servicePath(params)}/utilities`,
       });
-      if (params.layer) {
-        items.push({ name: params.layer, href: `${paths.servicePath(params)}/utilities` });
-      }
-      if (params.utility) {
-        items.push({
-          name: params.utility,
-          href: `${paths.servicePath(params)}/utilities/${encodeURIComponent(params.utility)}/documentation`,
-        });
-      }
-    } else if (params.utility) {
+    }
+    if (params.utility) {
+      const href = params.exposedService
+        ? `${paths.servicePath(params)}/utilities/${encodeURIComponent(params.utility)}/documentation`
+        : `/utility/${encodeURIComponent(params.utility)}/documentation`;
       items.push({
         name: params.utility,
-        href: `/utility/${encodeURIComponent(params.utility)}/documentation`,
+        href,
       });
     }
     return items;
@@ -64,7 +59,9 @@ function TreeContent() {
           <Show
             when={nodes()
               .slice(0, index())
-              .every((ancestor) => !collapsed().has(ancestor.href))}
+              .every(function (ancestor) {
+                return !collapsed().has(ancestor.href);
+              })}
           >
             <Row
               class="items-center"
@@ -86,7 +83,9 @@ function TreeContent() {
                   class="flex h-6 w-6 cursor-pointer shrink-0 items-center justify-center rounded-md hover:bg-gray-300/8"
                   aria-label={`${collapsed().has(node.href) ? "Expand" : "Collapse"} ${node.name}`}
                   aria-expanded={collapsed().has(node.href) ? "false" : "true"}
-                  onClick={function () { toggle(node.href); }}
+                  onClick={function () {
+                    toggle(node.href);
+                  }}
                 >
                   <span
                     class="flex transition-transform duration-200"
@@ -114,11 +113,14 @@ function TreeContent() {
 export function TreePage() {
   const params = useParams();
   return (
-    <Show when={params.utility} fallback={
-      <ServiceViewPage variant="tree">
-        <TreeContent />
-      </ServiceViewPage>
-    }>
+    <Show
+      when={params.utility}
+      fallback={
+        <ServiceViewPage variant="tree">
+          <TreeContent />
+        </ServiceViewPage>
+      }
+    >
       <UtilityPage variant="tree">
         <TreeContent />
       </UtilityPage>

@@ -1,10 +1,4 @@
-import {
-  Animated,
-  Border,
-  Box,
-  Section,
-  Spaced,
-} from "@compeer-ai/ui";
+import { Animated, Border, Box, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { createSignal, Show } from "solid-js";
 import { Search } from "../components/Search";
@@ -15,22 +9,35 @@ import { paths } from "../utilities/paths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { Asset } from "../components/Asset";
+import { TopologyGate, useTopology } from "../components/Topology";
 
 export function UtilitiesPage() {
   const params = useParams();
-  const data = ["Format", "Validate", "Transform"];
+  const { topology } = useTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   const utilityPath = (utility: string) =>
     `${paths.servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
-  const utilities = () =>
-    data.filter((utility) =>
-      utility.toLowerCase().includes(search().toLowerCase()),
-    );
+  const utilities = () => {
+    const current = topology();
+    if (!current) {
+      return [];
+    }
+    const service = current.exposedServices[params.exposedService ?? ""];
+    if (!service) {
+      return [];
+    }
+    const query = search().trim().toLowerCase();
+    return Object.keys(service.utilities).filter(function (utility) {
+      return utility.toLowerCase().includes(query);
+    });
+  };
 
   return (
     <>
-      <SecondaryHeader>{params.layer ?? params.service ?? ""}</SecondaryHeader>
+      <SecondaryHeader>
+        {params.layer ?? params.exposedService ?? ""}
+      </SecondaryHeader>
       <Section class="flex flex-1">
         <ServiceSidebar variant="utilities" />
         <Animated.GrowBlurFadeIn class="flex-1 min-w-0">
@@ -44,29 +51,42 @@ export function UtilitiesPage() {
                   label="Utilities view"
                 />
               </Box>
-              <Show when={utilities().length}>
+              <TopologyGate>
                 <Show
-                  when={view() === "stack"}
-                  fallback={
-                    <Cards
-                      data={utilities()}
-                      class="sm:grid-cols-2 lg:grid-cols-3"
-                    >
-                      {(utility) => (
-                        <Asset href={utilityPath(utility)} title={utility} view="cards" />
-                      )}
-                    </Cards>
-                  }
+                  when={utilities().length}
+                  fallback={<Text.Base>No utilities found.</Text.Base>}
                 >
-                  <Border.All class="rounded-md bg-gray-300/4">
-                    <Stack data={utilities()}>
-                      {(utility) => (
-                        <Asset href={utilityPath(utility)} title={utility} view="stack" />
-                      )}
-                    </Stack>
-                  </Border.All>
+                  <Show
+                    when={view() === "stack"}
+                    fallback={
+                      <Cards
+                        data={utilities()}
+                        class="sm:grid-cols-2 lg:grid-cols-3"
+                      >
+                        {(utility) => (
+                          <Asset
+                            href={utilityPath(utility)}
+                            title={utility}
+                            view="cards"
+                          />
+                        )}
+                      </Cards>
+                    }
+                  >
+                    <Border.All class="rounded-md bg-gray-300/4">
+                      <Stack data={utilities()}>
+                        {(utility) => (
+                          <Asset
+                            href={utilityPath(utility)}
+                            title={utility}
+                            view="stack"
+                          />
+                        )}
+                      </Stack>
+                    </Border.All>
+                  </Show>
                 </Show>
-              </Show>
+              </TopologyGate>
             </Spaced.VerticalMedium>
           </Box>
         </Animated.GrowBlurFadeIn>

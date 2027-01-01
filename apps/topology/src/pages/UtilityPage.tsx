@@ -1,19 +1,40 @@
-import { Animated, Box, Section, Spaced } from "@compeer-ai/ui";
+import { Animated, Box, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { UtilitySidebar } from "../components/UtilitySidebar";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import {
-  Documentation,
-  exampleDocumentation,
-} from "../components/Documentation";
+import { Documentation } from "../components/Documentation";
+import { TopologyGate, useTopology } from "../components/Topology";
 
 export function UtilityPage(props: {
   variant?: "documentation" | "links" | "playground" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
+  const { topology } = useTopology();
+  const documentation = () => {
+    const current = topology();
+    if (!current) {
+      return null;
+    }
+    const service = current.exposedServices[params.exposedService ?? ""];
+    if (!service) {
+      return null;
+    }
+    const utility = params.utility ? service.utilities[params.utility] : null;
+    if (utility?.documentation) {
+      return utility.documentation;
+    }
+    if (params.layer) {
+      const layer = service.layers[params.layer];
+      if (layer?.documentation) {
+        return layer.documentation;
+      }
+    }
+    return service.documentation ?? null;
+  };
+
   return (
     <Section class="flex flex-col flex-1">
       <SecondaryHeader>{params.utility ?? ""}</SecondaryHeader>
@@ -29,7 +50,16 @@ export function UtilityPage(props: {
                   props.variant !== "tree"
                 }
               >
-                <Documentation markdown={exampleDocumentation} />
+                <TopologyGate>
+                  <Show
+                    when={documentation()}
+                    fallback={
+                      <Text.Base>No documentation available.</Text.Base>
+                    }
+                  >
+                    {(markdown) => <Documentation markdown={markdown()} />}
+                  </Show>
+                </TopologyGate>
               </Show>
               {props.children}
             </Spaced.VerticalMedium>
