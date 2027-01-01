@@ -3,7 +3,12 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [
-    ["@compeer-ai/core", "@compeer-ai/entrypoints", "@compeer-ai/services"]
+    [
+      "@compeer-ai/core",
+      "@compeer-ai/entrypoints",
+      "@compeer-ai/schemas",
+      "@compeer-ai/services"
+    ]
   ],
   "linked": [],
   "access": "public",
