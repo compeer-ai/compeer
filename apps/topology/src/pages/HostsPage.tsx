@@ -1,6 +1,7 @@
 import { Animated, Border, Row, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useLocation } from "@solidjs/router";
 import { createEffect, createSignal, Show } from "solid-js";
+import { array, safeParse, string, union } from "valibot";
 import { Cards } from "../components/Cards";
 import { HostCard } from "../components/HostCard";
 import { HostStackItem } from "../components/HostStackItem";
@@ -8,11 +9,13 @@ import { Search } from "../components/Search";
 import { SecondaryHeader } from "../components/SecondaryHeader";
 import { Stack } from "../components/Stack";
 import { ViewToggle } from "../components/ViewToggle";
-import { addHost, readHosts } from "../utilities/hosts";
+import { useHosts } from "../hooks/useHosts";
+
+const queryUrlSchema = union([string(), array(string())]);
 
 export function HostsPage() {
   const location = useLocation();
-  const [hosts, setHosts] = createSignal<string[]>(readHosts());
+  const { hosts, addHost } = useHosts();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<"cards" | "stack">("cards");
 
@@ -21,9 +24,19 @@ export function HostsPage() {
       return location.query.url;
     },
     function (url) {
-      const value = Array.isArray(url) ? url[0] : url;
-      if (typeof value === "string" && value.trim().length > 0) {
-        setHosts(addHost(value));
+      const parsed = safeParse(queryUrlSchema, url);
+      if (!parsed.success) {
+        return;
+      }
+      let values: string[];
+      if (Array.isArray(parsed.output)) {
+        values = parsed.output;
+      } else {
+        values = [parsed.output];
+      }
+      const [value] = values;
+      if (value && value.trim().length > 0) {
+        addHost(value);
       }
     },
   );

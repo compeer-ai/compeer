@@ -6,13 +6,14 @@ import { ServiceViewPage } from "./ServiceViewPage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { useParams } from "@solidjs/router";
-import { paths } from "../utilities/paths";
+import { usePaths } from "../hooks/usePaths";
 import { Asset } from "../components/Asset";
-import { TopologyGate, useTopology } from "../components/Topology";
+import { TopologyGate, useTopologyContext } from "../components/Topology";
 
 export function LayersPage() {
+  const paths = usePaths();
   const params = useParams();
-  const { topology } = useTopology();
+  const { topology } = useTopologyContext();
   function layerPath(layer: string) {
     return `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
   }

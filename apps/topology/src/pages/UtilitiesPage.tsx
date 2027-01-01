@@ -5,15 +5,16 @@ import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { ServiceSidebar } from "../components/ServiceSidebar";
 import { SecondaryHeader } from "../components/SecondaryHeader";
-import { paths } from "../utilities/paths";
+import { usePaths } from "../hooks/usePaths";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { Asset } from "../components/Asset";
-import { TopologyGate, useTopology } from "../components/Topology";
+import { TopologyGate, useTopologyContext } from "../components/Topology";
 
 export function UtilitiesPage() {
+  const paths = usePaths();
   const params = useParams();
-  const { topology } = useTopology();
+  const { topology } = useTopologyContext();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   const utilityPath = (utility: string) =>

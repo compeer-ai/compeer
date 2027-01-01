@@ -6,12 +6,13 @@ import {
   FlaskConical,
   GraphStar,
 } from "@lucide/solid";
-import { paths } from "../utilities/paths";
+import { usePaths } from "../hooks/usePaths";
 
 export function UtilitySidebar(props: {
   variant: "documentation" | "links" | "playground" | "tree";
 }) {
   const params = useParams();
+  const paths = usePaths();
   function basePath() {
     const utility = encodeURIComponent(params.utility ?? "");
     if (params.exposedService) {

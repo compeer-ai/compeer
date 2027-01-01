@@ -1,13 +1,13 @@
 import { useParams } from "@solidjs/router";
 import { Show } from "solid-js";
 import { Playground } from "../components/Playground";
-import { TopologyGate, useTopology } from "../components/Topology";
+import { TopologyGate, useTopologyContext } from "../components/Topology";
 import { UtilityPage } from "./UtilityPage";
 import { ServiceViewPage } from "./ServiceViewPage";
 
 export function PlaygroundPage() {
   const params = useParams();
-  const { topology } = useTopology();
+  const { topology } = useTopologyContext();
   const examplePayload = () => {
     const current = topology();
     if (!current) {

@@ -2,12 +2,13 @@ import { Row, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "@lucide/solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { paths } from "../utilities/paths";
+import { usePaths } from "../hooks/usePaths";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { UtilityPage } from "./UtilityPage";
 
 function TreeContent() {
   const params = useParams();
+  const paths = usePaths();
   const [collapsed, setCollapsed] = createSignal<Set<string>>(new Set());
   function toggle(href: string) {
     setCollapsed(function (previous) {

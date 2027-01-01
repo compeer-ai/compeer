@@ -5,7 +5,7 @@ import { Cards } from "../components/Cards";
 import { Github } from "../components/icons/Github";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
-import { TopologyGate, useTopology } from "../components/Topology";
+import { TopologyGate, useTopologyContext } from "../components/Topology";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
 import { ServiceViewPage } from "./ServiceViewPage";
 import { UtilityPage } from "./UtilityPage";
@@ -18,7 +18,7 @@ interface RepositoryLink {
 
 function LinksContent() {
   const params = useParams();
-  const { topology } = useTopology();
+  const { topology } = useTopologyContext();
   const [view, setView] = createSignal<ListView>("cards");
   const [search, setSearch] = createSignal("");
 

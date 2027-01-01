@@ -5,14 +5,14 @@ import { SecondaryHeader } from "../components/SecondaryHeader";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Documentation } from "../components/Documentation";
-import { TopologyGate, useTopology } from "../components/Topology";
+import { TopologyGate, useTopologyContext } from "../components/Topology";
 
 export function UtilityPage(props: {
   variant?: "documentation" | "links" | "playground" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
-  const { topology } = useTopology();
+  const { topology } = useTopologyContext();
   const documentation = () => {
     const current = topology();
     if (!current) {

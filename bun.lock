@@ -23,6 +23,7 @@
         "motion": "^15.0.3",
         "number-flow": "^0.6.2",
         "solid-js": "^2.0.6",
+        "valibot": "^1.5.0",
       },
       "devDependencies": {
         "@babel/core": "^8.1.9",
