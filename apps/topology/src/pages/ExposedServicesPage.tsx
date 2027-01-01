@@ -27,7 +27,7 @@ export function ExposedServicesPage() {
   const [view, setView] = createSignal<ListView>("stack");
 
   function filteredExposedServices() {
-    return exposedServices(search());
+    return exposedServices({ search: search() });
   }
 
   return (

@@ -17,7 +17,7 @@ function LinksContent() {
   const [search, setSearch] = createSignal("");
 
   function filteredRepositories() {
-    return repositories(search());
+    return repositories({ search: search() });
   }
 
   return (

@@ -22,7 +22,7 @@ export function UtilitiesPage() {
     return `${paths.servicePath()}/utilities/${encodeURIComponent(utility)}/documentation`;
   }
   function filteredUtilities() {
-    return utilities(search());
+    return utilities({ search: search() });
   }
 
   return (

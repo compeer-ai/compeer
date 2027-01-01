@@ -62,10 +62,14 @@ async function fetchTopology(host: string): Promise<Topology> {
   return parsed.output;
 }
 
-export function useTopology(host: Accessor<string>): Accessor<Topology | null> {
+export function useTopology({
+  host,
+}: {
+  host: Accessor<string>;
+}): Accessor<Topology | null> {
   return createMemo<Topology | null>(function () {
     const current = host();
-    if (current.length === 0) {
+    if (!current.length) {
       return null;
     }
     return fetchTopology(current);

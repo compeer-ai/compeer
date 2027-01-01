@@ -13,8 +13,8 @@ export interface RepositoryLink {
   methods: string[];
 }
 
-function includes(value: string, query: string): boolean {
-  return value.toLowerCase().includes(query);
+function includes(value: string, search: string): boolean {
+  return value.toLowerCase().includes(search.trim().toLowerCase());
 }
 
 export function useWrangledTopology() {
@@ -29,15 +29,14 @@ export function useWrangledTopology() {
     return current.exposedServices[params.exposedService ?? ""] ?? null;
   }
 
-  function exposedServices(query: string): ExposedServiceSummary[] {
+  function exposedServices(args: { search: string }): ExposedServiceSummary[] {
     const current = topology();
     if (!current) {
       return [];
     }
-    const normalized = query.trim().toLowerCase();
     return Object.entries(current.exposedServices)
       .filter(function ([name]) {
-        return includes(name, normalized);
+        return includes(name, args.search);
       })
       .map(function ([name, service]) {
         return {
@@ -47,34 +46,31 @@ export function useWrangledTopology() {
       });
   }
 
-  function layers(query: string): string[] {
+  function layers(args: { search: string }): string[] {
     const service = currentService();
     if (!service) {
       return [];
     }
-    const normalized = query.trim().toLowerCase();
     return Object.keys(service.layers).filter(function (layer) {
-      return includes(layer, normalized);
+      return includes(layer, args.search);
     });
   }
 
-  function utilities(query: string): string[] {
+  function utilities(args: { search: string }): string[] {
     const service = currentService();
     if (!service) {
       return [];
     }
-    const normalized = query.trim().toLowerCase();
     return Object.keys(service.utilities).filter(function (utility) {
-      return includes(utility, normalized);
+      return includes(utility, args.search);
     });
   }
 
-  function repositories(query: string): RepositoryLink[] {
+  function repositories(args: { search: string }): RepositoryLink[] {
     const service = currentService();
     if (!service) {
       return [];
     }
-    const normalized = query.trim().toLowerCase();
     return Object.entries(service.repositories)
       .map(function ([name, repository]): RepositoryLink {
         const methods = repository.methods;
@@ -93,7 +89,7 @@ export function useWrangledTopology() {
           repository.methods,
         );
         return values.some(function (value) {
-          return includes(value, normalized);
+          return includes(value, args.search);
         });
       });
   }

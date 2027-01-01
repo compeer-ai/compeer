@@ -20,7 +20,7 @@ const TopologyContext = createContext<TopologyContextValue>();
 export function TopologyProvider(props: { children?: JSX.Element }) {
   const params = useParams();
   const host = () => params.host ?? "";
-  const topology = useTopology(host);
+  const topology = useTopology({ host });
 
   const value: TopologyContextValue = {
     host,

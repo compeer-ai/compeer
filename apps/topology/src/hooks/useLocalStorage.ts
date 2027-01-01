@@ -1,16 +1,14 @@
 import { createSignal, type Accessor } from "solid-js";
-import { safeParse, type BaseIssue, type BaseSchema } from "valibot";
+import {
+  function_ as functionSchema,
+  is,
+  safeParse,
+  type BaseIssue,
+  type BaseSchema,
+} from "valibot";
 
 type StorageSchema<T> = BaseSchema<unknown, T, BaseIssue<unknown>>;
 type StorageSetter<T> = (next: T | ((current: T) => T)) => void;
-
-function resolveStorage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export function useLocalStorage<T>(args: {
   key: string;
@@ -18,6 +16,14 @@ export function useLocalStorage<T>(args: {
   fallback: T;
 }): [Accessor<T>, StorageSetter<T>] {
   const { key, schema, fallback } = args;
+  function resolveStorage(): Storage | null {
+    try {
+      return globalThis.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   function read(): T {
     const storage = resolveStorage();
     if (!storage) {
@@ -44,17 +50,23 @@ export function useLocalStorage<T>(args: {
 
   function set(next: T | ((current: T) => T)): void {
     setValue(function (current) {
-      const resolved =
-        typeof next === "function"
-          ? (next as (current: T) => T)(current)
-          : next;
+      let candidate: T;
+      if (is(functionSchema(), next)) {
+        candidate = (next as (current: T) => T)(current);
+      } else {
+        candidate = next as T;
+      }
+      const parsed = safeParse(schema, candidate);
+      if (!parsed.success) {
+        return current;
+      }
       const storage = resolveStorage();
       if (storage) {
         try {
-          storage.setItem(key, JSON.stringify(resolved));
+          storage.setItem(key, JSON.stringify(parsed.output));
         } catch {}
       }
-      return resolved;
+      return parsed.output;
     });
   }
 

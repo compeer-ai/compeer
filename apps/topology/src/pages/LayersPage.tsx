@@ -19,7 +19,7 @@ export function LayersPage() {
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   function filteredLayers() {
-    return layers(search());
+    return layers({ search: search() });
   }
 
   return (
