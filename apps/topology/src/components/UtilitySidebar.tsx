@@ -1,6 +1,11 @@
 import { Aside, Button, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
-import { BookOpen, DiagramFlowVertical, FlaskConical, GraphStar } from "@lucide/solid";
+import {
+  BookOpen,
+  DiagramFlowVertical,
+  FlaskConical,
+  GraphStar,
+} from "@lucide/solid";
 import { paths } from "../utilities/paths";
 
 export function UtilitySidebar(props: {
@@ -9,7 +14,7 @@ export function UtilitySidebar(props: {
   const params = useParams();
   const basePath = () => {
     const utility = encodeURIComponent(params.utility ?? "");
-    return params.service
+    return params.exposedService
       ? `${paths.servicePath(params)}/utilities/${utility}`
       : `/utility/${utility}`;
   };
@@ -26,7 +31,10 @@ export function UtilitySidebar(props: {
           aria-label="Documentation"
           title="Documentation"
           aria-current={props.variant === "documentation" ? "page" : undefined}
-          class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "documentation" }]}
+          class={[
+            "hover:bg-gray-300/10",
+            { "bg-gray-300/10": props.variant === "documentation" },
+          ]}
         >
           <BookOpen size={18} />
         </Button.Tight>
@@ -36,18 +44,37 @@ export function UtilitySidebar(props: {
           aria-label="Links"
           title="Links"
           aria-current={props.variant === "links" ? "page" : undefined}
-          class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "links" }]}
+          class={[
+            "hover:bg-gray-300/10",
+            { "bg-gray-300/10": props.variant === "links" },
+          ]}
         >
           <GraphStar size={18} />
         </Button.Tight>
-        <Button.Tight as="a" href={`${basePath()}/playground`} aria-label="Playground" title="Playground"
+        <Button.Tight
+          as="a"
+          href={`${basePath()}/playground`}
+          aria-label="Playground"
+          title="Playground"
           aria-current={props.variant === "playground" ? "page" : undefined}
-          class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "playground" }]}>
+          class={[
+            "hover:bg-gray-300/10",
+            { "bg-gray-300/10": props.variant === "playground" },
+          ]}
+        >
           <FlaskConical size={18} />
         </Button.Tight>
-        <Button.Tight as="a" href={`${basePath()}/tree`} aria-label="Tree" title="Tree"
+        <Button.Tight
+          as="a"
+          href={`${basePath()}/tree`}
+          aria-label="Tree"
+          title="Tree"
           aria-current={props.variant === "tree" ? "page" : undefined}
-          class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "tree" }]}>
+          class={[
+            "hover:bg-gray-300/10",
+            { "bg-gray-300/10": props.variant === "tree" },
+          ]}
+        >
           <DiagramFlowVertical size={18} />
         </Button.Tight>
       </Spaced.VerticalSmall>

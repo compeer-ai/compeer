@@ -1,26 +1,21 @@
-function instancePath(args: { instance?: string }) {
-  return `/instances/${encodeURIComponent(args.instance ?? "")}/exposed-services`;
+function hostPath(args: { host?: string }) {
+  return `/hosts/${encodeURIComponent(args.host ?? "")}/exposed-services`;
 }
 
-function exposedServicePath(args: { instance?: string; exposedService?: string }) {
-  return `${instancePath(args)}/${encodeURIComponent(args.exposedService ?? "")}`;
+function exposedServicePath(args: { host?: string; exposedService?: string }) {
+  return `${hostPath(args)}/${encodeURIComponent(args.exposedService ?? "")}`;
 }
 
 function servicePath(args: {
-  instance?: string;
+  host?: string;
   exposedService?: string;
-  service?: string;
   layer?: string;
 }) {
-  const service = encodeURIComponent(args.service ?? "");
-  let base = `/${service}`;
-  if (args.instance) {
-    base = `${exposedServicePath(args)}/services/${service}`;
-  }
+  const base = exposedServicePath(args);
   if (args.layer) {
     return `${base}/layers/${encodeURIComponent(args.layer)}`;
   }
   return base;
 }
 
-export const paths = { instancePath, exposedServicePath, servicePath };
+export const paths = { hostPath, exposedServicePath, servicePath };
