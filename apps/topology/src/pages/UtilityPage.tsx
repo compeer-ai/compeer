@@ -10,7 +10,7 @@ import {
 } from "../components/Documentation";
 
 export function UtilityPage(props: {
-  variant?: "documentation" | "links" | "playground" | "logs" | "tree";
+  variant?: "documentation" | "links" | "playground" | "tree";
   children?: JSX.Element;
 }) {
   const params = useParams();
@@ -26,7 +26,6 @@ export function UtilityPage(props: {
                 when={
                   props.variant !== "links" &&
                   props.variant !== "playground" &&
-                  props.variant !== "logs" &&
                   props.variant !== "tree"
                 }
               >
