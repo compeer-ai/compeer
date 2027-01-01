@@ -16,7 +16,7 @@ export function UtilitySidebar(props: {
   function basePath() {
     const utility = encodeURIComponent(params.utility ?? "");
     if (params.exposedService) {
-      return `${paths.servicePath(params)}/utilities/${utility}`;
+      return `${paths.servicePath()}/utilities/${utility}`;
     }
     return `/utility/${utility}`;
   }

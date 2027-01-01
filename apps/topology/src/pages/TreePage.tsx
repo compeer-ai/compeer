@@ -2,7 +2,7 @@ import { Row, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "@lucide/solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { usePaths } from "../hooks/usePaths";
+import { hostPath, usePaths } from "../hooks/usePaths";
 import { ServicePage } from "./ServicePage";
 import { UtilityPage } from "./UtilityPage";
 
@@ -26,24 +26,24 @@ function TreeContent() {
     if (params.host) {
       items.push({
         name: params.host,
-        href: paths.hostPath(params),
+        href: hostPath({ host: params.host ?? "" }),
       });
     }
     if (params.host && params.exposedService) {
       items.push({
         name: params.exposedService,
-        href: `${paths.exposedServicePath(params)}/layers`,
+        href: `${paths.exposedServicePath()}/layers`,
       });
     }
     if (params.layer) {
       items.push({
         name: params.layer,
-        href: `${paths.servicePath(params)}/utilities`,
+        href: `${paths.servicePath()}/utilities`,
       });
     }
     if (params.utility) {
       const href = params.exposedService
-        ? `${paths.servicePath(params)}/utilities/${encodeURIComponent(params.utility)}/documentation`
+        ? `${paths.servicePath()}/utilities/${encodeURIComponent(params.utility)}/documentation`
         : `/utility/${encodeURIComponent(params.utility)}/documentation`;
       items.push({
         name: params.utility,

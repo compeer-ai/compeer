@@ -9,7 +9,6 @@ import {
   Text,
 } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
-import { useParams } from "@solidjs/router";
 import { Search } from "../components/Search";
 import { Stack } from "../components/Stack";
 import { CountedContent } from "../components/CountedContent";
@@ -23,7 +22,6 @@ import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function ExposedServicesPage() {
   const paths = usePaths();
-  const params = useParams();
   const { exposedServices } = useWrangledTopology();
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
@@ -60,7 +58,7 @@ export function ExposedServicesPage() {
                     >
                       {(service) => (
                         <a
-                          href={`${paths.exposedServicePath({ host: params.host, exposedService: service.name })}/layers`}
+                          href={`${paths.exposedServicePath({ exposedService: service.name })}/layers`}
                           class="block h-full group"
                         >
                           <Card.Container class="h-full bg-gray-300/4 p-5">
@@ -88,7 +86,7 @@ export function ExposedServicesPage() {
                       {(service) => (
                         <Box>
                           <a
-                            href={`${paths.exposedServicePath({ host: params.host, exposedService: service.name })}/layers`}
+                            href={`${paths.exposedServicePath({ exposedService: service.name })}/layers`}
                             class="group py-3 px-5 flex items-center justify-between gap-3"
                           >
                             <CountedContent

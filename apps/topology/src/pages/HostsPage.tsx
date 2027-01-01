@@ -36,7 +36,7 @@ export function HostsPage() {
       }
       const [value] = values;
       if (value && value.trim().length > 0) {
-        addHost(value);
+        addHost({ url: value });
       }
     },
   );

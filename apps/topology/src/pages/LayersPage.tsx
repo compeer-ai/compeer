@@ -5,7 +5,6 @@ import { Stack } from "../components/Stack";
 import { ServicePage } from "./ServicePage";
 import { Cards } from "../components/Cards";
 import { ViewToggle, type ListView } from "../components/ViewToggle";
-import { useParams } from "@solidjs/router";
 import { usePaths } from "../hooks/usePaths";
 import { Asset } from "../components/Asset";
 import { TopologyBoundary } from "../components/Topology";
@@ -13,10 +12,9 @@ import { useWrangledTopology } from "../hooks/useWrangledTopology";
 
 export function LayersPage() {
   const paths = usePaths();
-  const params = useParams();
   const { layers } = useWrangledTopology();
   function layerPath(layer: string) {
-    return `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
+    return `${paths.servicePath()}/layers/${encodeURIComponent(layer)}/utilities`;
   }
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");

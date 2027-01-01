@@ -19,7 +19,7 @@ export function UtilitiesPage() {
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
   function utilityPath(utility: string) {
-    return `${paths.servicePath(params)}/utilities/${encodeURIComponent(utility)}/documentation`;
+    return `${paths.servicePath()}/utilities/${encodeURIComponent(utility)}/documentation`;
   }
   function filteredUtilities() {
     return utilities(search());

@@ -17,7 +17,7 @@ export type ServiceView =
 export function ServiceSidebar(props: { variant: ServiceView }) {
   const paths = usePaths();
   const params = useParams();
-  const basePath = () => paths.servicePath(params);
+  const basePath = () => paths.servicePath();
   const items = () =>
     [
       ...(!params.layer

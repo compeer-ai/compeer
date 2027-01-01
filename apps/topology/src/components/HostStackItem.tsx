@@ -1,11 +1,10 @@
 import { Box, Spaced, Text } from "@compeer-ai/ui";
 import { ArrowUpRight } from "@lucide/solid";
-import { usePaths } from "../hooks/usePaths";
+import { hostPath } from "../hooks/usePaths";
 
 export function HostStackItem(props: { host: string }) {
-  const paths = usePaths();
   return (
-    <a href={paths.hostPath({ host: props.host })} class="block group">
+    <a href={hostPath({ host: props.host })} class="block group">
       <Spaced.HorizontalSmall class="w-full items-center justify-between py-3 px-5">
         <Text.Base>{props.host}</Text.Base>
         <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">

@@ -12,11 +12,12 @@ function resolveStorage(): Storage | null {
   }
 }
 
-export function useLocalStorage<T>(
-  key: string,
-  schema: StorageSchema<T>,
-  fallback: T,
-): [Accessor<T>, StorageSetter<T>] {
+export function useLocalStorage<T>(args: {
+  key: string;
+  schema: StorageSchema<T>;
+  fallback: T;
+}): [Accessor<T>, StorageSetter<T>] {
+  const { key, schema, fallback } = args;
   function read(): T {
     const storage = resolveStorage();
     if (!storage) {
