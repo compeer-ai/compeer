@@ -1,11 +1,12 @@
 import { useParams } from "@solidjs/router";
 
-export function hostPath(args: { host: string }) {
-  return `/hosts/${encodeURIComponent(args.host)}/exposed-services`;
-}
-
 export function usePaths() {
   const params = useParams();
+
+  function hostPath(args: { host?: string } = {}) {
+    const host = args.host ?? params.host ?? "";
+    return `/hosts/${encodeURIComponent(host)}/exposed-services`;
+  }
 
   function exposedServicePath(
     args: { host?: string; exposedService?: string } = {},
@@ -26,5 +27,5 @@ export function usePaths() {
     return base;
   }
 
-  return { exposedServicePath, servicePath };
+  return { hostPath, exposedServicePath, servicePath };
 }

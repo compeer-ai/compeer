@@ -2,7 +2,7 @@ import { Row, Spaced, Text } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
 import { ChevronRight, LineDotRightHorizontal } from "@lucide/solid";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { hostPath, usePaths } from "../hooks/usePaths";
+import { usePaths } from "../hooks/usePaths";
 import { ServicePage } from "./ServicePage";
 import { UtilityPage } from "./UtilityPage";
 
@@ -26,7 +26,7 @@ function TreeContent() {
     if (params.host) {
       items.push({
         name: params.host,
-        href: hostPath({ host: params.host ?? "" }),
+        href: paths.hostPath({ host: params.host ?? "" }),
       });
     }
     if (params.host && params.exposedService) {

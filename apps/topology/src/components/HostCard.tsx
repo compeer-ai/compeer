@@ -1,10 +1,12 @@
 import { Box, Card, Row, Spaced, Text } from "@compeer-ai/ui";
 import { ArrowUpRight } from "@lucide/solid";
-import { hostPath } from "../hooks/usePaths";
+import { usePaths } from "../hooks/usePaths";
 
 export function HostCard(props: { host: string }) {
+  const paths = usePaths();
+  const href = paths.hostPath({ host: props.host });
   return (
-    <a href={hostPath({ host: props.host })} class="block h-full group">
+    <a href={href} class="block h-full group">
       <Card.Container class="h-full bg-gray-300/4 p-5">
         <Row class="items-center justify-between">
           <Spaced.HorizontalSmall class="items-center">

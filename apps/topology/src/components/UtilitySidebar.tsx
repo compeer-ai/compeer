@@ -13,13 +13,13 @@ export function UtilitySidebar(props: {
 }) {
   const params = useParams();
   const paths = usePaths();
-  function basePath() {
+  const basePath = () => {
     const utility = encodeURIComponent(params.utility ?? "");
     if (params.exposedService) {
       return `${paths.servicePath()}/utilities/${utility}`;
     }
     return `/utility/${utility}`;
-  }
+  };
 
   return (
     <Aside.Container
