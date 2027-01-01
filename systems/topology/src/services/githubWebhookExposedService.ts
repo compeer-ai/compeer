@@ -1,79 +1,184 @@
-import type { Context } from "@compeer-ai/core/context";
 import { createExposedService } from "@compeer-ai/core/exposed-service";
 import * as v from "valibot";
-import { githubOidcMiddleware } from "@/middlewares/githubOidcMiddleware";
+import { createTopologyClient } from "@/clients/topologyClient";
 import { githubInstallationRepository } from "@/repositories/githubInstallationRepository";
 import { githubRepositoryRepository } from "@/repositories/githubRepositoryRepository";
-import { topologyRepository } from "@/repositories/topologyRepository";
-import { serverContextSchema } from "@/schemas/serverContextSchema";
-import { pullRequestTopologySchema } from "@/schemas/pullRequestTopologySchema";
 import { githubConfigurationService } from "@/services/githubConfigurationService";
 import { githubService } from "@/services/githubService";
-import { topologyComment } from "@/utilities/topologyComment";
+
+const deploymentStatusSchema = v.pipe(
+  v.looseObject({
+    state: v.optional(v.nullable(v.string())),
+    environment: v.optional(v.nullable(v.string())),
+    environment_url: v.optional(v.nullable(v.string())),
+    target_url: v.optional(v.nullable(v.string())),
+    url: v.optional(v.nullable(v.string())),
+  }),
+  v.transform(function (status) {
+    let deploymentUrl = null;
+    if (status.environment_url) {
+      deploymentUrl = status.environment_url;
+    } else if (status.target_url) {
+      deploymentUrl = status.target_url;
+    } else if (status.url) {
+      deploymentUrl = status.url;
+    }
+    return {
+      state: status.state ?? "success",
+      environment: status.environment ?? null,
+      deploymentUrl,
+    };
+  }),
+);
+
+const deploymentSchema = v.pipe(
+  v.looseObject({
+    id: v.optional(v.nullable(v.union([v.string(), v.number()]))),
+    environment: v.optional(v.nullable(v.string())),
+    environment_url: v.optional(v.nullable(v.string())),
+    url: v.optional(v.nullable(v.string())),
+  }),
+  v.transform(function (deployment) {
+    let environmentUrl = null;
+    if (deployment.environment_url) {
+      environmentUrl = deployment.environment_url;
+    } else if (deployment.url) {
+      environmentUrl = deployment.url;
+    }
+    return {
+      id: deployment.id ?? null,
+      environment: deployment.environment ?? null,
+      deploymentUrl: environmentUrl,
+    };
+  }),
+);
+
+const repositorySchema = v.pipe(
+  v.union([
+    v.looseObject({
+      name: v.optional(v.nullable(v.string())),
+      full_name: v.optional(v.nullable(v.string())),
+      owner: v.optional(
+        v.nullable(
+          v.looseObject({
+            login: v.optional(v.nullable(v.string())),
+          }),
+        ),
+      ),
+    }),
+    v.string(),
+  ]),
+  v.transform(function (repository) {
+    let owner = null;
+    let name = null;
+    let fullName = null;
+    if (typeof repository === "string") {
+      name = repository;
+    } else {
+      owner = repository.owner?.login ?? null;
+      name = repository.name ?? null;
+      fullName = repository.full_name ?? null;
+    }
+    if (fullName === null && owner !== null && name !== null) {
+      fullName = `${owner}/${name}`;
+    }
+    return {
+      owner,
+      name,
+      fullName,
+    };
+  }),
+);
+
+const githubWebhookInputSchema = v.looseObject({
+  repository: v.optional(v.nullable(repositorySchema)),
+  deployment: v.optional(v.nullable(deploymentSchema)),
+  deployment_status: v.optional(v.nullable(deploymentStatusSchema)),
+  owner: v.optional(v.nullable(v.string())),
+  name: v.optional(v.nullable(v.string())),
+  deploymentId: v.optional(v.nullable(v.union([v.string(), v.number()]))),
+  environment: v.optional(v.nullable(v.string())),
+  deploymentUrl: v.optional(v.nullable(v.string())),
+  environmentUrl: v.optional(v.nullable(v.string())),
+  url: v.optional(v.nullable(v.string())),
+});
+
+const deploymentUrlSchema = v.pipe(
+  v.string(),
+  v.url(),
+  v.transform(function (value) {
+    return new URL(value);
+  }),
+);
 
 export const githubWebhookExposedService = createExposedService({
-  middleware: [githubOidcMiddleware],
   repositories: {
     githubInstallationRepository,
     githubRepositoryRepository,
-    topologyRepository,
   },
   services: { githubConfigurationService, githubService },
-  utilities: { topologyComment },
 })(function ({ layer, result }) {
   return {
-    handle: layer({
-      input: v.object({
-        repository: v.object({
-          owner: v.pipe(v.string(), v.minLength(1)),
-          name: v.pipe(v.string(), v.minLength(1)),
-        }),
-        pullRequestNumber: v.number(),
-        headSha: v.pipe(v.string(), v.minLength(1)),
-        topology: v.optional(v.nullable(pullRequestTopologySchema)),
-      }),
+    handleDeploymentStatus: layer({
+      input: githubWebhookInputSchema,
       output: v.object({
         handled: v.boolean(),
-        commented: v.boolean(),
+        logged: v.boolean(),
       }),
-    })(async function (input, { repositories, services, context, utilities }) {
-      const requestContext = context as unknown as Context<
-        typeof serverContextSchema
-      >;
-      const repositoryFullName = `${input.repository.owner}/${input.repository.name}`;
-      if (
-        requestContext.get("githubOidcRepository")?.toLowerCase() !==
-        repositoryFullName.toLowerCase()
-      ) {
-        return result.forbidden(
-          "GitHub OIDC token repository does not match the payload",
+    })(async function (input, { repositories, services }) {
+      const deployment = input.deployment ?? null;
+      const deploymentStatus = input.deployment_status ?? null;
+      const fullName = input.repository?.fullName ?? null;
+      if (fullName === null) {
+        return result.badRequest(
+          "Unable to determine the repository from the webhook payload",
         );
       }
-      const [repository, repositoryError] =
+      const state = deploymentStatus?.state ?? "success";
+      const deploymentId = deployment?.id ?? input.deploymentId ?? null;
+      const environment =
+        deploymentStatus?.environment ??
+        deployment?.environment ??
+        input.environment ??
+        null;
+      const deploymentUrl =
+        deploymentStatus?.deploymentUrl ??
+        deployment?.deploymentUrl ??
+        input.deploymentUrl ??
+        input.environmentUrl ??
+        input.url ??
+        null;
+      const [repositoryRow, repositoryError] =
         await repositories.githubRepositoryRepository.findByFullName({
-          fullName: repositoryFullName,
+          fullName,
         });
       if (repositoryError !== null) {
         return result.internalServerError(repositoryError);
       }
-      if (!repository) {
-        return result.ok({ handled: false, commented: false });
+      if (!repositoryRow) {
+        return result.ok({ handled: false, logged: false });
       }
-      if (input.topology !== null && input.topology !== undefined) {
-        const [, storeTopologyError] =
-          await repositories.topologyRepository.upsert({
-            owner: repository.owner,
-            name: repository.name,
-            revision: input.topology.revision,
-            topology: input.topology,
-          });
-        if (storeTopologyError !== null) {
-          return result.internalServerError(storeTopologyError);
-        }
+      if (state !== "success") {
+        return result.ok({ handled: true, logged: false });
+      }
+      if (!deploymentId || !environment || !deploymentUrl) {
+        return result.ok({ handled: true, logged: false });
+      }
+      const parsedDeploymentUrl = v.safeParse(
+        deploymentUrlSchema,
+        deploymentUrl,
+      );
+      if (!parsedDeploymentUrl.success) {
+        return result.ok({ handled: true, logged: false });
+      }
+      const topologyClient = createTopologyClient(parsedDeploymentUrl.output);
+      const [, topologyError] = await topologyClient.readTopology();
+      if (topologyError !== null) {
+        return result.ok({ handled: true, logged: false });
       }
       const [installation, installationError] =
         await repositories.githubInstallationRepository.findById({
-          id: repository.installationId,
+          id: repositoryRow.installationId,
         });
       if (installationError !== null || !installation) {
         return result.internalServerError(
@@ -109,43 +214,22 @@ export const githubWebhookExposedService = createExposedService({
           tokenError ?? "Unable to create installation token",
         );
       }
-      let commentBody: string | null = null;
-      let commentError: unknown = null;
-      if (input.topology === null || input.topology === undefined) {
-        [commentBody, commentError] = await utilities.topologyComment({
-          status: "missing",
-        });
-      } else if (input.topology.revision === input.headSha) {
-        [commentBody, commentError] = await utilities.topologyComment({
-          status: "matched",
-          owner: repository.owner,
-          name: repository.name,
-          revision: input.topology.revision,
-        });
-      } else {
-        [commentBody, commentError] = await utilities.topologyComment({
-          status: "stale",
-        });
-      }
-      if (commentError !== null || commentBody === null) {
-        return result.internalServerError(
-          commentError ?? "Unable to build topology comment",
-        );
-      }
-      const [, commentCreationError] =
-        await services.githubService.createIssueComment({
+      const logUrl = `https://cloud.compeer.dev/topology/${encodeURIComponent(repositoryRow.owner)}/${encodeURIComponent(repositoryRow.name)}/${encodeURIComponent(environment)}`;
+      const [, statusError] =
+        await services.githubService.createDeploymentStatus({
           token,
-          owner: repository.owner,
-          name: repository.name,
-          issueNumber: input.pullRequestNumber,
-          body: commentBody,
+          owner: repositoryRow.owner,
+          name: repositoryRow.name,
+          deploymentId: String(deploymentId),
+          state,
+          logUrl,
         });
-      if (commentCreationError !== null) {
+      if (statusError !== null) {
         return result.badGateway(
-          commentCreationError ?? "Unable to create issue comment",
+          statusError ?? "Unable to create deployment status",
         );
       }
-      return result.ok({ handled: true, commented: true });
+      return result.ok({ handled: true, logged: true });
     }),
   };
 });

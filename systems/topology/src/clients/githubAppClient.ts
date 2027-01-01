@@ -270,6 +270,38 @@ export const githubClient = createClient({ baseUrl: githubApiBaseUrl })(
           html_url: v.string(),
         }),
       }),
+      createRepositoryWebhook: request.post({
+        path: "repos/:owner/:name/hooks",
+        input: {
+          path: v.object({
+            owner: v.pipe(v.string(), v.minLength(1)),
+            name: v.pipe(v.string(), v.minLength(1)),
+          }),
+          body: v.object({
+            name: v.string(),
+            active: v.boolean(),
+            events: v.array(v.string()),
+            config: v.object({
+              url: v.string(),
+              content_type: v.string(),
+            }),
+          }),
+        },
+      }),
+      createDeploymentStatus: request.post({
+        path: "repos/:owner/:name/deployments/:deploymentId/statuses",
+        input: {
+          path: v.object({
+            owner: v.pipe(v.string(), v.minLength(1)),
+            name: v.pipe(v.string(), v.minLength(1)),
+            deploymentId: v.pipe(v.string(), v.minLength(1)),
+          }),
+          body: v.object({
+            state: v.string(),
+            log_url: v.string(),
+          }),
+        },
+      }),
     };
   },
 );
