@@ -19,7 +19,7 @@ This is **sample content** to demonstrate the documentation view. Visit the [Com
 ### Available features
 
 - Browse services and utilities
-- View links and logs
+- View links
 - Try requests in the playground
 
 Use \`compeer --help\` to see the available commands.
@@ -53,11 +53,11 @@ Utilities expose the operations available through a service. Open a utility to v
 1. Select a service and open its utilities list.
 2. Choose the utility you want to explore.
 3. Review the documentation and provide any required inputs.
-4. Check the result and use the logs to investigate unexpected behavior.
+4. Check the result to investigate unexpected behavior.
 
 ## Troubleshooting
 
-If an operation does not behave as expected, start by checking the service status and its recent logs. Verify that required configuration is present and that dependent services are available.
+If an operation does not behave as expected, start by checking the service status. Verify that required configuration is present and that dependent services are available.
 
 ### Further reading
 

@@ -13,7 +13,6 @@ import { ServiceViewPage } from "./pages/ServiceViewPage";
 import { ExposedServicesPage } from "./pages/ExposedServicesPage";
 import { InstancesPage } from "./pages/InstancesPage";
 import { LinksPage } from "./pages/LinksPage";
-import { LogsPage } from "./pages/LogsPage";
 import { PlaygroundPage } from "./pages/PlaygroundPage";
 import { TreePage } from "./pages/TreePage";
 import { LayersPage } from "./pages/LayersPage";
@@ -87,7 +86,6 @@ const utilityRoutes: RouteDefinition[] = [
   { path: "/documentation", component: UtilityPage },
   { path: "/links", component: LinksPage, info: fixedInfo("Links") },
   { path: "/playground", component: PlaygroundPage, info: fixedInfo("Playground") },
-  { path: "/logs", component: LogsPage, info: fixedInfo("Logs") },
   { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
 ];
 
@@ -103,7 +101,6 @@ const serviceRoutes: RouteDefinition[] = [
   { path: "/", component: LayersPage, info: fixedInfo("Layers") },
   { path: "/documentation", component: documentation, info: fixedInfo("Documentation") },
   { path: "/links", component: LinksPage, info: fixedInfo("Links") },
-  { path: "/logs", component: LogsPage, info: fixedInfo("Logs") },
   { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
   {
     path: "/utilities",
@@ -123,7 +120,6 @@ const serviceRoutes: RouteDefinition[] = [
           { path: "/documentation", component: documentation, info: fixedInfo("Documentation") },
           { path: "/links", component: LinksPage, info: fixedInfo("Links") },
           { path: "/playground", component: PlaygroundPage, info: fixedInfo("Playground") },
-          { path: "/logs", component: LogsPage, info: fixedInfo("Logs") },
           { path: "/tree", component: TreePage, info: fixedInfo("Tree") },
           {
             path: "/utilities",

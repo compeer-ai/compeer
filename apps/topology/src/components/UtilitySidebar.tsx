@@ -1,10 +1,10 @@
 import { Aside, Button, Spaced } from "@compeer-ai/ui";
 import { useParams } from "@solidjs/router";
-import { BookOpen, DiagramFlowVertical, FlaskConical, GraphStar, TextSearch } from "@lucide/solid";
+import { BookOpen, DiagramFlowVertical, FlaskConical, GraphStar } from "@lucide/solid";
 import { paths } from "../utilities/paths";
 
 export function UtilitySidebar(props: {
-  variant: "documentation" | "links" | "playground" | "logs" | "tree";
+  variant: "documentation" | "links" | "playground" | "tree";
 }) {
   const params = useParams();
   const basePath = () => {
@@ -44,16 +44,6 @@ export function UtilitySidebar(props: {
           aria-current={props.variant === "playground" ? "page" : undefined}
           class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "playground" }]}>
           <FlaskConical size={18} />
-        </Button.Tight>
-        <Button.Tight
-          as="a"
-          href={`${basePath()}/logs`}
-          aria-label="Logs"
-          title="Logs"
-          aria-current={props.variant === "logs" ? "page" : undefined}
-          class={["hover:bg-gray-300/10", { "bg-gray-300/10": props.variant === "logs" }]}
-        >
-          <TextSearch size={18} />
         </Button.Tight>
         <Button.Tight as="a" href={`${basePath()}/tree`} aria-label="Tree" title="Tree"
           aria-current={props.variant === "tree" ? "page" : undefined}
