@@ -170,7 +170,7 @@ export const githubOnboardingExposedService = createExposedService({
           storeInstallationError ?? "Unable to store GitHub installation",
         );
       }
-      const webhookUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
+      const webhookUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handleDeploymentStatus`;
       const results = [];
       for (const repository of selectedRepositories) {
         const owner = repository.owner.login;

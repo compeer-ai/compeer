@@ -48,22 +48,63 @@ const githubWebhookInputSchema = v.looseObject({
   url: v.optional(v.nullable(v.string())),
 });
 
-function deploymentUrlFallback(input: {
-  deploymentUrl?: string | null;
-  environmentUrl?: string | null;
-  url?: string | null;
-  deployment_status?: { url?: string | null } | null;
-  deployment?: { url?: string | null } | null;
-}): string | null {
-  return (
-    input.deploymentUrl ??
-    input.environmentUrl ??
-    input.url ??
-    input.deployment_status?.url ??
-    input.deployment?.url ??
-    null
-  );
-}
+const topologyUrlSchema = v.pipe(
+  v.string(),
+  v.url(),
+  v.transform(function (value) {
+    const url = new URL(value);
+    url.pathname = `${url.pathname.replace(/\/+$/, "")}/_topology`;
+    url.search = "";
+    url.hash = "";
+    return url.toString();
+  }),
+);
+
+const environmentUpdateSchema = v.pipe(
+  githubWebhookInputSchema,
+  v.transform(function (input) {
+    const repository =
+      typeof input.repository === "object" ? input.repository : null;
+    const repositoryName =
+      repository?.name ??
+      (typeof input.repository === "string" ? input.repository : null);
+    const owner = repository?.owner?.login ?? input.owner ?? null;
+    const name = repositoryName ?? input.name ?? null;
+    const deployment = input.deployment ?? null;
+    const deploymentStatus = input.deployment_status ?? null;
+    return {
+      owner,
+      name,
+      fullName:
+        repository?.full_name ??
+        (owner !== null && name !== null ? `${owner}/${name}` : null),
+      state: deploymentStatus?.state ?? "success",
+      deploymentId: deployment?.id ?? input.deploymentId ?? null,
+      environment:
+        deploymentStatus?.environment ??
+        deployment?.environment ??
+        input.environment ??
+        null,
+      deploymentUrl:
+        deploymentStatus?.environment_url ??
+        deployment?.environment_url ??
+        input.deploymentUrl ??
+        input.environmentUrl ??
+        input.url ??
+        deploymentStatus?.url ??
+        deployment?.url ??
+        deploymentStatus?.target_url ??
+        null,
+    };
+  }),
+  v.check(function (update) {
+    return (
+      update.owner !== null &&
+      update.name !== null &&
+      update.fullName !== null
+    );
+  }, "Unable to determine the repository from the webhook payload"),
+);
 
 export const githubWebhookExposedService = createExposedService({
   repositories: {
@@ -72,45 +113,29 @@ export const githubWebhookExposedService = createExposedService({
   },
   services: { githubConfigurationService, githubService },
 })(function ({ layer, result }) {
-  const handle = layer({
+  return {
+    handleDeploymentStatus: layer({
       input: githubWebhookInputSchema,
       output: v.object({
         handled: v.boolean(),
         logged: v.boolean(),
       }),
     })(async function (input, { repositories, services }) {
-      const repository =
-        typeof input.repository === "object" ? input.repository : null;
-      const deployment = input.deployment ?? null;
-      const deploymentStatus = input.deployment_status ?? null;
-      if (
-        deployment === null &&
-        deploymentStatus === null &&
-        !input.deploymentUrl &&
-        !input.environmentUrl &&
-        !input.url &&
-        !input.environment
-      ) {
+      const parsedUpdate = v.safeParse(environmentUpdateSchema, input);
+      if (!parsedUpdate.success) {
         return result.badRequest(
           "Expected a GitHub environment or deployment update",
         );
       }
-      const owner = repository?.owner?.login ?? input.owner ?? null;
-      const name =
-        repository?.name ??
-        (typeof input.repository === "string" ? input.repository : null) ??
-        input.name ??
-        null;
-      if (!owner || !name) {
+      const update = parsedUpdate.output;
+      if (update.fullName === null) {
         return result.badRequest(
           "Unable to determine the repository from the webhook payload",
         );
       }
-      const fullName =
-        repository?.full_name ?? `${owner}/${name}`;
       const [repositoryRow, repositoryError] =
         await repositories.githubRepositoryRepository.findByFullName({
-          fullName,
+          fullName: update.fullName,
         });
       if (repositoryError !== null) {
         return result.internalServerError(repositoryError);
@@ -118,38 +143,26 @@ export const githubWebhookExposedService = createExposedService({
       if (!repositoryRow) {
         return result.ok({ handled: false, logged: false });
       }
-      const state = deploymentStatus?.state ?? "success";
-      if (state !== "success") {
+      if (update.state !== "success") {
         return result.ok({ handled: true, logged: false });
       }
-      const deploymentId = deployment?.id ?? input.deploymentId ?? null;
-      const environment =
-        deploymentStatus?.environment ??
-        deployment?.environment ??
-        input.environment ??
-        null;
-      const deploymentUrl =
-        deploymentStatus?.environment_url ??
-        deployment?.environment_url ??
-        deploymentUrlFallback(input) ??
-        deploymentStatus?.target_url ??
-        null;
-      if (!deploymentId || !environment || !deploymentUrl) {
+      if (
+        !update.deploymentId ||
+        !update.environment ||
+        !update.deploymentUrl
+      ) {
         return result.ok({ handled: true, logged: false });
       }
-      let topologyUrl: string;
-      try {
-        const url = new URL(deploymentUrl);
-        url.pathname = `${url.pathname.replace(/\/+$/, "")}/_topology`;
-        url.search = "";
-        url.hash = "";
-        topologyUrl = url.toString();
-      } catch {
+      const parsedTopologyUrl = v.safeParse(
+        topologyUrlSchema,
+        update.deploymentUrl,
+      );
+      if (!parsedTopologyUrl.success) {
         return result.ok({ handled: true, logged: false });
       }
       let topologyResponse: Response;
       try {
-        topologyResponse = await fetch(topologyUrl, {
+        topologyResponse = await fetch(parsedTopologyUrl.output, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -209,14 +222,14 @@ export const githubWebhookExposedService = createExposedService({
           tokenError ?? "Unable to create installation token",
         );
       }
-      const logUrl = `https://cloud.compeer.dev/topology/${encodeURIComponent(repositoryRow.owner)}/${encodeURIComponent(repositoryRow.name)}/${encodeURIComponent(environment)}`;
+      const logUrl = `https://cloud.compeer.dev/topology/${encodeURIComponent(repositoryRow.owner)}/${encodeURIComponent(repositoryRow.name)}/${encodeURIComponent(update.environment)}`;
       const [, statusError] =
         await services.githubService.createDeploymentStatus({
           token,
           owner: repositoryRow.owner,
           name: repositoryRow.name,
-          deploymentId: String(deploymentId),
-          state,
+          deploymentId: String(update.deploymentId),
+          state: update.state,
           logUrl,
         });
       if (statusError !== null) {
@@ -225,11 +238,6 @@ export const githubWebhookExposedService = createExposedService({
         );
       }
       return result.ok({ handled: true, logged: true });
-    });
-  return {
-    handle,
-    handleDeploymentStatus: handle,
-    handleEnvironmentUpdate: handle,
-    handleEnvironmentUpdates: handle,
+    }),
   };
 });

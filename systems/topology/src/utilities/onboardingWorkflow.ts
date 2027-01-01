@@ -9,7 +9,7 @@ export const onboardingWorkflow = createUtility(
     publicUrl: v.pipe(v.string(), v.minLength(1)),
   }),
 )(function ({ workingDirectories, publicUrl }, { result }) {
-  const topologyUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handle`;
+  const topologyUrl = `${publicUrl.replace(/\/+$/, "")}/githubWebhookExposedService/handleDeploymentStatus`;
   const directoryArguments = workingDirectories
     .map(function (directory, index) {
       const continuation = index < workingDirectories.length - 1 ? " \\" : "";

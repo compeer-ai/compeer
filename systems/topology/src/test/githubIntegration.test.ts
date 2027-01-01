@@ -175,7 +175,7 @@ test("onboards a repository and registers a deployment status webhook", async fu
       owner: "acme",
       name: "app",
       webhookUrl:
-        "https://topology.example.com/githubWebhookExposedService/handle",
+        "https://topology.example.com/githubWebhookExposedService/handleDeploymentStatus",
     });
     const hookRequest = mock.requests.find(function (request) {
       return request.url.endsWith("/repos/acme/app/hooks");
@@ -185,7 +185,7 @@ test("onboards a repository and registers a deployment status webhook", async fu
       active: true,
       events: ["deployment_status"],
       config: {
-        url: "https://topology.example.com/githubWebhookExposedService/handle",
+        url: "https://topology.example.com/githubWebhookExposedService/handleDeploymentStatus",
         content_type: "json",
       },
     });
@@ -237,7 +237,7 @@ test("adds a topology log url when the deployed environment exposes a valid topo
       },
       function () {
         return worker.fetch(
-          new Request("http://localhost/githubWebhookExposedService/handle", {
+          new Request("http://localhost/githubWebhookExposedService/handleDeploymentStatus", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -299,7 +299,7 @@ test("does not log when the deployment does not expose a valid topology", async 
   globalThis.fetch = mock.fetch;
   try {
     const response = await worker.fetch(
-      new Request("http://localhost/githubWebhookExposedService/handle", {
+      new Request("http://localhost/githubWebhookExposedService/handleDeploymentStatus", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -37,11 +37,11 @@ Configure these environment variables on the Worker:
 installation are onboarded. The service stores the installation and
 repositories in D1 and registers a GitHub repository webhook on each repository
 for `deployment_status` events, pointing at
-`POST /githubWebhookExposedService/handle`.
+`POST /githubWebhookExposedService/handleDeploymentStatus`.
 
 ### Webhook
 
-`POST /githubWebhookExposedService/handle` listens for GitHub deployment
+`POST /githubWebhookExposedService/handleDeploymentStatus` listens for GitHub deployment
 environment updates. When a deployment succeeds, it requests `/_topology` from
 the deployment URL. If the response is `200` and contains a valid topology, it
 adds a deployment status with `log_url` set to
