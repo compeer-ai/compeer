@@ -28,10 +28,11 @@ export function HostsPage() {
     },
   );
 
-  const filteredHosts = () =>
-    hosts().filter(function (host) {
+  function filteredHosts() {
+    return hosts().filter(function (host) {
       return host.toLowerCase().includes(search().toLowerCase());
     });
+  }
 
   return (
     <>

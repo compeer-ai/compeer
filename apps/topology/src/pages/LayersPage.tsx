@@ -13,11 +13,12 @@ import { TopologyGate, useTopology } from "../components/Topology";
 export function LayersPage() {
   const params = useParams();
   const { topology } = useTopology();
-  const layerPath = (layer: string) =>
-    `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
+  function layerPath(layer: string) {
+    return `${paths.servicePath(params)}/layers/${encodeURIComponent(layer)}/utilities`;
+  }
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
-  const layers = () => {
+  function layers() {
     const current = topology();
     if (!current) {
       return [];
@@ -30,7 +31,7 @@ export function LayersPage() {
     return Object.keys(service.layers).filter(function (layer) {
       return layer.toLowerCase().includes(query);
     });
-  };
+  }
 
   return (
     <ServiceViewPage variant="layers">

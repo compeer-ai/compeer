@@ -26,7 +26,7 @@ export function ExposedServicesPage() {
   const [search, setSearch] = createSignal("");
   const [view, setView] = createSignal<ListView>("stack");
 
-  const exposedServices = () => {
+  function exposedServices() {
     const current = topology();
     if (!current) {
       return [];
@@ -35,15 +35,15 @@ export function ExposedServicesPage() {
     return Object.keys(current.exposedServices).filter(function (service) {
       return service.toLowerCase().includes(query);
     });
-  };
+  }
 
-  const layerCount = (service: string) => {
+  function layerCount(service: string) {
     const current = topology();
     if (!current) {
       return 0;
     }
     return Object.keys(current.exposedServices[service]?.layers ?? {}).length;
-  };
+  }
 
   return (
     <>

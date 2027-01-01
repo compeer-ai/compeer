@@ -12,12 +12,13 @@ export function UtilitySidebar(props: {
   variant: "documentation" | "links" | "playground" | "tree";
 }) {
   const params = useParams();
-  const basePath = () => {
+  function basePath() {
     const utility = encodeURIComponent(params.utility ?? "");
-    return params.exposedService
-      ? `${paths.servicePath(params)}/utilities/${utility}`
-      : `/utility/${utility}`;
-  };
+    if (params.exposedService) {
+      return `${paths.servicePath(params)}/utilities/${utility}`;
+    }
+    return `/utility/${utility}`;
+  }
 
   return (
     <Aside.Container
