@@ -1,4 +1,4 @@
-import { Animated, Border, Box, Section, Spaced, Text } from "@compeer-ai/ui";
+import { Animated, Border, Row, Section, Spaced, Text } from "@compeer-ai/ui";
 import { useLocation } from "@solidjs/router";
 import { createEffect, createSignal, Show } from "solid-js";
 import { Cards } from "../components/Cards";
@@ -39,10 +39,16 @@ export function HostsPage() {
       <Animated.GrowBlurFadeIn>
         <Section class="p-7">
           <Spaced.VerticalMedium>
-            <Box class="flex items-center justify-between gap-3">
-              <Search setState={setSearch} />
-              <ViewToggle view={view()} onChange={setView} label="Host view" />
-            </Box>
+            <Row>
+              <Spaced.HorizontalSmall class="w-full items-center justify-between">
+                <Search setState={setSearch} />
+                <ViewToggle
+                  view={view()}
+                  onChange={setView}
+                  label="Host view"
+                />
+              </Spaced.HorizontalSmall>
+            </Row>
             <Show
               when={filteredHosts().length}
               fallback={<Text.Base>No hosts found.</Text.Base>}

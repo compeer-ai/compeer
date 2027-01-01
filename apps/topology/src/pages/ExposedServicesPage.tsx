@@ -5,6 +5,7 @@ import {
   Spaced,
   Border,
   Card,
+  Row,
   Text,
 } from "@compeer-ai/ui";
 import { createSignal, Show } from "solid-js";
@@ -76,17 +77,19 @@ export function ExposedServicesPage() {
                           class="block h-full group"
                         >
                           <Card.Container class="h-full bg-gray-300/4 p-5">
-                            <Box class="flex items-center justify-between gap-3">
-                              <CountedContent
-                                count={layerCount(service)}
-                                countContent="Layers"
-                              >
-                                <Text.Base>{service}</Text.Base>
-                              </CountedContent>
-                              <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
-                                <ArrowUpRight size={12} />
-                              </Box>
-                            </Box>
+                            <Row>
+                              <Spaced.HorizontalSmall class="w-full items-center justify-between">
+                                <CountedContent
+                                  count={layerCount(service)}
+                                  countContent="Layers"
+                                >
+                                  <Text.Base>{service}</Text.Base>
+                                </CountedContent>
+                                <Box class="opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all">
+                                  <ArrowUpRight size={12} />
+                                </Box>
+                              </Spaced.HorizontalSmall>
+                            </Row>
                           </Card.Container>
                         </a>
                       )}

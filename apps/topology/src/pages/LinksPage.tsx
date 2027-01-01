@@ -68,7 +68,7 @@ function LinksContent() {
               <Border.All class="rounded-md bg-gray-300/4">
                 <Stack data={repositories()}>
                   {(repository) => (
-                    <Box class="flex items-center justify-between gap-3 px-5 py-3">
+                    <Row class="items-center justify-between px-5 py-3">
                       <Spaced.HorizontalSmall class="items-center">
                         <Github width={20} height={20} />
                         <Box>
@@ -78,7 +78,7 @@ function LinksContent() {
                           </Text.Base>
                         </Box>
                       </Spaced.HorizontalSmall>
-                    </Box>
+                    </Row>
                   )}
                 </Stack>
               </Border.All>
